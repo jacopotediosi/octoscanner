@@ -2,7 +2,7 @@
 
 _octoscanner:
   octoscanner_version: 0.1.0
-  generated_at: '2026-08-26T21:18:29+00:00'
+  generated_at: '2026-12-01T09:31:23+00:00'
   octoprint_versions:
   - 1.4.0
   - 1.5.0
@@ -13,7 +13,10 @@ _octoscanner:
   - 1.10.0
   - 1.11.0
   - 1.11.8
-  - 2.0.0 (next branch)
+  - 2.0.0
+  - 2.0.1
+  - 2.0.2
+  - 2.0.3 (bugfix branch)
   - 2.1.0 (dev branch)
 
 rules:

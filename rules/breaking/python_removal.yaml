@@ -2,7 +2,7 @@
 
 _octoscanner:
   octoscanner_version: 0.1.0
-  generated_at: '2026-08-26T21:18:29+00:00'
+  generated_at: '2026-12-01T09:31:23+00:00'
   octoprint_versions:
   - 1.4.0
   - 1.5.0
@@ -13,7 +13,10 @@ _octoscanner:
   - 1.10.0
   - 1.11.0
   - 1.11.8
-  - 2.0.0 (next branch)
+  - 2.0.0
+  - 2.0.1
+  - 2.0.2
+  - 2.0.3 (bugfix branch)
   - 2.1.0 (dev branch)
 
 rules:
@@ -5486,6 +5489,19 @@ rules:
     suggestion: Remove usage of `octoprint.cli.legacy_options`.
     _ref: octoprint.cli.legacy_options
 - id: REM-0412
+  message: '`octoprint.cli.config._init_pluginsettings` has been removed.'
+  languages:
+  - python
+  severity: CRITICAL
+  pattern-either:
+  - pattern: octoprint.cli.config._init_pluginsettings
+  - pattern: from octoprint.cli.config import _init_pluginsettings
+  metadata:
+    type: breaking
+    since: 2.0.0
+    suggestion: Remove usage of `octoprint.cli.config._init_pluginsettings`.
+    _ref: octoprint.cli.config._init_pluginsettings
+- id: REM-0413
   message: Class `octoprint.logging.handlers.SerialLogHandler` has been removed.
   languages:
   - python
@@ -5498,7 +5514,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.logging.handlers.SerialLogHandler`.
     _ref: octoprint.logging.handlers.SerialLogHandler
-- id: REM-0413
+- id: REM-0414
   message: '`octoprint.plugin.PluginSettings.get_plugin_data_folder` (commonly accessed
     by plugins as `self._settings.get_plugin_data_folder`) was deprecated since 1.2.0
     and has been removed.'
@@ -5514,7 +5530,7 @@ rules:
     suggestion: Remove usage of `octoprint.plugin.PluginSettings.get_plugin_data_folder`
       (commonly accessed by plugins as `self._settings.get_plugin_data_folder`).
     _ref: octoprint.plugin.PluginSettings.get_plugin_data_folder
-- id: REM-0414
+- id: REM-0415
   message: '`octoprint.plugin.core.PluginManager._is_plugin_blacklisted` (commonly
     accessed by plugins as `self._plugin_manager._is_plugin_blacklisted`) has been
     removed.'
@@ -5532,7 +5548,7 @@ rules:
     suggestion: Remove usage of `octoprint.plugin.core.PluginManager._is_plugin_blacklisted`
       (commonly accessed by plugins as `self._plugin_manager._is_plugin_blacklisted`).
     _ref: octoprint.plugin.core.PluginManager._is_plugin_blacklisted
-- id: REM-0415
+- id: REM-0416
   message: '`octoprint.plugin.core.PluginManager._is_plugin_version_blacklisted` (commonly
     accessed by plugins as `self._plugin_manager._is_plugin_version_blacklisted`)
     has been removed.'
@@ -5550,7 +5566,7 @@ rules:
     suggestion: Remove usage of `octoprint.plugin.core.PluginManager._is_plugin_version_blacklisted`
       (commonly accessed by plugins as `self._plugin_manager._is_plugin_version_blacklisted`).
     _ref: octoprint.plugin.core.PluginManager._is_plugin_version_blacklisted
-- id: REM-0416
+- id: REM-0417
   message: '`octoprint.plugin.core.PluginManager.plugin_blacklist` (commonly accessed
     by plugins as `self._plugin_manager.plugin_blacklist`) has been removed.'
   languages:
@@ -5567,7 +5583,7 @@ rules:
     suggestion: Remove usage of `octoprint.plugin.core.PluginManager.plugin_blacklist`
       (commonly accessed by plugins as `self._plugin_manager.plugin_blacklist`).
     _ref: octoprint.plugin.core.PluginManager.plugin_blacklist
-- id: REM-0417
+- id: REM-0418
   message: Class `octoprint.plugins.corewizard.subwizards.PluginBlacklistSubwizard`
     has been removed.
   languages:
@@ -5581,7 +5597,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.plugins.corewizard.subwizards.PluginBlacklistSubwizard`.
     _ref: octoprint.plugins.corewizard.subwizards.PluginBlacklistSubwizard
-- id: REM-0418
+- id: REM-0419
   message: '`octoprint.printer.get_connection_options` was deprecated since 1.3.0
     and has been removed.'
   languages:
@@ -5595,7 +5611,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.get_connection_options`.
     _ref: octoprint.printer.get_connection_options
-- id: REM-0419
+- id: REM-0420
   message: '`octoprint.printer.profile.BedTypes` has been removed.'
   languages:
   - python
@@ -5608,7 +5624,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.profile.BedTypes`.
     _ref: octoprint.printer.profile.BedTypes
-- id: REM-0420
+- id: REM-0421
   message: Class `octoprint.printer.standard.ErrorInformation` has been removed.
   languages:
   - python
@@ -5621,7 +5637,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.ErrorInformation`.
     _ref: octoprint.printer.standard.ErrorInformation
-- id: REM-0421
+- id: REM-0422
   message: '`octoprint.printer.standard.StateMonitor._get_current_resends` has been
     removed.'
   languages:
@@ -5633,7 +5649,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.StateMonitor._get_current_resends`.
     _ref: octoprint.printer.standard.StateMonitor._get_current_resends
-- id: REM-0422
+- id: REM-0423
   message: '`octoprint.printer.standard.StateMonitor._on_get_resends` has been removed.'
   languages:
   - python
@@ -5644,7 +5660,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.StateMonitor._on_get_resends`.
     _ref: octoprint.printer.standard.StateMonitor._on_get_resends
-- id: REM-0423
+- id: REM-0424
   message: '`octoprint.printer.standard.StateMonitor._resends` has been removed.'
   languages:
   - python
@@ -5655,7 +5671,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.StateMonitor._resends`.
     _ref: octoprint.printer.standard.StateMonitor._resends
-- id: REM-0424
+- id: REM-0425
   message: '`octoprint.printer.standard.StateMonitor._resends_dirty` has been removed.'
   languages:
   - python
@@ -5666,7 +5682,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.StateMonitor._resends_dirty`.
     _ref: octoprint.printer.standard.StateMonitor._resends_dirty
-- id: REM-0425
+- id: REM-0426
   message: '`octoprint.printer.standard.StateMonitor._resends_lock` has been removed.'
   languages:
   - python
@@ -5677,7 +5693,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.StateMonitor._resends_lock`.
     _ref: octoprint.printer.standard.StateMonitor._resends_lock
-- id: REM-0426
+- id: REM-0427
   message: '`octoprint.printer.standard.StateMonitor.set_resends` has been removed.'
   languages:
   - python
@@ -5688,7 +5704,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.printer.standard.StateMonitor.set_resends`.
     _ref: octoprint.printer.standard.StateMonitor.set_resends
-- id: REM-0427
+- id: REM-0428
   message: Class `octoprint.schema.config.controls.ContainerConfig` has been removed.
   languages:
   - python
@@ -5701,7 +5717,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.controls.ContainerConfig`.
     _ref: octoprint.schema.config.controls.ContainerConfig
-- id: REM-0428
+- id: REM-0429
   message: Class `octoprint.schema.config.controls.ControlConfig` has been removed.
   languages:
   - python
@@ -5714,7 +5730,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.controls.ControlConfig`.
     _ref: octoprint.schema.config.controls.ControlConfig
-- id: REM-0429
+- id: REM-0430
   message: Class `octoprint.schema.config.controls.ControlInputConfig` has been removed.
   languages:
   - python
@@ -5727,7 +5743,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.controls.ControlInputConfig`.
     _ref: octoprint.schema.config.controls.ControlInputConfig
-- id: REM-0430
+- id: REM-0431
   message: Class `octoprint.schema.config.controls.ControlSliderInputConfig` has been
     removed.
   languages:
@@ -5741,7 +5757,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.controls.ControlSliderInputConfig`.
     _ref: octoprint.schema.config.controls.ControlSliderInputConfig
-- id: REM-0431
+- id: REM-0432
   message: Class `octoprint.schema.config.serial.AlwaysDetectNeverEnum` has been removed.
   languages:
   - python
@@ -5754,7 +5770,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.AlwaysDetectNeverEnum`.
     _ref: octoprint.schema.config.serial.AlwaysDetectNeverEnum
-- id: REM-0432
+- id: REM-0433
   message: Class `octoprint.schema.config.serial.InfoWarnNeverEnum` has been removed.
   languages:
   - python
@@ -5767,7 +5783,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.InfoWarnNeverEnum`.
     _ref: octoprint.schema.config.serial.InfoWarnNeverEnum
-- id: REM-0433
+- id: REM-0434
   message: Class `octoprint.schema.config.serial.SerialCapabilities` has been removed.
   languages:
   - python
@@ -5780,7 +5796,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.SerialCapabilities`.
     _ref: octoprint.schema.config.serial.SerialCapabilities
-- id: REM-0434
+- id: REM-0435
   message: Class `octoprint.schema.config.serial.SerialConfig` has been removed.
   languages:
   - python
@@ -5793,7 +5809,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.SerialConfig`.
     _ref: octoprint.schema.config.serial.SerialConfig
-- id: REM-0435
+- id: REM-0436
   message: Class `octoprint.schema.config.serial.SerialMaxTimeouts` has been removed.
   languages:
   - python
@@ -5806,7 +5822,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.SerialMaxTimeouts`.
     _ref: octoprint.schema.config.serial.SerialMaxTimeouts
-- id: REM-0436
+- id: REM-0437
   message: Class `octoprint.schema.config.serial.SerialTimeoutConfig` has been removed.
   languages:
   - python
@@ -5819,7 +5835,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.SerialTimeoutConfig`.
     _ref: octoprint.schema.config.serial.SerialTimeoutConfig
-- id: REM-0437
+- id: REM-0438
   message: '`octoprint.schema.config.serial.__copyright__` has been removed.'
   languages:
   - python
@@ -5832,7 +5848,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.__copyright__`.
     _ref: octoprint.schema.config.serial.__copyright__
-- id: REM-0438
+- id: REM-0439
   message: '`octoprint.schema.config.serial.__license__` has been removed.'
   languages:
   - python
@@ -5845,7 +5861,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.serial.__license__`.
     _ref: octoprint.schema.config.serial.__license__
-- id: REM-0439
+- id: REM-0440
   message: Module `octoprint.schema.config.serial` has been removed.
   languages:
   - python
@@ -5859,7 +5875,7 @@ rules:
     since: 2.0.0
     suggestion: Remove imports of `octoprint.schema.config.serial`.
     _ref: octoprint.schema.config.serial.octoprint.schema.config.serial
-- id: REM-0440
+- id: REM-0441
   message: Class `octoprint.schema.config.server.PluginBlacklistConfig` has been removed.
   languages:
   - python
@@ -5872,7 +5888,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.server.PluginBlacklistConfig`.
     _ref: octoprint.schema.config.server.PluginBlacklistConfig
-- id: REM-0441
+- id: REM-0442
   message: '`octoprint.server.admin_permission` was deprecated since 1.4.0 and has
     been removed.'
   languages:
@@ -5886,7 +5902,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.admin_permission`.
     _ref: octoprint.server.admin_permission
-- id: REM-0442
+- id: REM-0443
   message: '`octoprint.server.user_permission` was deprecated since 1.4.0 and has
     been removed.'
   languages:
@@ -5900,7 +5916,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.user_permission`.
     _ref: octoprint.server.user_permission
-- id: REM-0443
+- id: REM-0444
   message: '`octoprint.server.Server._start_serial_autoconnect` has been removed.'
   languages:
   - python
@@ -5911,7 +5927,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.Server._start_serial_autoconnect`.
     _ref: octoprint.server.Server._start_serial_autoconnect
-- id: REM-0444
+- id: REM-0445
   message: '`octoprint.server.Server._start_serial_autorefresh` has been removed.'
   languages:
   - python
@@ -5922,7 +5938,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.Server._start_serial_autorefresh`.
     _ref: octoprint.server.Server._start_serial_autorefresh
-- id: REM-0445
+- id: REM-0446
   message: '`octoprint.server.api.VERSION` has been removed.'
   languages:
   - python
@@ -5935,7 +5951,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.VERSION`.
     _ref: octoprint.server.api.VERSION
-- id: REM-0446
+- id: REM-0447
   message: '`octoprint.server.api._logout` has been removed.'
   languages:
   - python
@@ -5948,7 +5964,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api._logout`.
     _ref: octoprint.server.api._logout
-- id: REM-0447
+- id: REM-0448
   message: '`octoprint.server.api.files._clear_file_cache` has been removed.'
   languages:
   - python
@@ -5961,7 +5977,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.files._clear_file_cache`.
     _ref: octoprint.server.api.files._clear_file_cache
-- id: REM-0448
+- id: REM-0449
   message: '`octoprint.server.api.files._validate` has been removed.'
   languages:
   - python
@@ -5974,7 +5990,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.files._validate`.
     _ref: octoprint.server.api.files._validate
-- id: REM-0449
+- id: REM-0450
   message: '`octoprint.server.api.files._verify_sd_upload_preconditions` has been
     removed.'
   languages:
@@ -5988,7 +6004,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.files._verify_sd_upload_preconditions`.
     _ref: octoprint.server.api.files._verify_sd_upload_preconditions
-- id: REM-0450
+- id: REM-0451
   message: '`octoprint.server.api.printer.printerSdCommand` has been removed.'
   languages:
   - python
@@ -6001,7 +6017,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.printer.printerSdCommand`.
     _ref: octoprint.server.api.printer.printerSdCommand
-- id: REM-0451
+- id: REM-0452
   message: '`octoprint.server.api.printer.printerSdState` has been removed.'
   languages:
   - python
@@ -6014,7 +6030,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.printer.printerSdState`.
     _ref: octoprint.server.api.printer.printerSdState
-- id: REM-0452
+- id: REM-0453
   message: '`octoprint.server.api.users.__copyright__` has been removed.'
   languages:
   - python
@@ -6027,7 +6043,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.__copyright__`.
     _ref: octoprint.server.api.users.__copyright__
-- id: REM-0453
+- id: REM-0454
   message: '`octoprint.server.api.users.__license__` has been removed.'
   languages:
   - python
@@ -6040,7 +6056,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.__license__`.
     _ref: octoprint.server.api.users.__license__
-- id: REM-0454
+- id: REM-0455
   message: '`octoprint.server.api.users.addUser` has been removed.'
   languages:
   - python
@@ -6053,7 +6069,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.addUser`.
     _ref: octoprint.server.api.users.addUser
-- id: REM-0455
+- id: REM-0456
   message: '`octoprint.server.api.users.changePasswordForUser` has been removed.'
   languages:
   - python
@@ -6066,7 +6082,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.changePasswordForUser`.
     _ref: octoprint.server.api.users.changePasswordForUser
-- id: REM-0456
+- id: REM-0457
   message: '`octoprint.server.api.users.changeSettingsForUser` has been removed.'
   languages:
   - python
@@ -6079,7 +6095,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.changeSettingsForUser`.
     _ref: octoprint.server.api.users.changeSettingsForUser
-- id: REM-0457
+- id: REM-0458
   message: '`octoprint.server.api.users.deleteApikeyForUser` has been removed.'
   languages:
   - python
@@ -6092,7 +6108,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.deleteApikeyForUser`.
     _ref: octoprint.server.api.users.deleteApikeyForUser
-- id: REM-0458
+- id: REM-0459
   message: '`octoprint.server.api.users.deprecated_get_users` has been removed.'
   languages:
   - python
@@ -6105,7 +6121,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.deprecated_get_users`.
     _ref: octoprint.server.api.users.deprecated_get_users
-- id: REM-0459
+- id: REM-0460
   message: '`octoprint.server.api.users.generateApikeyForUser` has been removed.'
   languages:
   - python
@@ -6118,7 +6134,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.generateApikeyForUser`.
     _ref: octoprint.server.api.users.generateApikeyForUser
-- id: REM-0460
+- id: REM-0461
   message: '`octoprint.server.api.users.getSettingsForUser` has been removed.'
   languages:
   - python
@@ -6131,7 +6147,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.getSettingsForUser`.
     _ref: octoprint.server.api.users.getSettingsForUser
-- id: REM-0461
+- id: REM-0462
   message: '`octoprint.server.api.users.getUser` has been removed.'
   languages:
   - python
@@ -6144,7 +6160,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.getUser`.
     _ref: octoprint.server.api.users.getUser
-- id: REM-0462
+- id: REM-0463
   message: Module `octoprint.server.api.users` has been removed.
   languages:
   - python
@@ -6158,7 +6174,7 @@ rules:
     since: 2.0.0
     suggestion: Remove imports of `octoprint.server.api.users`.
     _ref: octoprint.server.api.users.octoprint.server.api.users
-- id: REM-0463
+- id: REM-0464
   message: '`octoprint.server.api.users.removeUser` has been removed.'
   languages:
   - python
@@ -6171,7 +6187,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.removeUser`.
     _ref: octoprint.server.api.users.removeUser
-- id: REM-0464
+- id: REM-0465
   message: '`octoprint.server.api.users.updateUser` has been removed.'
   languages:
   - python
@@ -6184,7 +6200,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.api.users.updateUser`.
     _ref: octoprint.server.api.users.updateUser
-- id: REM-0465
+- id: REM-0466
   message: '`octoprint.server.util.flask.admin_validator` was deprecated since 1.11.8
     and has been removed.'
   languages:
@@ -6198,7 +6214,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.util.flask.admin_validator`.
     _ref: octoprint.server.util.flask.admin_validator
-- id: REM-0466
+- id: REM-0467
   message: '`octoprint.server.util.flask.user_validator` was deprecated since 1.11.8
     and has been removed.'
   languages:
@@ -6212,7 +6228,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.server.util.flask.user_validator`.
     _ref: octoprint.server.util.flask.user_validator
-- id: REM-0467
+- id: REM-0468
   message: '`octoprint.settings.Settings._config` was deprecated since 1.8.0 and has
     been removed.'
   languages:
@@ -6224,7 +6240,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.settings.Settings._config`.
     _ref: octoprint.settings.Settings._config
-- id: REM-0468
+- id: REM-0469
   message: '`octoprint.users.AccessUser` has been removed.'
   languages:
   - python
@@ -6237,7 +6253,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.users.AccessUser`.
     _ref: octoprint.users.AccessUser
-- id: REM-0469
+- id: REM-0470
   message: Class `octoprint.users.User` has been removed.
   languages:
   - python
@@ -6250,7 +6266,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.users.User`.
     _ref: octoprint.users.User
-- id: REM-0470
+- id: REM-0471
   message: '`octoprint.users.__author__` has been removed.'
   languages:
   - python
@@ -6263,7 +6279,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.users.__author__`.
     _ref: octoprint.users.__author__
-- id: REM-0471
+- id: REM-0472
   message: '`octoprint.users.__copyright__` has been removed.'
   languages:
   - python
@@ -6276,7 +6292,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.users.__copyright__`.
     _ref: octoprint.users.__copyright__
-- id: REM-0472
+- id: REM-0473
   message: '`octoprint.users.__license__` has been removed.'
   languages:
   - python
@@ -6289,7 +6305,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.users.__license__`.
     _ref: octoprint.users.__license__
-- id: REM-0473
+- id: REM-0474
   message: Module `octoprint.users` was deprecated since 1.11.8 and has been removed.
   languages:
   - python
@@ -6303,7 +6319,7 @@ rules:
     since: 2.0.0
     suggestion: Remove imports of `octoprint.users`.
     _ref: octoprint.users.octoprint.users
-- id: REM-0474
+- id: REM-0475
   message: '`octoprint.util.bom_aware_open` was deprecated since 1.8.0 and has been
     removed.'
   languages:
@@ -6317,7 +6333,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.bom_aware_open`.
     _ref: octoprint.util.bom_aware_open
-- id: REM-0475
+- id: REM-0476
   message: '`octoprint.util.dict_clean` was deprecated since 1.11.8 and has been removed.'
   languages:
   - python
@@ -6330,7 +6346,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.dict_clean`.
     _ref: octoprint.util.dict_clean
-- id: REM-0476
+- id: REM-0477
   message: '`octoprint.util.to_native_str` was deprecated since 1.8.0 and has been
     removed.'
   languages:
@@ -6344,7 +6360,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.to_native_str`.
     _ref: octoprint.util.to_native_str
-- id: REM-0477
+- id: REM-0478
   message: '`octoprint.util.to_str` was deprecated since 1.3.11 and has been removed.'
   languages:
   - python
@@ -6357,7 +6373,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.to_str`.
     _ref: octoprint.util.to_str
-- id: REM-0478
+- id: REM-0479
   message: '`octoprint.util.comm.__author__` has been removed.'
   languages:
   - python
@@ -6370,7 +6386,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.__author__`.
     _ref: octoprint.util.comm.__author__
-- id: REM-0479
+- id: REM-0480
   message: '`octoprint.util.comm.__copyright__` has been removed.'
   languages:
   - python
@@ -6383,7 +6399,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.__copyright__`.
     _ref: octoprint.util.comm.__copyright__
-- id: REM-0480
+- id: REM-0481
   message: '`octoprint.util.comm.__license__` has been removed.'
   languages:
   - python
@@ -6396,7 +6412,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.__license__`.
     _ref: octoprint.util.comm.__license__
-- id: REM-0481
+- id: REM-0482
   message: '`octoprint.util.comm._logger` has been removed.'
   languages:
   - python
@@ -6409,7 +6425,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm._logger`.
     _ref: octoprint.util.comm._logger
-- id: REM-0482
+- id: REM-0483
   message: '`octoprint.util.comm._normalize_command_handler_result` has been removed.'
   languages:
   - python
@@ -6422,7 +6438,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm._normalize_command_handler_result`.
     _ref: octoprint.util.comm._normalize_command_handler_result
-- id: REM-0483
+- id: REM-0484
   message: '`octoprint.util.comm._temp_command_regex` has been removed.'
   languages:
   - python
@@ -6435,7 +6451,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm._temp_command_regex`.
     _ref: octoprint.util.comm._temp_command_regex
-- id: REM-0484
+- id: REM-0485
   message: '`octoprint.util.comm._validate_m20_timestamp` has been removed.'
   languages:
   - python
@@ -6448,7 +6464,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm._validate_m20_timestamp`.
     _ref: octoprint.util.comm._validate_m20_timestamp
-- id: REM-0485
+- id: REM-0486
   message: '`octoprint.util.comm.MachineCom._alwaysSendChecksum` has been removed.'
   languages:
   - python
@@ -6459,7 +6475,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._alwaysSendChecksum`.
     _ref: octoprint.util.comm.MachineCom._alwaysSendChecksum
-- id: REM-0486
+- id: REM-0487
   message: '`octoprint.util.comm.MachineCom._disconnect_on_errors` has been removed.'
   languages:
   - python
@@ -6470,7 +6486,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._disconnect_on_errors`.
     _ref: octoprint.util.comm.MachineCom._disconnect_on_errors
-- id: REM-0487
+- id: REM-0488
   message: '`octoprint.util.comm.MachineCom._error_faqs` has been removed.'
   languages:
   - python
@@ -6481,7 +6497,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._error_faqs`.
     _ref: octoprint.util.comm.MachineCom._error_faqs
-- id: REM-0488
+- id: REM-0489
   message: '`octoprint.util.comm.MachineCom._get_free_remote_name` has been removed.'
   languages:
   - python
@@ -6492,7 +6508,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._get_free_remote_name`.
     _ref: octoprint.util.comm.MachineCom._get_free_remote_name
-- id: REM-0489
+- id: REM-0490
   message: '`octoprint.util.comm.MachineCom._ignore_errors` has been removed.'
   languages:
   - python
@@ -6503,7 +6519,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._ignore_errors`.
     _ref: octoprint.util.comm.MachineCom._ignore_errors
-- id: REM-0490
+- id: REM-0491
   message: '`octoprint.util.comm.MachineCom._neverSendChecksum` has been removed.'
   languages:
   - python
@@ -6514,7 +6530,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._neverSendChecksum`.
     _ref: octoprint.util.comm.MachineCom._neverSendChecksum
-- id: REM-0491
+- id: REM-0492
   message: '`octoprint.util.comm.MachineCom._pluginManager` has been removed.'
   languages:
   - python
@@ -6525,7 +6541,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._pluginManager`.
     _ref: octoprint.util.comm.MachineCom._pluginManager
-- id: REM-0492
+- id: REM-0493
   message: '`octoprint.util.comm.MachineCom._printerProfileManager` has been removed.'
   languages:
   - python
@@ -6536,7 +6552,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._printerProfileManager`.
     _ref: octoprint.util.comm.MachineCom._printerProfileManager
-- id: REM-0493
+- id: REM-0494
   message: '`octoprint.util.comm.MachineCom._sendChecksumWithUnknownCommands` has
     been removed.'
   languages:
@@ -6548,7 +6564,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._sendChecksumWithUnknownCommands`.
     _ref: octoprint.util.comm.MachineCom._sendChecksumWithUnknownCommands
-- id: REM-0494
+- id: REM-0495
   message: '`octoprint.util.comm.MachineCom._serialLogger` has been removed.'
   languages:
   - python
@@ -6559,7 +6575,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._serialLogger`.
     _ref: octoprint.util.comm.MachineCom._serialLogger
-- id: REM-0495
+- id: REM-0496
   message: '`octoprint.util.comm.MachineCom._unknownCommandsNeedAck` has been removed.'
   languages:
   - python
@@ -6570,7 +6586,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineCom._unknownCommandsNeedAck`.
     _ref: octoprint.util.comm.MachineCom._unknownCommandsNeedAck
-- id: REM-0496
+- id: REM-0497
   message: '`octoprint.util.comm.MachineComPrintCallback.on_comm_z_change` has been
     removed.'
   languages:
@@ -6582,7 +6598,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.MachineComPrintCallback.on_comm_z_change`.
     _ref: octoprint.util.comm.MachineComPrintCallback.on_comm_z_change
-- id: REM-0497
+- id: REM-0498
   message: '`octoprint.util.json.dump` was deprecated since 1.8.0 and has been removed.'
   languages:
   - python
@@ -6595,7 +6611,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.json.dump`.
     _ref: octoprint.util.json.dump
-- id: REM-0498
+- id: REM-0499
   message: '`octoprint.vendor.class_doc.AST_CONSTANT_TYPE` has been removed.'
   languages:
   - python
@@ -6608,7 +6624,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.AST_CONSTANT_TYPE`.
     _ref: octoprint.vendor.class_doc.AST_CONSTANT_TYPE
-- id: REM-0499
+- id: REM-0500
   message: '`octoprint.vendor.class_doc.AST_CONSTANT_VALUE` has been removed.'
   languages:
   - python
@@ -6621,7 +6637,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.AST_CONSTANT_VALUE`.
     _ref: octoprint.vendor.class_doc.AST_CONSTANT_VALUE
-- id: REM-0500
+- id: REM-0501
   message: '`octoprint.vendor.class_doc.UniversalAssign` has been removed.'
   languages:
   - python
@@ -6634,7 +6650,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.UniversalAssign`.
     _ref: octoprint.vendor.class_doc.UniversalAssign
-- id: REM-0501
+- id: REM-0502
   message: Class `octoprint.vendor.class_doc._ASTTools` has been removed.
   languages:
   - python
@@ -6647,7 +6663,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc._ASTTools`.
     _ref: octoprint.vendor.class_doc._ASTTools
-- id: REM-0502
+- id: REM-0503
   message: Class `octoprint.vendor.class_doc._ASTToolsExtendedAST` has been removed.
   languages:
   - python
@@ -6660,7 +6676,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc._ASTToolsExtendedAST`.
     _ref: octoprint.vendor.class_doc._ASTToolsExtendedAST
-- id: REM-0503
+- id: REM-0504
   message: '`octoprint.vendor.class_doc._WHITESPACES` has been removed.'
   languages:
   - python
@@ -6673,7 +6689,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc._WHITESPACES`.
     _ref: octoprint.vendor.class_doc._WHITESPACES
-- id: REM-0504
+- id: REM-0505
   message: '`octoprint.vendor.class_doc._ast_tools` has been removed.'
   languages:
   - python
@@ -6686,7 +6702,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc._ast_tools`.
     _ref: octoprint.vendor.class_doc._ast_tools
-- id: REM-0505
+- id: REM-0506
   message: '`octoprint.vendor.class_doc._get_assign_targets` has been removed.'
   languages:
   - python
@@ -6699,7 +6715,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc._get_assign_targets`.
     _ref: octoprint.vendor.class_doc._get_assign_targets
-- id: REM-0506
+- id: REM-0507
   message: '`octoprint.vendor.class_doc._test_advanced_ast_presence` has been removed.'
   languages:
   - python
@@ -6712,7 +6728,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc._test_advanced_ast_presence`.
     _ref: octoprint.vendor.class_doc._test_advanced_ast_presence
-- id: REM-0507
+- id: REM-0508
   message: '`octoprint.vendor.class_doc.extract_all_attr_docstrings` has been removed.'
   languages:
   - python
@@ -6725,7 +6741,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.extract_all_attr_docstrings`.
     _ref: octoprint.vendor.class_doc.extract_all_attr_docstrings
-- id: REM-0508
+- id: REM-0509
   message: '`octoprint.vendor.class_doc.extract_all_nodes_comments` has been removed.'
   languages:
   - python
@@ -6738,7 +6754,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.extract_all_nodes_comments`.
     _ref: octoprint.vendor.class_doc.extract_all_nodes_comments
-- id: REM-0509
+- id: REM-0510
   message: '`octoprint.vendor.class_doc.extract_docs` has been removed.'
   languages:
   - python
@@ -6751,7 +6767,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.extract_docs`.
     _ref: octoprint.vendor.class_doc.extract_docs
-- id: REM-0510
+- id: REM-0511
   message: '`octoprint.vendor.class_doc.extract_docs_from_cls_obj` has been removed.'
   languages:
   - python
@@ -6764,7 +6780,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.extract_docs_from_cls_obj`.
     _ref: octoprint.vendor.class_doc.extract_docs_from_cls_obj
-- id: REM-0511
+- id: REM-0512
   message: '`octoprint.vendor.class_doc.extract_node_comments` has been removed.'
   languages:
   - python
@@ -6777,7 +6793,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.class_doc.extract_node_comments`.
     _ref: octoprint.vendor.class_doc.extract_node_comments
-- id: REM-0512
+- id: REM-0513
   message: Module `octoprint.vendor.class_doc` has been removed.
   languages:
   - python
@@ -6791,7 +6807,7 @@ rules:
     since: 2.0.0
     suggestion: Remove imports of `octoprint.vendor.class_doc`.
     _ref: octoprint.vendor.class_doc.octoprint.vendor.class_doc
-- id: REM-0513
+- id: REM-0514
   message: '`octoprint.vendor.with_attrs_docs.apply_attributes_docs` has been removed.'
   languages:
   - python
@@ -6804,7 +6820,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.with_attrs_docs.apply_attributes_docs`.
     _ref: octoprint.vendor.with_attrs_docs.apply_attributes_docs
-- id: REM-0514
+- id: REM-0515
   message: Module `octoprint.vendor.with_attrs_docs` has been removed.
   languages:
   - python
@@ -6818,7 +6834,7 @@ rules:
     since: 2.0.0
     suggestion: Remove imports of `octoprint.vendor.with_attrs_docs`.
     _ref: octoprint.vendor.with_attrs_docs.octoprint.vendor.with_attrs_docs
-- id: REM-0515
+- id: REM-0516
   message: '`octoprint.vendor.with_attrs_docs.with_attrs_docs` has been removed.'
   languages:
   - python
@@ -6831,7 +6847,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.vendor.with_attrs_docs.with_attrs_docs`.
     _ref: octoprint.vendor.with_attrs_docs.with_attrs_docs
-- id: REM-0516
+- id: REM-0517
   message: '`octoprint.access.users.SessionUser.get_session` was deprecated since
     1.3.5 and has been removed.'
   languages:
@@ -6845,7 +6861,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.SessionUser.get_session`.
     _ref: octoprint.access.users.SessionUser.get_session
-- id: REM-0517
+- id: REM-0518
   message: '`octoprint.access.users.User._roles` has been removed.'
   languages:
   - python
@@ -6858,7 +6874,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.User._roles`.
     _ref: octoprint.access.users.User._roles
-- id: REM-0518
+- id: REM-0519
   message: '`octoprint.access.users.User.asDict` was deprecated since 1.4.0 and has
     been removed.'
   languages:
@@ -6872,7 +6888,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.User.asDict`.
     _ref: octoprint.access.users.User.asDict
-- id: REM-0519
+- id: REM-0520
   message: '`octoprint.access.users.User.is_admin` was deprecated since 1.4.0 and
     has been removed.'
   languages:
@@ -6886,7 +6902,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.User.is_admin`.
     _ref: octoprint.access.users.User.is_admin
-- id: REM-0522
+- id: REM-0523
   message: '`octoprint.access.users.User.is_user` was deprecated since 1.4.0 and has
     been removed.'
   languages:
@@ -6900,7 +6916,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.User.is_user`.
     _ref: octoprint.access.users.User.is_user
-- id: REM-0523
+- id: REM-0524
   message: '`octoprint.access.users.User.roles` was deprecated since 1.4.0 and has
     been removed.'
   languages:
@@ -6914,7 +6930,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.User.roles`.
     _ref: octoprint.access.users.User.roles
-- id: REM-0524
+- id: REM-0525
   message: '`octoprint.access.users.UserManager.addRolesToUser` (commonly accessed
     by plugins as `self._user_manager.addRolesToUser`) was deprecated since 1.4.0
     and has been removed.'
@@ -6931,7 +6947,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.addRolesToUser`
       (commonly accessed by plugins as `self._user_manager.addRolesToUser`).
     _ref: octoprint.access.users.UserManager.addRolesToUser
-- id: REM-0525
+- id: REM-0526
   message: '`octoprint.access.users.UserManager.addUser` (commonly accessed by plugins
     as `self._user_manager.addUser`) was deprecated since 1.4.0 and has been removed.'
   languages:
@@ -6947,7 +6963,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.addUser` (commonly
       accessed by plugins as `self._user_manager.addUser`).
     _ref: octoprint.access.users.UserManager.addUser
-- id: REM-0526
+- id: REM-0527
   message: '`octoprint.access.users.UserManager.changeUserActivation` (commonly accessed
     by plugins as `self._user_manager.changeUserActivation`) was deprecated since
     1.4.0 and has been removed.'
@@ -6964,7 +6980,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.changeUserActivation`
       (commonly accessed by plugins as `self._user_manager.changeUserActivation`).
     _ref: octoprint.access.users.UserManager.changeUserActivation
-- id: REM-0527
+- id: REM-0528
   message: '`octoprint.access.users.UserManager.changeUserPassword` (commonly accessed
     by plugins as `self._user_manager.changeUserPassword`) was deprecated since 1.4.0
     and has been removed.'
@@ -6981,7 +6997,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.changeUserPassword`
       (commonly accessed by plugins as `self._user_manager.changeUserPassword`).
     _ref: octoprint.access.users.UserManager.changeUserPassword
-- id: REM-0528
+- id: REM-0529
   message: '`octoprint.access.users.UserManager.changeUserRoles` (commonly accessed
     by plugins as `self._user_manager.changeUserRoles`) was deprecated since 1.4.0
     and has been removed.'
@@ -6998,7 +7014,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.changeUserRoles`
       (commonly accessed by plugins as `self._user_manager.changeUserRoles`).
     _ref: octoprint.access.users.UserManager.changeUserRoles
-- id: REM-0529
+- id: REM-0530
   message: '`octoprint.access.users.UserManager.changeUserSetting` (commonly accessed
     by plugins as `self._user_manager.changeUserSetting`) was deprecated since 1.4.0
     and has been removed.'
@@ -7015,7 +7031,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.changeUserSetting`
       (commonly accessed by plugins as `self._user_manager.changeUserSetting`).
     _ref: octoprint.access.users.UserManager.changeUserSetting
-- id: REM-0530
+- id: REM-0531
   message: '`octoprint.access.users.UserManager.changeUserSettings` (commonly accessed
     by plugins as `self._user_manager.changeUserSettings`) was deprecated since 1.4.0
     and has been removed.'
@@ -7032,7 +7048,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.changeUserSettings`
       (commonly accessed by plugins as `self._user_manager.changeUserSettings`).
     _ref: octoprint.access.users.UserManager.changeUserSettings
-- id: REM-0531
+- id: REM-0532
   message: '`octoprint.access.users.UserManager.checkPassword` (commonly accessed
     by plugins as `self._user_manager.checkPassword`) was deprecated since 1.4.0 and
     has been removed.'
@@ -7049,7 +7065,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.checkPassword`
       (commonly accessed by plugins as `self._user_manager.checkPassword`).
     _ref: octoprint.access.users.UserManager.checkPassword
-- id: REM-0532
+- id: REM-0533
   message: '`octoprint.access.users.UserManager.findUser` (commonly accessed by plugins
     as `self._user_manager.findUser`) was deprecated since 1.4.0 and has been removed.'
   languages:
@@ -7065,7 +7081,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.findUser` (commonly
       accessed by plugins as `self._user_manager.findUser`).
     _ref: octoprint.access.users.UserManager.findUser
-- id: REM-0533
+- id: REM-0534
   message: '`octoprint.access.users.UserManager.getAllUserSettings` (commonly accessed
     by plugins as `self._user_manager.getAllUserSettings`) was deprecated since 1.4.0
     and has been removed.'
@@ -7082,7 +7098,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.getAllUserSettings`
       (commonly accessed by plugins as `self._user_manager.getAllUserSettings`).
     _ref: octoprint.access.users.UserManager.getAllUserSettings
-- id: REM-0534
+- id: REM-0535
   message: '`octoprint.access.users.UserManager.getAllUsers` (commonly accessed by
     plugins as `self._user_manager.getAllUsers`) was deprecated since 1.4.0 and has
     been removed.'
@@ -7099,7 +7115,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.getAllUsers` (commonly
       accessed by plugins as `self._user_manager.getAllUsers`).
     _ref: octoprint.access.users.UserManager.getAllUsers
-- id: REM-0535
+- id: REM-0536
   message: '`octoprint.access.users.UserManager.getUserSetting` (commonly accessed
     by plugins as `self._user_manager.getUserSetting`) was deprecated since 1.4.0
     and has been removed.'
@@ -7116,7 +7132,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.getUserSetting`
       (commonly accessed by plugins as `self._user_manager.getUserSetting`).
     _ref: octoprint.access.users.UserManager.getUserSetting
-- id: REM-0536
+- id: REM-0537
   message: '`octoprint.access.users.UserManager.hasBeenCustomized` (commonly accessed
     by plugins as `self._user_manager.hasBeenCustomized`) was deprecated since 1.4.0
     and has been removed.'
@@ -7133,7 +7149,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.hasBeenCustomized`
       (commonly accessed by plugins as `self._user_manager.hasBeenCustomized`).
     _ref: octoprint.access.users.UserManager.hasBeenCustomized
-- id: REM-0537
+- id: REM-0538
   message: '`octoprint.access.users.UserManager.removeRolesFromUser` (commonly accessed
     by plugins as `self._user_manager.removeRolesFromUser`) was deprecated since 1.4.0
     and has been removed.'
@@ -7150,7 +7166,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.removeRolesFromUser`
       (commonly accessed by plugins as `self._user_manager.removeRolesFromUser`).
     _ref: octoprint.access.users.UserManager.removeRolesFromUser
-- id: REM-0538
+- id: REM-0539
   message: '`octoprint.access.users.UserManager.removeUser` (commonly accessed by
     plugins as `self._user_manager.removeUser`) was deprecated since 1.4.0 and has
     been removed.'
@@ -7167,7 +7183,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.removeUser` (commonly
       accessed by plugins as `self._user_manager.removeUser`).
     _ref: octoprint.access.users.UserManager.removeUser
-- id: REM-0539
+- id: REM-0540
   message: '`octoprint.filemanager.storage.LocalFileStorage._add_links` has been removed.'
   languages:
   - python
@@ -7178,7 +7194,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.LocalFileStorage._add_links`.
     _ref: octoprint.filemanager.storage.LocalFileStorage._add_links
-- id: REM-0540
+- id: REM-0541
   message: '`octoprint.filemanager.storage.LocalFileStorage._create_hash` has been
     removed.'
   languages:
@@ -7190,7 +7206,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.LocalFileStorage._create_hash`.
     _ref: octoprint.filemanager.storage.LocalFileStorage._create_hash
-- id: REM-0541
+- id: REM-0542
   message: '`octoprint.filemanager.storage.LocalFileStorage._get_links` has been removed.'
   languages:
   - python
@@ -7201,7 +7217,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.LocalFileStorage._get_links`.
     _ref: octoprint.filemanager.storage.LocalFileStorage._get_links
-- id: REM-0542
+- id: REM-0543
   message: '`octoprint.filemanager.storage.LocalFileStorage._remove_links` has been
     removed.'
   languages:
@@ -7213,7 +7229,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.LocalFileStorage._remove_links`.
     _ref: octoprint.filemanager.storage.LocalFileStorage._remove_links
-- id: REM-0543
+- id: REM-0544
   message: '`octoprint.filemanager.storage.LocalFileStorage.get_link` has been removed.'
   languages:
   - python
@@ -7224,7 +7240,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.LocalFileStorage.get_link`.
     _ref: octoprint.filemanager.storage.LocalFileStorage.get_link
-- id: REM-0544
+- id: REM-0545
   message: '`octoprint.access.users.FilebasedUserManager._migrate_roles_to_groups`
     has been removed.'
   languages:
@@ -7239,7 +7255,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.FilebasedUserManager._migrate_roles_to_groups`.
     _ref: octoprint.access.users.FilebasedUserManager._migrate_roles_to_groups
-- id: REM-0545
+- id: REM-0546
   message: '`octoprint.access.users.FilebasedUserManager.deleteApiKey` was deprecated
     since 1.4.0 and has been removed.'
   languages:
@@ -7254,7 +7270,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.FilebasedUserManager.deleteApiKey`.
     _ref: octoprint.access.users.FilebasedUserManager.deleteApiKey
-- id: REM-0546
+- id: REM-0547
   message: '`octoprint.access.users.FilebasedUserManager.generateApiKey` was deprecated
     since 1.4.0 and has been removed.'
   languages:
@@ -7269,7 +7285,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.access.users.FilebasedUserManager.generateApiKey`.
     _ref: octoprint.access.users.FilebasedUserManager.generateApiKey
-- id: REM-0547
+- id: REM-0548
   message: '`octoprint.printer.standard.Printer._addLog` (commonly accessed by plugins
     as `self._printer._addLog`) has been removed.'
   languages:
@@ -7288,7 +7304,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._addLog` (commonly
       accessed by plugins as `self._printer._addLog`).
     _ref: octoprint.printer.standard.Printer._addLog
-- id: REM-0548
+- id: REM-0549
   message: '`octoprint.printer.standard.Printer._addMessage` (commonly accessed by
     plugins as `self._printer._addMessage`) has been removed.'
   languages:
@@ -7307,7 +7323,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._addMessage` (commonly
       accessed by plugins as `self._printer._addMessage`).
     _ref: octoprint.printer.standard.Printer._addMessage
-- id: REM-0549
+- id: REM-0550
   message: '`octoprint.printer.standard.Printer._addTemperatureData` (commonly accessed
     by plugins as `self._printer._addTemperatureData`) has been removed.'
   languages:
@@ -7326,7 +7342,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._addTemperatureData`
       (commonly accessed by plugins as `self._printer._addTemperatureData`).
     _ref: octoprint.printer.standard.Printer._addTemperatureData
-- id: REM-0550
+- id: REM-0551
   message: '`octoprint.printer.standard.Printer._add_sd_file` (commonly accessed by
     plugins as `self._printer._add_sd_file`) has been removed.'
   languages:
@@ -7345,7 +7361,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._add_sd_file`
       (commonly accessed by plugins as `self._printer._add_sd_file`).
     _ref: octoprint.printer.standard.Printer._add_sd_file
-- id: REM-0551
+- id: REM-0552
   message: '`octoprint.printer.standard.Printer._analysisQueue` (commonly accessed
     by plugins as `self._printer._analysisQueue`) has been removed.'
   languages:
@@ -7364,7 +7380,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._analysisQueue`
       (commonly accessed by plugins as `self._printer._analysisQueue`).
     _ref: octoprint.printer.standard.Printer._analysisQueue
-- id: REM-0552
+- id: REM-0553
   message: '`octoprint.printer.standard.Printer._blacklisted_data_hooks` (commonly
     accessed by plugins as `self._printer._blacklisted_data_hooks`) has been removed.'
   languages:
@@ -7383,7 +7399,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._blacklisted_data_hooks`
       (commonly accessed by plugins as `self._printer._blacklisted_data_hooks`).
     _ref: octoprint.printer.standard.Printer._blacklisted_data_hooks
-- id: REM-0553
+- id: REM-0554
   message: '`octoprint.printer.standard.Printer._currentZ` (commonly accessed by plugins
     as `self._printer._currentZ`) has been removed.'
   languages:
@@ -7402,7 +7418,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._currentZ` (commonly
       accessed by plugins as `self._printer._currentZ`).
     _ref: octoprint.printer.standard.Printer._currentZ
-- id: REM-0554
+- id: REM-0555
   message: '`octoprint.printer.standard.Printer._error_info` (commonly accessed by
     plugins as `self._printer._error_info`) has been removed.'
   languages:
@@ -7421,7 +7437,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._error_info` (commonly
       accessed by plugins as `self._printer._error_info`).
     _ref: octoprint.printer.standard.Printer._error_info
-- id: REM-0555
+- id: REM-0556
   message: '`octoprint.printer.standard.Printer._fileManager` (commonly accessed by
     plugins as `self._printer._fileManager`) has been removed.'
   languages:
@@ -7440,7 +7456,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._fileManager`
       (commonly accessed by plugins as `self._printer._fileManager`).
     _ref: octoprint.printer.standard.Printer._fileManager
-- id: REM-0556
+- id: REM-0557
   message: '`octoprint.printer.standard.Printer._firmware_info` (commonly accessed
     by plugins as `self._printer._firmware_info`) has been removed.'
   languages:
@@ -7459,7 +7475,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._firmware_info`
       (commonly accessed by plugins as `self._printer._firmware_info`).
     _ref: octoprint.printer.standard.Printer._firmware_info
-- id: REM-0557
+- id: REM-0558
   message: '`octoprint.printer.standard.Printer._getStateFlags` (commonly accessed
     by plugins as `self._printer._getStateFlags`) has been removed.'
   languages:
@@ -7478,7 +7494,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._getStateFlags`
       (commonly accessed by plugins as `self._printer._getStateFlags`).
     _ref: octoprint.printer.standard.Printer._getStateFlags
-- id: REM-0558
+- id: REM-0559
   message: '`octoprint.printer.standard.Printer._get_free_remote_name` (commonly accessed
     by plugins as `self._printer._get_free_remote_name`) has been removed.'
   languages:
@@ -7497,7 +7513,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._get_free_remote_name`
       (commonly accessed by plugins as `self._printer._get_free_remote_name`).
     _ref: octoprint.printer.standard.Printer._get_free_remote_name
-- id: REM-0559
+- id: REM-0560
   message: '`octoprint.printer.standard.Printer._posAfterSelect` (commonly accessed
     by plugins as `self._printer._posAfterSelect`) has been removed.'
   languages:
@@ -7516,7 +7532,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._posAfterSelect`
       (commonly accessed by plugins as `self._printer._posAfterSelect`).
     _ref: octoprint.printer.standard.Printer._posAfterSelect
-- id: REM-0560
+- id: REM-0561
   message: '`octoprint.printer.standard.Printer._printAfterSelect` (commonly accessed
     by plugins as `self._printer._printAfterSelect`) has been removed.'
   languages:
@@ -7535,7 +7551,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._printAfterSelect`
       (commonly accessed by plugins as `self._printer._printAfterSelect`).
     _ref: octoprint.printer.standard.Printer._printAfterSelect
-- id: REM-0561
+- id: REM-0562
   message: '`octoprint.printer.standard.Printer._printerProfileManager` (commonly
     accessed by plugins as `self._printer._printerProfileManager`) has been removed.'
   languages:
@@ -7554,7 +7570,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._printerProfileManager`
       (commonly accessed by plugins as `self._printer._printerProfileManager`).
     _ref: octoprint.printer.standard.Printer._printerProfileManager
-- id: REM-0562
+- id: REM-0563
   message: '`octoprint.printer.standard.Printer._reportPrintProgressToPlugins` (commonly
     accessed by plugins as `self._printer._reportPrintProgressToPlugins`) has been
     removed.'
@@ -7574,7 +7590,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._reportPrintProgressToPlugins`
       (commonly accessed by plugins as `self._printer._reportPrintProgressToPlugins`).
     _ref: octoprint.printer.standard.Printer._reportPrintProgressToPlugins
-- id: REM-0563
+- id: REM-0564
   message: '`octoprint.printer.standard.Printer._selectedFileMutex` (commonly accessed
     by plugins as `self._printer._selectedFileMutex`) has been removed.'
   languages:
@@ -7593,7 +7609,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._selectedFileMutex`
       (commonly accessed by plugins as `self._printer._selectedFileMutex`).
     _ref: octoprint.printer.standard.Printer._selectedFileMutex
-- id: REM-0564
+- id: REM-0565
   message: '`octoprint.printer.standard.Printer._sendAddLogCallbacks` (commonly accessed
     by plugins as `self._printer._sendAddLogCallbacks`) has been removed.'
   languages:
@@ -7612,7 +7628,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._sendAddLogCallbacks`
       (commonly accessed by plugins as `self._printer._sendAddLogCallbacks`).
     _ref: octoprint.printer.standard.Printer._sendAddLogCallbacks
-- id: REM-0565
+- id: REM-0566
   message: '`octoprint.printer.standard.Printer._sendAddMessageCallbacks` (commonly
     accessed by plugins as `self._printer._sendAddMessageCallbacks`) has been removed.'
   languages:
@@ -7631,7 +7647,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._sendAddMessageCallbacks`
       (commonly accessed by plugins as `self._printer._sendAddMessageCallbacks`).
     _ref: octoprint.printer.standard.Printer._sendAddMessageCallbacks
-- id: REM-0566
+- id: REM-0567
   message: '`octoprint.printer.standard.Printer._sendAddTemperatureCallbacks` (commonly
     accessed by plugins as `self._printer._sendAddTemperatureCallbacks`) has been
     removed.'
@@ -7651,7 +7667,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._sendAddTemperatureCallbacks`
       (commonly accessed by plugins as `self._printer._sendAddTemperatureCallbacks`).
     _ref: octoprint.printer.standard.Printer._sendAddTemperatureCallbacks
-- id: REM-0567
+- id: REM-0568
   message: '`octoprint.printer.standard.Printer._sendCurrentDataCallbacks` (commonly
     accessed by plugins as `self._printer._sendCurrentDataCallbacks`) has been removed.'
   languages:
@@ -7670,7 +7686,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._sendCurrentDataCallbacks`
       (commonly accessed by plugins as `self._printer._sendCurrentDataCallbacks`).
     _ref: octoprint.printer.standard.Printer._sendCurrentDataCallbacks
-- id: REM-0568
+- id: REM-0569
   message: '`octoprint.printer.standard.Printer._sendInitialStateUpdate` (commonly
     accessed by plugins as `self._printer._sendInitialStateUpdate`) has been removed.'
   languages:
@@ -7689,7 +7705,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._sendInitialStateUpdate`
       (commonly accessed by plugins as `self._printer._sendInitialStateUpdate`).
     _ref: octoprint.printer.standard.Printer._sendInitialStateUpdate
-- id: REM-0569
+- id: REM-0570
   message: '`octoprint.printer.standard.Printer._setCurrentZ` (commonly accessed by
     plugins as `self._printer._setCurrentZ`) has been removed.'
   languages:
@@ -7708,7 +7724,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._setCurrentZ`
       (commonly accessed by plugins as `self._printer._setCurrentZ`).
     _ref: octoprint.printer.standard.Printer._setCurrentZ
-- id: REM-0570
+- id: REM-0571
   message: '`octoprint.printer.standard.Printer._setJobData` (commonly accessed by
     plugins as `self._printer._setJobData`) has been removed.'
   languages:
@@ -7727,7 +7743,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._setJobData` (commonly
       accessed by plugins as `self._printer._setJobData`).
     _ref: octoprint.printer.standard.Printer._setJobData
-- id: REM-0571
+- id: REM-0572
   message: '`octoprint.printer.standard.Printer._setOffsets` (commonly accessed by
     plugins as `self._printer._setOffsets`) has been removed.'
   languages:
@@ -7746,7 +7762,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._setOffsets` (commonly
       accessed by plugins as `self._printer._setOffsets`).
     _ref: octoprint.printer.standard.Printer._setOffsets
-- id: REM-0572
+- id: REM-0573
   message: '`octoprint.printer.standard.Printer._setState` (commonly accessed by plugins
     as `self._printer._setState`) has been removed.'
   languages:
@@ -7765,7 +7781,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._setState` (commonly
       accessed by plugins as `self._printer._setState`).
     _ref: octoprint.printer.standard.Printer._setState
-- id: REM-0573
+- id: REM-0574
   message: '`octoprint.printer.standard.Printer._updateJobUser` (commonly accessed
     by plugins as `self._printer._updateJobUser`) has been removed.'
   languages:
@@ -7784,7 +7800,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._updateJobUser`
       (commonly accessed by plugins as `self._printer._updateJobUser`).
     _ref: octoprint.printer.standard.Printer._updateJobUser
-- id: REM-0574
+- id: REM-0575
   message: '`octoprint.printer.standard.Printer._updateProgressData` (commonly accessed
     by plugins as `self._printer._updateProgressData`) has been removed.'
   languages:
@@ -7803,7 +7819,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._updateProgressData`
       (commonly accessed by plugins as `self._printer._updateProgressData`).
     _ref: octoprint.printer.standard.Printer._updateProgressData
-- id: REM-0575
+- id: REM-0576
   message: '`octoprint.printer.standard.Printer._updateProgressDataCallback` (commonly
     accessed by plugins as `self._printer._updateProgressDataCallback`) has been removed.'
   languages:
@@ -7822,7 +7838,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._updateProgressDataCallback`
       (commonly accessed by plugins as `self._printer._updateProgressDataCallback`).
     _ref: octoprint.printer.standard.Printer._updateProgressDataCallback
-- id: REM-0576
+- id: REM-0577
   message: '`octoprint.printer.standard.Printer._updateResendDataCallback` (commonly
     accessed by plugins as `self._printer._updateResendDataCallback`) has been removed.'
   languages:
@@ -7841,7 +7857,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._updateResendDataCallback`
       (commonly accessed by plugins as `self._printer._updateResendDataCallback`).
     _ref: octoprint.printer.standard.Printer._updateResendDataCallback
-- id: REM-0577
+- id: REM-0578
   message: '`octoprint.printer.standard.Printer._validateJob` (commonly accessed by
     plugins as `self._printer._validateJob`) has been removed.'
   languages:
@@ -7860,7 +7876,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer._validateJob`
       (commonly accessed by plugins as `self._printer._validateJob`).
     _ref: octoprint.printer.standard.Printer._validateJob
-- id: REM-0578
+- id: REM-0579
   message: '`octoprint.printer.standard.Printer.getTransport` (commonly accessed by
     plugins as `self._printer.getTransport`) has been removed.'
   languages:
@@ -7879,7 +7895,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.getTransport`
       (commonly accessed by plugins as `self._printer.getTransport`).
     _ref: octoprint.printer.standard.Printer.getTransport
-- id: REM-0579
+- id: REM-0580
   message: '`octoprint.printer.standard.Printer.on_comm_error` (commonly accessed
     by plugins as `self._printer.on_comm_error`) has been removed.'
   languages:
@@ -7898,7 +7914,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_error`
       (commonly accessed by plugins as `self._printer.on_comm_error`).
     _ref: octoprint.printer.standard.Printer.on_comm_error
-- id: REM-0580
+- id: REM-0581
   message: '`octoprint.printer.standard.Printer.on_comm_file_selected` (commonly accessed
     by plugins as `self._printer.on_comm_file_selected`) has been removed.'
   languages:
@@ -7917,7 +7933,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_file_selected`
       (commonly accessed by plugins as `self._printer.on_comm_file_selected`).
     _ref: octoprint.printer.standard.Printer.on_comm_file_selected
-- id: REM-0581
+- id: REM-0582
   message: '`octoprint.printer.standard.Printer.on_comm_file_transfer_done` (commonly
     accessed by plugins as `self._printer.on_comm_file_transfer_done`) has been removed.'
   languages:
@@ -7936,7 +7952,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_file_transfer_done`
       (commonly accessed by plugins as `self._printer.on_comm_file_transfer_done`).
     _ref: octoprint.printer.standard.Printer.on_comm_file_transfer_done
-- id: REM-0582
+- id: REM-0583
   message: '`octoprint.printer.standard.Printer.on_comm_file_transfer_failed` (commonly
     accessed by plugins as `self._printer.on_comm_file_transfer_failed`) has been
     removed.'
@@ -7956,7 +7972,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_file_transfer_failed`
       (commonly accessed by plugins as `self._printer.on_comm_file_transfer_failed`).
     _ref: octoprint.printer.standard.Printer.on_comm_file_transfer_failed
-- id: REM-0583
+- id: REM-0584
   message: '`octoprint.printer.standard.Printer.on_comm_file_transfer_started` (commonly
     accessed by plugins as `self._printer.on_comm_file_transfer_started`) has been
     removed.'
@@ -7976,7 +7992,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_file_transfer_started`
       (commonly accessed by plugins as `self._printer.on_comm_file_transfer_started`).
     _ref: octoprint.printer.standard.Printer.on_comm_file_transfer_started
-- id: REM-0584
+- id: REM-0585
   message: '`octoprint.printer.standard.Printer.on_comm_firmware_info` (commonly accessed
     by plugins as `self._printer.on_comm_firmware_info`) has been removed.'
   languages:
@@ -7995,7 +8011,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_firmware_info`
       (commonly accessed by plugins as `self._printer.on_comm_firmware_info`).
     _ref: octoprint.printer.standard.Printer.on_comm_firmware_info
-- id: REM-0585
+- id: REM-0586
   message: '`octoprint.printer.standard.Printer.on_comm_force_disconnect` (commonly
     accessed by plugins as `self._printer.on_comm_force_disconnect`) has been removed.'
   languages:
@@ -8014,7 +8030,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_force_disconnect`
       (commonly accessed by plugins as `self._printer.on_comm_force_disconnect`).
     _ref: octoprint.printer.standard.Printer.on_comm_force_disconnect
-- id: REM-0586
+- id: REM-0587
   message: '`octoprint.printer.standard.Printer.on_comm_log` (commonly accessed by
     plugins as `self._printer.on_comm_log`) has been removed.'
   languages:
@@ -8033,7 +8049,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_log` (commonly
       accessed by plugins as `self._printer.on_comm_log`).
     _ref: octoprint.printer.standard.Printer.on_comm_log
-- id: REM-0587
+- id: REM-0588
   message: '`octoprint.printer.standard.Printer.on_comm_message` (commonly accessed
     by plugins as `self._printer.on_comm_message`) has been removed.'
   languages:
@@ -8052,7 +8068,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_message`
       (commonly accessed by plugins as `self._printer.on_comm_message`).
     _ref: octoprint.printer.standard.Printer.on_comm_message
-- id: REM-0588
+- id: REM-0589
   message: '`octoprint.printer.standard.Printer.on_comm_position_update` (commonly
     accessed by plugins as `self._printer.on_comm_position_update`) has been removed.'
   languages:
@@ -8071,7 +8087,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_position_update`
       (commonly accessed by plugins as `self._printer.on_comm_position_update`).
     _ref: octoprint.printer.standard.Printer.on_comm_position_update
-- id: REM-0589
+- id: REM-0590
   message: '`octoprint.printer.standard.Printer.on_comm_print_job_cancelled` (commonly
     accessed by plugins as `self._printer.on_comm_print_job_cancelled`) has been removed.'
   languages:
@@ -8090,7 +8106,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_print_job_cancelled`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_cancelled`).
     _ref: octoprint.printer.standard.Printer.on_comm_print_job_cancelled
-- id: REM-0590
+- id: REM-0591
   message: '`octoprint.printer.standard.Printer.on_comm_print_job_cancelling` (commonly
     accessed by plugins as `self._printer.on_comm_print_job_cancelling`) has been
     removed.'
@@ -8110,7 +8126,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_print_job_cancelling`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_cancelling`).
     _ref: octoprint.printer.standard.Printer.on_comm_print_job_cancelling
-- id: REM-0591
+- id: REM-0592
   message: '`octoprint.printer.standard.Printer.on_comm_print_job_done` (commonly
     accessed by plugins as `self._printer.on_comm_print_job_done`) has been removed.'
   languages:
@@ -8129,7 +8145,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_print_job_done`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_done`).
     _ref: octoprint.printer.standard.Printer.on_comm_print_job_done
-- id: REM-0592
+- id: REM-0593
   message: '`octoprint.printer.standard.Printer.on_comm_print_job_paused` (commonly
     accessed by plugins as `self._printer.on_comm_print_job_paused`) has been removed.'
   languages:
@@ -8148,7 +8164,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_print_job_paused`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_paused`).
     _ref: octoprint.printer.standard.Printer.on_comm_print_job_paused
-- id: REM-0593
+- id: REM-0594
   message: '`octoprint.printer.standard.Printer.on_comm_print_job_resumed` (commonly
     accessed by plugins as `self._printer.on_comm_print_job_resumed`) has been removed.'
   languages:
@@ -8167,7 +8183,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_print_job_resumed`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_resumed`).
     _ref: octoprint.printer.standard.Printer.on_comm_print_job_resumed
-- id: REM-0594
+- id: REM-0595
   message: '`octoprint.printer.standard.Printer.on_comm_print_job_started` (commonly
     accessed by plugins as `self._printer.on_comm_print_job_started`) has been removed.'
   languages:
@@ -8186,7 +8202,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_print_job_started`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_started`).
     _ref: octoprint.printer.standard.Printer.on_comm_print_job_started
-- id: REM-0595
+- id: REM-0596
   message: '`octoprint.printer.standard.Printer.on_comm_progress` (commonly accessed
     by plugins as `self._printer.on_comm_progress`) has been removed.'
   languages:
@@ -8205,7 +8221,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_progress`
       (commonly accessed by plugins as `self._printer.on_comm_progress`).
     _ref: octoprint.printer.standard.Printer.on_comm_progress
-- id: REM-0596
+- id: REM-0597
   message: '`octoprint.printer.standard.Printer.on_comm_record_fileposition` (commonly
     accessed by plugins as `self._printer.on_comm_record_fileposition`) has been removed.'
   languages:
@@ -8224,7 +8240,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_record_fileposition`
       (commonly accessed by plugins as `self._printer.on_comm_record_fileposition`).
     _ref: octoprint.printer.standard.Printer.on_comm_record_fileposition
-- id: REM-0597
+- id: REM-0598
   message: '`octoprint.printer.standard.Printer.on_comm_sd_files` (commonly accessed
     by plugins as `self._printer.on_comm_sd_files`) has been removed.'
   languages:
@@ -8243,7 +8259,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_sd_files`
       (commonly accessed by plugins as `self._printer.on_comm_sd_files`).
     _ref: octoprint.printer.standard.Printer.on_comm_sd_files
-- id: REM-0598
+- id: REM-0599
   message: '`octoprint.printer.standard.Printer.on_comm_sd_state_change` (commonly
     accessed by plugins as `self._printer.on_comm_sd_state_change`) has been removed.'
   languages:
@@ -8262,7 +8278,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_sd_state_change`
       (commonly accessed by plugins as `self._printer.on_comm_sd_state_change`).
     _ref: octoprint.printer.standard.Printer.on_comm_sd_state_change
-- id: REM-0599
+- id: REM-0600
   message: '`octoprint.printer.standard.Printer.on_comm_state_change` (commonly accessed
     by plugins as `self._printer.on_comm_state_change`) has been removed.'
   languages:
@@ -8281,7 +8297,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_state_change`
       (commonly accessed by plugins as `self._printer.on_comm_state_change`).
     _ref: octoprint.printer.standard.Printer.on_comm_state_change
-- id: REM-0600
+- id: REM-0601
   message: '`octoprint.printer.standard.Printer.on_comm_temperature_update` (commonly
     accessed by plugins as `self._printer.on_comm_temperature_update`) has been removed.'
   languages:
@@ -8300,7 +8316,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_temperature_update`
       (commonly accessed by plugins as `self._printer.on_comm_temperature_update`).
     _ref: octoprint.printer.standard.Printer.on_comm_temperature_update
-- id: REM-0601
+- id: REM-0602
   message: '`octoprint.printer.standard.Printer.on_comm_z_change` (commonly accessed
     by plugins as `self._printer.on_comm_z_change`) has been removed.'
   languages:
@@ -8319,7 +8335,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.standard.Printer.on_comm_z_change`
       (commonly accessed by plugins as `self._printer.on_comm_z_change`).
     _ref: octoprint.printer.standard.Printer.on_comm_z_change
-- id: REM-0602
+- id: REM-0603
   message: '`octoprint.schema.config.Config.serial` has been removed.'
   languages:
   - python
@@ -8330,7 +8346,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.Config.serial`.
     _ref: octoprint.schema.config.Config.serial
-- id: REM-0603
+- id: REM-0604
   message: '`octoprint.schema.config.access_control.AccessControlConfig.trustRemoteUser`
     has been removed.'
   languages:
@@ -8342,7 +8358,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.access_control.AccessControlConfig.trustRemoteUser`.
     _ref: octoprint.schema.config.access_control.AccessControlConfig.trustRemoteUser
-- id: REM-0604
+- id: REM-0605
   message: '`octoprint.schema.config.feature.FeatureConfig.autoUppercaseBlacklist`
     has been removed.'
   languages:
@@ -8354,7 +8370,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.feature.FeatureConfig.autoUppercaseBlacklist`.
     _ref: octoprint.schema.config.feature.FeatureConfig.autoUppercaseBlacklist
-- id: REM-0605
+- id: REM-0606
   message: '`octoprint.schema.config.server.ServerConfig.pluginBlacklist` has been
     removed.'
   languages:
@@ -8366,7 +8382,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.schema.config.server.ServerConfig.pluginBlacklist`.
     _ref: octoprint.schema.config.server.ServerConfig.pluginBlacklist
-- id: REM-0606
+- id: REM-0607
   message: '`octoprint.util.comm.Printer.on_comm_print_job_failed` (commonly accessed
     by plugins as `self._printer.on_comm_print_job_failed`) has been removed.'
   languages:
@@ -8385,7 +8401,7 @@ rules:
     suggestion: Remove usage of `octoprint.util.comm.Printer.on_comm_print_job_failed`
       (commonly accessed by plugins as `self._printer.on_comm_print_job_failed`).
     _ref: octoprint.util.comm.Printer.on_comm_print_job_failed
-- id: REM-0607
+- id: REM-0608
   message: '`octoprint.util.comm.StreamingGcodeFileInformation._localFilename` has
     been removed.'
   languages:
@@ -8397,7 +8413,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.StreamingGcodeFileInformation._localFilename`.
     _ref: octoprint.util.comm.StreamingGcodeFileInformation._localFilename
-- id: REM-0608
+- id: REM-0609
   message: '`octoprint.util.comm.StreamingGcodeFileInformation._remoteFilename` has
     been removed.'
   languages:
@@ -8409,7 +8425,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.StreamingGcodeFileInformation._remoteFilename`.
     _ref: octoprint.util.comm.StreamingGcodeFileInformation._remoteFilename
-- id: REM-0609
+- id: REM-0610
   message: '`octoprint.util.comm.StreamingGcodeFileInformation.getLocalFilename` has
     been removed.'
   languages:
@@ -8421,7 +8437,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.StreamingGcodeFileInformation.getLocalFilename`.
     _ref: octoprint.util.comm.StreamingGcodeFileInformation.getLocalFilename
-- id: REM-0610
+- id: REM-0611
   message: '`octoprint.util.comm.StreamingGcodeFileInformation.getRemoteFilename`
     has been removed.'
   languages:
@@ -8433,7 +8449,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm.StreamingGcodeFileInformation.getRemoteFilename`.
     _ref: octoprint.util.comm.StreamingGcodeFileInformation.getRemoteFilename
-- id: REM-0611
+- id: REM-0612
   message: '`octoprint.plugins.eventmanager.EventManagerPlugin.get_additional_permissions`
     has been removed.'
   languages:
@@ -8445,7 +8461,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.plugins.eventmanager.EventManagerPlugin.get_additional_permissions`.
     _ref: octoprint.plugins.eventmanager.EventManagerPlugin.get_additional_permissions
-- id: REM-0612
+- id: REM-0613
   message: '`octoprint.plugins.tracking.TrackingPlugin._printer_connection_parameters`
     has been removed.'
   languages:
@@ -8457,7 +8473,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.plugins.tracking.TrackingPlugin._printer_connection_parameters`.
     _ref: octoprint.plugins.tracking.TrackingPlugin._printer_connection_parameters
-- id: REM-0613
+- id: REM-0614
   message: '`octoprint.plugins.tracking.TrackingPlugin._record_next_firmware_info`
     has been removed.'
   languages:
@@ -8469,7 +8485,20 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.plugins.tracking.TrackingPlugin._record_next_firmware_info`.
     _ref: octoprint.plugins.tracking.TrackingPlugin._record_next_firmware_info
-- id: REM-0614
+- id: REM-0615
+  message: '`octoprint.access.users.LIBPASS` has been removed.'
+  languages:
+  - python
+  severity: CRITICAL
+  pattern-either:
+  - pattern: octoprint.access.users.LIBPASS
+  - pattern: from octoprint.access.users import LIBPASS
+  metadata:
+    type: breaking
+    since: 2.0.2
+    suggestion: Remove usage of `octoprint.access.users.LIBPASS`.
+    _ref: octoprint.access.users.LIBPASS
+- id: REM-0616
   message: Class `octoprint.access.users.ApiUser` has been removed.
   languages:
   - python
@@ -8482,20 +8511,7 @@ rules:
     since: 2.1.0
     suggestion: Remove usage of `octoprint.access.users.ApiUser`.
     _ref: octoprint.access.users.ApiUser
-- id: REM-0615
-  message: '`octoprint.access.users.LIBPASS` has been removed.'
-  languages:
-  - python
-  severity: CRITICAL
-  pattern-either:
-  - pattern: octoprint.access.users.LIBPASS
-  - pattern: from octoprint.access.users import LIBPASS
-  metadata:
-    type: breaking
-    since: 2.1.0
-    suggestion: Remove usage of `octoprint.access.users.LIBPASS`.
-    _ref: octoprint.access.users.LIBPASS
-- id: REM-0616
+- id: REM-0617
   message: Class `octoprint.plugins.health_check.checks.global_api_key.GlobalApiKeyCheck`
     has been removed.
   languages:
@@ -8509,7 +8525,7 @@ rules:
     since: 2.1.0
     suggestion: Remove usage of `octoprint.plugins.health_check.checks.global_api_key.GlobalApiKeyCheck`.
     _ref: octoprint.plugins.health_check.checks.global_api_key.GlobalApiKeyCheck
-- id: REM-0617
+- id: REM-0618
   message: Module `octoprint.plugins.health_check.checks.global_api_key` has been
     removed.
   languages:
@@ -8524,7 +8540,7 @@ rules:
     since: 2.1.0
     suggestion: Remove imports of `octoprint.plugins.health_check.checks.global_api_key`.
     _ref: octoprint.plugins.health_check.checks.global_api_key.octoprint.plugins.health_check.checks.global_api_key
-- id: REM-0618
+- id: REM-0619
   message: '`octoprint.server.api.settings.deleteApiKey` has been removed.'
   languages:
   - python
@@ -8537,7 +8553,7 @@ rules:
     since: 2.1.0
     suggestion: Remove usage of `octoprint.server.api.settings.deleteApiKey`.
     _ref: octoprint.server.api.settings.deleteApiKey
-- id: REM-0619
+- id: REM-0620
   message: '`octoprint.server.api.settings.generateApiKey` has been removed.'
   languages:
   - python
@@ -8550,7 +8566,7 @@ rules:
     since: 2.1.0
     suggestion: Remove usage of `octoprint.server.api.settings.generateApiKey`.
     _ref: octoprint.server.api.settings.generateApiKey
-- id: REM-0620
+- id: REM-0621
   message: '`octoprint.settings.Settings.deleteApiKey` has been removed.'
   languages:
   - python
@@ -8561,7 +8577,7 @@ rules:
     since: 2.1.0
     suggestion: Remove usage of `octoprint.settings.Settings.deleteApiKey`.
     _ref: octoprint.settings.Settings.deleteApiKey
-- id: REM-0621
+- id: REM-0622
   message: '`octoprint.settings.Settings.generateApiKey` has been removed.'
   languages:
   - python
@@ -8572,7 +8588,7 @@ rules:
     since: 2.1.0
     suggestion: Remove usage of `octoprint.settings.Settings.generateApiKey`.
     _ref: octoprint.settings.Settings.generateApiKey
-- id: REM-0622
+- id: REM-0623
   message: '`octoprint.access.users.UserManager.api_user_factory` (commonly accessed
     by plugins as `self._user_manager.api_user_factory`) has been removed.'
   languages:
@@ -8588,7 +8604,7 @@ rules:
     suggestion: Remove usage of `octoprint.access.users.UserManager.api_user_factory`
       (commonly accessed by plugins as `self._user_manager.api_user_factory`).
     _ref: octoprint.access.users.UserManager.api_user_factory
-- id: REM-0623
+- id: REM-0624
   message: '`octoprint.schema.config.api.ApiConfig.key` has been removed.'
   languages:
   - python
