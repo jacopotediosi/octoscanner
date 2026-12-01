@@ -1,0 +1,41 @@
+# Plugin hook rules for OctoPrint plugins
+
+rules:
+  - id: QLT-HOOK-0001
+    message: >
+      Plugin does not register the `octoprint.plugin.softwareupdate.check_config` hook,
+      so the OctoPrint's Software Update plugin cannot notify users about new releases.
+    languages: [generic]
+    severity: MEDIUM
+    patterns:
+      # Reports the module's first top-level plugin definition, so that each plugin
+      # module yields a single finding.
+      - pattern-regex: |-
+          (?msx)                               # m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments
+          \A .*? ^                             # skip to the first line that starts with
+          \K                                   # (the finding starts here)
+          (?:
+              def \s+ __plugin_load__ \s* \(   # `def __plugin_load__(`
+            | __plugin_implementation__ \s* =  # or `__plugin_implementation__ =`
+            | __plugin_hooks__ \s* =           # or `__plugin_hooks__ =`
+          )
+      # Drops the whole module when it registers the hook, e.g. as a `__plugin_hooks__`
+      # dict key, in a `__plugin_hooks__[...]` assignment or in a
+      # `__plugin_hooks__.update(...)` call.
+      - pattern-not-regex: |-
+          (?msx)                                                         # m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments
+          \A                                                             # match from the start of the module
+          (?=                                                            # if, somewhere after it,
+              .* ^ [^\#\n]*                                              # a line, not commented out before that point,
+              ["'] octoprint\.plugin\.softwareupdate\.check_config ["']  # quotes the hook name
+          )
+          .*                                                             # up to the end of the module
+    paths:
+      include:
+        - "*.py"
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Implement the `octoprint.plugin.softwareupdate.check_config` hook.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-hooks-check-config.
