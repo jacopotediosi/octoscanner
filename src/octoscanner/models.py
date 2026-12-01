@@ -10,7 +10,7 @@ class RuleType(Enum):
     DEPRECATION = "deprecation"
     BREAKING = "breaking"
     SECURITY = "security"
-    PACKAGING = "packaging"
+    QUALITY = "quality"
 
 
 @dataclass(frozen=True)
@@ -56,8 +56,8 @@ class ScanResult:
         return [f for f in self.findings if f.rule.type == RuleType.SECURITY]
 
     @property
-    def packaging(self) -> list[Finding]:
-        return [f for f in self.findings if f.rule.type == RuleType.PACKAGING]
+    def quality(self) -> list[Finding]:
+        return [f for f in self.findings if f.rule.type == RuleType.QUALITY]
 
     @property
     def has_issues(self) -> bool:

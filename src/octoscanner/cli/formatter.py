@@ -26,7 +26,7 @@ FINDING_SECTIONS = (
     ("Breaking", "breaking", ("error", "header")),
     ("Security", "security", ("error", "header")),
     ("Deprecation", "deprecation", ("warning", "header")),
-    ("Packaging", "packaging", ("warning", "header")),
+    ("Quality", "quality", ("warning", "header")),
 )
 
 SINCE_LABELS = {
