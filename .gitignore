@@ -33,3 +33,6 @@ node_modules
 # OctoPrint and plugin sources
 octoprint_src/
 plugins_src/
+
+# opengrep
+opengrep*
