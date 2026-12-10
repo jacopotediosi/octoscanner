@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeGuard
 
 import griffe
 
@@ -84,7 +84,7 @@ def _extract_settings_from_dict_literal(griffe_module: griffe.Module) -> set[tup
 
     default_settings = settings.members.get("default_settings")
     if (
-        default_settings is None
+        not isinstance(default_settings, griffe.Attribute | griffe.Alias)
         or not default_settings.is_attribute
         or not isinstance(default_settings.value, griffe.ExprDict)
     ):
@@ -95,6 +95,12 @@ def _extract_settings_from_dict_literal(griffe_module: griffe.Module) -> set[tup
         for key, value in zip(expr.keys, expr.values, strict=True):
             # Keys come as string representations like "'serial'"; parse them
             # back to the actual string value.
+            if not isinstance(key, str):
+                msg = (
+                    f"Settings dict has a non-literal key under {'.'.join(path) or '<root>'}. "
+                    "Manual intervention required."
+                )
+                raise ValueError(msg)
             key_str = ast.literal_eval(key)
             sub_path = (*path, key_str)
             if isinstance(value, griffe.ExprDict):
@@ -132,19 +138,19 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
 
     """
 
-    def is_pydantic_model(obj: object) -> bool:
+    def is_pydantic_model(obj: object) -> TypeGuard[griffe.Class | griffe.Alias]:
         """Return True if ``obj`` is a griffe Class inheriting from ``BaseModel``."""
         return (
-            obj is not None
-            and getattr(obj, "is_class", False)
-            and any(rb.name == "BaseModel" for rb in getattr(obj, "resolved_bases", []))
+            isinstance(obj, griffe.Class | griffe.Alias)
+            and obj.is_class
+            and any(rb.name == "BaseModel" for rb in obj.resolved_bases)
         )
 
-    def resolve_nested_class(annotation: object) -> griffe.Class | None:
+    def resolve_nested_class(annotation: object) -> griffe.Class | griffe.Alias | None:
         """Resolve a bare-name annotation to its Pydantic model class.
 
         Returns:
-            griffe.Class | None: The resolved class if the annotation resolves to
+            griffe.Class | griffe.Alias | None: The resolved class if the annotation resolves to
             a Pydantic model, otherwise ``None``.
 
         """
@@ -185,10 +191,10 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
                     return None
         return None
 
-    def walk(cls: griffe.Class, path: tuple[str, ...]) -> set[tuple[str, ...]]:
+    def walk(cls: griffe.Class | griffe.Alias, path: tuple[str, ...]) -> set[tuple[str, ...]]:
         paths = set()
         for name, member in cls.members.items():
-            if not member.is_attribute:
+            if not isinstance(member, griffe.Attribute | griffe.Alias) or not member.is_attribute:
                 continue
 
             # Prefer the Pydantic Field alias over the Python attribute name.

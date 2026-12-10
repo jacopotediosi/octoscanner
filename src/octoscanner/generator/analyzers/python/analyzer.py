@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import warnings
 from concurrent.futures import ProcessPoolExecutor
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import griffe
 from typing_extensions import override
@@ -54,10 +54,13 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     griffe_callable_shim_extension = GriffeCallableShimExtension()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
-        griffe_module = griffe.load(
-            "octoprint",
-            search_paths=[source_dir / "src"],
-            extensions=griffe.Extensions(griffe_deprecation_extension, griffe_callable_shim_extension),
+        griffe_module = cast(
+            "griffe.Module",
+            griffe.load(
+                "octoprint",
+                search_paths=[source_dir / "src"],
+                extensions=griffe.Extensions(griffe_deprecation_extension, griffe_callable_shim_extension),
+            ),
         )
 
     # Populate deprecations and class_hierarchy

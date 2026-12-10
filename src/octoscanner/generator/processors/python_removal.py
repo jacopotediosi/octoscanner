@@ -132,14 +132,14 @@ def _custom_octoprint_breaking_changes(
 
     """
 
-    def _build_class_index(root: griffe.Object) -> dict[str, griffe.Object]:
+    def _build_class_index(root: griffe.Object) -> dict[str, griffe.Object | griffe.Alias]:
         """Build a name -> class mapping by walking the module tree.
 
         Args:
             root (griffe.Object): The root module to index.
 
         Returns:
-            dict[str, griffe.Object]: Mapping from class name to class object.
+            dict[str, griffe.Object | griffe.Alias]: Mapping from class name to class object.
                 Only the first occurrence of each class name is stored.
 
         Examples:
@@ -150,7 +150,7 @@ def _custom_octoprint_breaking_changes(
         """
         index = {}
 
-        def walk(obj: griffe.Object) -> None:
+        def walk(obj: griffe.Object | griffe.Alias) -> None:
             for member in obj.members.values():
                 with contextlib.suppress(Exception):
                     if member.is_class and member.name not in index:
@@ -161,7 +161,7 @@ def _custom_octoprint_breaking_changes(
         walk(root)
         return index
 
-    def _resolve_alias_target(attr: griffe.Object) -> griffe.Object | None:
+    def _resolve_alias_target(attr: griffe.Object | griffe.Alias) -> griffe.Object | griffe.Alias | None:
         """Resolve an attribute that aliases a class to its target class.
 
         When a class in OctoPrint is replaced by an attribute assignment (e.g.
@@ -169,10 +169,10 @@ def _custom_octoprint_breaking_changes(
         being referenced.
 
         Args:
-            attr (griffe.Object): The attribute to check.
+            attr (griffe.Object | griffe.Alias): The attribute to check.
 
         Returns:
-            griffe.Object | None: The target class if ``attr`` is an alias
+            griffe.Object | griffe.Alias | None: The target class if ``attr`` is an alias
             to a class, otherwise ``None``.
 
         Example:
@@ -205,9 +205,9 @@ def _custom_octoprint_breaking_changes(
         return None
 
     def _diff(
-        old: griffe.Object,
-        new: griffe.Object | None,
-        new_class_index: dict[str, griffe.Object],
+        old: griffe.Object | griffe.Alias,
+        new: griffe.Object | griffe.Alias | None,
+        new_class_index: dict[str, griffe.Object | griffe.Alias],
     ) -> list[Removal]:
         """Recursively compare old and new module trees, returning found removals.
 
@@ -216,10 +216,10 @@ def _custom_octoprint_breaking_changes(
         recursion continues to find nested removals.
 
         Args:
-            old (griffe.Object): The object from the older OctoPrint version.
-            new (griffe.Object | None): The corresponding object in the newer
+            old (griffe.Object | griffe.Alias): The object from the older OctoPrint version.
+            new (griffe.Object | griffe.Alias | None): The corresponding object in the newer
                 OctoPrint version, or ``None`` if the object was removed.
-            new_class_index (dict[str, griffe.Object]): Pre-built index of classes
+            new_class_index (dict[str, griffe.Object | griffe.Alias]): Pre-built index of classes
                 in the new module.
 
         Returns:
@@ -255,7 +255,8 @@ def _custom_octoprint_breaking_changes(
             # Member has been removed
             if new_member is None:
                 # Check if the parent member was a class
-                parent_is_class = old_member.parent and old_member.parent.is_class
+                parent = old_member.parent
+                parent_is_class = parent is not None and parent.is_class
 
                 # Skip nested classes (e.g. BaseModel.Config) - they can't be imported
                 # directly and are usually internal implementation details
@@ -272,7 +273,7 @@ def _custom_octoprint_breaking_changes(
                         name=old_member.path if old_member.is_module else old_member.name,
                         kind=old_member_kind,
                         since=v_new,
-                        class_name=old_member.parent.name if parent_is_class else None,
+                        class_name=parent.name if parent is not None and parent_is_class else None,
                         module_path=griffe_mod_path(old_member),
                     ),
                 )

@@ -6,8 +6,8 @@ import contextlib
 
 import griffe
 
-from octoscanner.generator.models import Deprecation
-from octoscanner.generator.python_utils import griffe_mod_path, griffe_to_symbolkind
+from octoscanner.generator.models import Deprecation, SymbolKind
+from octoscanner.generator.python_utils import griffe_mod_path
 
 
 def walk_griffe(
@@ -37,18 +37,15 @@ def walk_griffe(
         ['AnonymousUserMixin', 'User']
 
     """
-    if member.is_alias:
-        return
-
     # Populate class_hierarchy
-    if member.is_class:
+    if isinstance(member, griffe.Class):
         # Griffe stores bases as dotted paths (e.g. "flask.views.View").
         # We extract just the class name for simpler hierarchy matching.
         class_hierarchy[member.name] = [str(base).split(".")[-1] for base in member.bases]
 
     # Populate deprecations
-    if hasattr(member, "decorators") and member.decorators:
-        kind = griffe_to_symbolkind(member)
+    if isinstance(member, griffe.Class | griffe.Function) and member.decorators:
+        kind = SymbolKind.CLASS if isinstance(member, griffe.Class) else SymbolKind.FUNCTION
         class_name = member.parent.name if member.parent and member.parent.is_class else None
         mod_path = griffe_mod_path(member)
 
@@ -61,9 +58,9 @@ def walk_griffe(
                 with contextlib.suppress(Exception):
                     if isinstance(dec.value, griffe.ExprCall):
                         for arg in dec.value.arguments:
-                            if hasattr(arg, "name") and arg.name == "message":
+                            if isinstance(arg, griffe.ExprKeyword) and arg.name == "message":
                                 message = str(arg.value).strip("'\"")
-                            elif hasattr(arg, "name") and arg.name == "since":
+                            elif isinstance(arg, griffe.ExprKeyword) and arg.name == "since":
                                 since = str(arg.value).strip("'\"")
                             elif not hasattr(arg, "name") and not message:
                                 message = str(arg).strip("'\"")
@@ -82,4 +79,5 @@ def walk_griffe(
     # Recursive walking
     if member.is_module or member.is_class:
         for sub in member.members.values():
-            walk_griffe(sub, deprecations, class_hierarchy)
+            if not isinstance(sub, griffe.Alias):
+                walk_griffe(sub, deprecations, class_hierarchy)

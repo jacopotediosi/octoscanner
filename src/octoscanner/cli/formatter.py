@@ -329,7 +329,7 @@ def format_scan_results_text(
             title=Text("Plugin ", style=_get_style("header")).append(str(plugin_path), style=_get_style("file_path")),
         )
 
-    def build_plugins_without_issues_panel(plugin_paths: list[Path]) -> Panel:
+    def build_plugins_without_issues_panel(plugin_paths: list[Path]) -> Panel | None:
         """Build a panel listing plugin paths without issues.
 
         Args:

@@ -110,7 +110,7 @@ class _CallableShimASTVisitor(ast.NodeVisitor):
     visit_AsyncFunctionDef = _visit_function
 
     def visit_Return(self, node: ast.Return) -> None:
-        if self._current_property and isinstance(node.value, ast.Call):
+        if self._current_class and self._current_property and isinstance(node.value, ast.Call):
             constructor = ast.unparse(node.value.func)
             self.candidates.append((self.module_path, self._current_class, self._current_property, constructor))
 
@@ -141,7 +141,15 @@ class GriffeCallableShimExtension(griffe.Extension):
         self._candidates: set[tuple[str, str, str, str]] = set()
 
     @override
-    def on_module_members(self, *, node: ast.Module, agent: griffe.Visitor, **kwargs: Any) -> None:
+    def on_module_members(
+        self,
+        *,
+        node: ast.AST | griffe.ObjectNode,
+        agent: griffe.Visitor | griffe.Inspector,
+        **kwargs: Any,
+    ) -> None:
+        if not isinstance(node, ast.Module):
+            return
         visitor = _CallableShimASTVisitor(agent.current.path)
         visitor.visit(node)
         self._candidates.update(visitor.candidates)

@@ -89,7 +89,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
 
         # Keyword: @deprecated(message="msg", since="1.8.0")
         for kw in dec.keywords:
-            if isinstance(kw.value, ast.Constant):
+            if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
                 if kw.arg == "message":
                     message = kw.value.value
                 elif kw.arg == "since":
@@ -266,7 +266,15 @@ class GriffeDeprecationExtension(griffe.Extension):
         self.deprecations = []
 
     @override
-    def on_module_members(self, *, node: ast.Module, agent: griffe.Visitor, **kwargs: Any) -> None:
+    def on_module_members(
+        self,
+        *,
+        node: ast.AST | griffe.ObjectNode,
+        agent: griffe.Visitor | griffe.Inspector,
+        **kwargs: Any,
+    ) -> None:
+        if not isinstance(node, ast.Module):
+            return
         visitor = _DeprecationASTVisitor(agent.current.path)
         visitor.visit(node)
         self.deprecations.extend(visitor.deprecations)

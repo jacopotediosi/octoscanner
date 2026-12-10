@@ -168,11 +168,11 @@ def filter_subclass_duplicates(
 # ---------------------------------------------------------------------------
 
 
-def griffe_to_symbolkind(member: griffe.Object) -> SymbolKind | None:
+def griffe_to_symbolkind(member: griffe.Object | griffe.Alias) -> SymbolKind | None:
     """Map a Griffe object to a :class:`.SymbolKind`.
 
     Args:
-        member (griffe.Object): A Griffe object.
+        member (griffe.Object | griffe.Alias): A Griffe object.
 
     Returns:
         SymbolKind | None: The symbol kind, or ``None`` if the kind is unknown
@@ -202,11 +202,11 @@ def griffe_to_symbolkind(member: griffe.Object) -> SymbolKind | None:
     return None
 
 
-def griffe_mod_path(member: griffe.Object) -> str:
+def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
     """Return the dotted module path for a Griffe object.
 
     Args:
-        member (griffe.Object): A Griffe object.
+        member (griffe.Object | griffe.Alias): A Griffe object.
 
     Returns:
         str: Dotted module path (e.g. ``"octoprint.printer"``). For modules,
