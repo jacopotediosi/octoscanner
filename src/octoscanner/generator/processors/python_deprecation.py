@@ -8,14 +8,17 @@ from __future__ import annotations
 
 import re
 
-from ..models import Deprecation, PipelineState, RuleFile
-from ..python_receivers import format_plugin_self_hint, get_receivers_map
-from ..rules import (
+from typing_extensions import override
+
+from octoscanner.generator.models import Deprecation, PipelineState, RuleFile
+from octoscanner.generator.python_receivers import format_plugin_self_hint, get_receivers_map
+from octoscanner.generator.rules import (
     build_fqn,
     build_python_symbol_rule,
     next_rule_id,
     pattern_sig_from_rule,
 )
+
 from .base import Processor, format_summary
 
 # ---------------------------------------------------------------------------
@@ -24,7 +27,8 @@ from .base import Processor, format_summary
 
 
 _SUGGESTION_RE = re.compile(
-    r"(?:renamed to|replaced by|in favor of|please use|use)\s+(?:the\s+|a\s+|an\s+)?[`'\"\u0060]?(\w[\w.()]*)[`'\"\u0060]?",
+    r"(?:renamed to|replaced by|in favor of|please use|use)\s+"
+    r"(?:the\s+|a\s+|an\s+)?[`'\"\u0060]?(\w[\w.()]*)[`'\"\u0060]?",
     re.IGNORECASE,
 )
 """Suggestion regex. Matches phrases like "renamed to X", "use Y instead", "replaced by Z"."""
@@ -53,14 +57,35 @@ def _create_suggestion(
         ``"Remove usage of `octoprint.access.UserManager.getApiKey`."``.
 
     Examples:
-        >>> _create_suggestion(message="Renamed to apikey", name="getApiKey", class_name="User", module_path="octoprint.access")
+        >>> _create_suggestion(
+        ...     message="Renamed to apikey",
+        ...     name="getApiKey",
+        ...     class_name="User",
+        ...     module_path="octoprint.access",
+        ... )
         'Use `octoprint.access.User.apikey` instead.'
-        >>> _create_suggestion(message="use flask.request.remote_addr", name="get_remote_address", class_name=None, module_path="octoprint.server")
+        >>> _create_suggestion(
+        ...     message="use flask.request.remote_addr",
+        ...     name="get_remote_address",
+        ...     class_name=None,
+        ...     module_path="octoprint.server",
+        ... )
         'Use `flask.request.remote_addr` instead.'
-        >>> _create_suggestion(message="No longer needed", name="old_func", class_name=None, module_path="octoprint.util")
+        >>> _create_suggestion(
+        ...     message="No longer needed",
+        ...     name="old_func",
+        ...     class_name=None,
+        ...     module_path="octoprint.util",
+        ... )
         'Remove usage of `octoprint.util.old_func`.'
-        >>> _create_suggestion(message="Moved elsewhere", name="octoprint.util.comm", class_name=None, module_path="octoprint.util")
+        >>> _create_suggestion(
+        ...     message="Moved elsewhere",
+        ...     name="octoprint.util.comm",
+        ...     class_name=None,
+        ...     module_path="octoprint.util",
+        ... )
         'Remove usage of `octoprint.util.comm`.'
+
     """
     # Try to extract replacement from message
     suggestion_match = _SUGGESTION_RE.search(message)
@@ -135,8 +160,9 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
                       'since': '1.8.0',
                       'suggestion': 'Use `octoprint.access.User.apikey` instead.',
                       '_ref': 'User.getApiKey'}}
+
     """
-    # Qualify symbol name with fully qualified name (e.g. "use foo instead" -> "use `module.Class.foo` instead") in message
+    # Fully qualify symbol names in message (e.g. "use foo instead" -> "use `module.Class.foo` instead")
     message = dep.message
     if not message.startswith(f"`{dep.module_path}."):
         self_hint = format_plugin_self_hint(dep.class_name, dep.name)
@@ -201,6 +227,7 @@ def _generate_rules(
         ... )
         >>> len(new_rules)
         5
+
     """
     new_rules = []
     skipped = 0
@@ -232,8 +259,11 @@ def _generate_rules(
 
 
 class PythonDeprecationProcessor(Processor):
+    """Pipeline processor that generates rules for deprecated Python APIs."""
+
     title = "Generating python deprecation rules"
 
+    @override
     def run(self, state: PipelineState) -> list[str]:
         output_lines = []
 

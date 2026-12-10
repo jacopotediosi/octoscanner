@@ -1,21 +1,25 @@
 from __future__ import annotations
 
-import argparse
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from packaging.version import Version
 
-from .. import (
+from octoscanner import (
     OCTOPRINT_ALL_VERSION_BRANCHES,
     OCTOPRINT_ALL_VERSION_TAGS,
     OCTOPRINT_SRC_DIR,
     RULES_DIR,
 )
-from ..downloader import download_octoprint, download_plugins
-from ..generator import generate
-from ..scanner import scan
+from octoscanner.downloader import download_octoprint, download_plugins
+from octoscanner.generator import generate
+from octoscanner.scanner import scan
+
 from .formatter import format_scan_results_json, format_scan_results_text
+
+if TYPE_CHECKING:
+    import argparse
+    from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Command handlers
@@ -23,6 +27,7 @@ from .formatter import format_scan_results_json, format_scan_results_text
 
 
 def cmd_download_octoprint(args: argparse.Namespace) -> None:
+    """Download OctoPrint sources."""
     refs = []
     if args.download_type == "all":
         refs += [(tag, tag, "tag") for tag in OCTOPRINT_ALL_VERSION_TAGS]
@@ -40,6 +45,7 @@ def cmd_download_octoprint(args: argparse.Namespace) -> None:
 
 
 def cmd_download_plugins(args: argparse.Namespace) -> None:
+    """Download OctoPrint plugins."""
     download_plugins(
         identifiers=args.identifiers,
         subfolder=args.subfolder,
@@ -49,19 +55,18 @@ def cmd_download_plugins(args: argparse.Namespace) -> None:
 
 
 def cmd_generate(args: argparse.Namespace) -> None:
+    """Generate Semgrep rules from OctoPrint sources."""
     if args.versions == ["all"]:
         if not OCTOPRINT_SRC_DIR.is_dir():
-            raise FileNotFoundError(
-                f"Download directory {OCTOPRINT_SRC_DIR} does not exist. Use 'download' command first."
-            )
+            msg = f"Download directory {OCTOPRINT_SRC_DIR} does not exist. Use 'download' command first."
+            raise FileNotFoundError(msg)
         dirs = sorted(
             (d for d in OCTOPRINT_SRC_DIR.iterdir() if d.is_dir()),
             key=lambda p: Version(p.name),
         )
         if not dirs:
-            raise FileNotFoundError(
-                f"No version directories found in {OCTOPRINT_SRC_DIR}. Use 'download' command first."
-            )
+            msg = f"No version directories found in {OCTOPRINT_SRC_DIR}. Use 'download' command first."
+            raise FileNotFoundError(msg)
         versions = [d.name for d in dirs]
     else:
         versions = args.versions
@@ -70,10 +75,12 @@ def cmd_generate(args: argparse.Namespace) -> None:
 
 
 def cmd_scan(args: argparse.Namespace) -> None:
+    """Scan OctoPrint plugins."""
     plugin_paths = [p.resolve() for p in args.plugin_paths]
     for plugin_path in plugin_paths:
         if not plugin_path.is_dir():
-            raise FileNotFoundError(f"{plugin_path} is not a directory")
+            msg = f"{plugin_path} is not a directory"
+            raise FileNotFoundError(msg)
 
     rule_files = _resolve_rules(args.rules)
 
@@ -135,9 +142,11 @@ def _resolve_rules(rules: list[str] | None) -> list[Path]:
 
         >>> _resolve_rules(["breaking", "deprecation/python_deprecation.yaml"])  # mixed
         [Path('rules/breaking'), Path('rules/deprecation/python_deprecation.yaml')]
+
     """
     if not RULES_DIR.is_dir():
-        raise FileNotFoundError(f"Rules directory not found: {RULES_DIR}")
+        msg = f"Rules directory not found: {RULES_DIR}"
+        raise FileNotFoundError(msg)
     if not rules:
         return [RULES_DIR]
 
@@ -147,16 +156,18 @@ def _resolve_rules(rules: list[str] | None) -> list[Path]:
         target = (RULES_DIR / selector).resolve()
         rules_root = RULES_DIR.resolve()
         if rules_root not in target.parents and target != rules_root:
-            raise ValueError(f"Rule selector must stay within {RULES_DIR}: {selector}")
+            msg = f"Rule selector must stay within {RULES_DIR}: {selector}"
+            raise ValueError(msg)
 
         if target.is_dir() or (target.is_file() and target.suffix == ".yaml"):
             rule_paths.append(target)
         else:
             available_dirs = sorted(d.name for d in RULES_DIR.iterdir() if d.is_dir())
-            raise ValueError(
+            msg = (
                 f"Unknown rule selector: {selector}. "
                 f"Expected a subdirectory or YAML file under {RULES_DIR} "
                 f"(available subdirectories: {', '.join(available_dirs)})."
             )
+            raise ValueError(msg)
 
     return rule_paths

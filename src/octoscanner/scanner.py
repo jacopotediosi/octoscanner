@@ -19,10 +19,11 @@ def scan(
     plugin_paths: list[Path],
     rule_files: list[Path],
     extra_args: list[str] | None = None,
+    *,
     use_opengrep: bool = False,
 ) -> list[tuple[Path, ScanResult]]:
     """Scan plugin directories by running Semgrep/Opengrep once and mapping results."""
-    semgrep_results = _run_semgrep(plugin_paths, rule_files, extra_args, use_opengrep)
+    semgrep_results = _run_semgrep(plugin_paths, rule_files, extra_args, use_opengrep=use_opengrep)
 
     # Pre-compute plugin_paths_set
     plugin_paths_set = {plugin_path.resolve(): plugin_path for plugin_path in plugin_paths}
@@ -56,6 +57,7 @@ def _run_semgrep(
     targets: list[Path],
     rule_files: list[Path],
     extra_args: list[str] | None = None,
+    *,
     use_opengrep: bool = False,
 ) -> list[dict]:
     """Run semgrep/opengrep with the given rule files and return the JSON results list."""
@@ -98,7 +100,7 @@ def _run_semgrep(
             *targets_str,
         ]
 
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)  # noqa: S603 - no shell, args from the CLI
     if result.returncode not in (0, 1):
         print(result.stderr, file=sys.stderr)
         return []
@@ -144,7 +146,7 @@ def _semgrep_json_to_finding(
     end = semgrep_result.get("end", {})
     line = start.get("line", 0)
     end_line = end.get("line")
-    snippet = _build_snippet(abs_path, line, end_line)
+    snippet = _build_snippet(abs_path, line)
 
     return Finding(
         rule=rule,
@@ -186,7 +188,7 @@ def _parse_rule(item: dict) -> Rule | None:
 # ---------------------------------------------------------------------------
 
 
-def _build_snippet(abs_path: str, start_line: int, end_line: int | None) -> str:
+def _build_snippet(abs_path: str, start_line: int) -> str:
     """Build a numbered code snippet from the source file."""
     if start_line < 1:
         return ""

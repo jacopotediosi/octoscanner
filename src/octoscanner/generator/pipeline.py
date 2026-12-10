@@ -17,12 +17,13 @@ in two phases:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from packaging.version import Version
 
-from .. import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_SRC_DIR, RULES_DIR, get_version
-from ..models import RuleFileMetadata
+from octoscanner import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_SRC_DIR, RULES_DIR, get_version
+from octoscanner.models import RuleFileMetadata
+
 from .analyzers import ANALYZERS
 from .models import PipelineState, RuleFile
 from .processors import PROCESSORS
@@ -32,9 +33,14 @@ from .rules import load_rule_file, read_rule_file_metadata, write_rule_file
 def _annotate_octoprint_versions_with_branches(versions: list[str]) -> list[str]:
     """Return ``versions`` with branch annotations applied.
 
+    Returns:
+        list[str]: The input versions, with `` (<branch> branch)`` appended to
+        those that come from a branch.
+
     Examples:
         >>> _annotate_octoprint_versions_with_branches(["1.11.7", "2.0.0"])
         ['1.11.7', '2.0.0 (dev branch)']
+
     """
     return [
         f"{v} ({OCTOPRINT_ALL_VERSION_BRANCHES[v]} branch)" if v in OCTOPRINT_ALL_VERSION_BRANCHES else v
@@ -47,6 +53,7 @@ def _build_metadata(
     octoscanner_version: str,
     generated_at: str,
     octoprint_versions: list[str],
+    *,
     replace_existing: bool,
 ) -> RuleFileMetadata:
     """Build :class:`RuleFileMetadata` for ``rule_file``.
@@ -75,6 +82,7 @@ def _build_metadata(
         RuleFileMetadata(octoscanner_version='0.1.0',
                          generated_at='2026-04-30T12:00:00+00:00',
                          octoprint_versions=['1.4.0', '2.0.0 (next branch)'])
+
     """
     existing_versions = []
     if not replace_existing:
@@ -100,6 +108,7 @@ def _build_metadata(
 
 def generate(
     versions: list[str],
+    *,
     force: bool = False,
     save: bool = False,
 ) -> None:
@@ -121,18 +130,20 @@ def generate(
             >>> generate(["1.4.0", "1.5.0", "1.6.0"], force=True)
             === Generating deprecation rules ===
             ...
+
     """
     save = save or force
 
     octoscanner_version = get_version()
-    generation_datetime = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    generation_datetime = datetime.now(UTC).isoformat(timespec="seconds")
     octoprint_versions_with_branches = _annotate_octoprint_versions_with_branches(versions)
 
     source_dirs = {}
     for version in versions:
         version_dir = OCTOPRINT_SRC_DIR / version
         if not version_dir.is_dir():
-            raise FileNotFoundError(f"Source not found: {version_dir}")
+            msg = f"Source not found: {version_dir}"
+            raise FileNotFoundError(msg)
         source_dirs[version] = version_dir
 
     rules = {rule_file: load_rule_file(rule_file) for rule_file in RuleFile}

@@ -2,20 +2,23 @@ from __future__ import annotations
 
 import warnings
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import griffe
+from typing_extensions import override
 
-from ...models import PythonAnalysisResult
-from ..base import Analyzer
+from octoscanner.generator.analyzers.base import Analyzer
+from octoscanner.generator.models import PythonAnalysisResult
+
 from .callable_shim_extension import GriffeCallableShimExtension
 from .deprecation_extension import GriffeDeprecationExtension
 from .griffe_walker import walk_griffe
 from .settings_extractor import extract_compat_settings_paths, extract_settings_paths
 
 if TYPE_CHECKING:
-    from ...models import PipelineState
+    from pathlib import Path
+
+    from octoscanner.generator.models import PipelineState
 
 
 def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
@@ -38,9 +41,11 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
         45
         >>> result.class_hierarchy["AnonymousUser"]
         ['AnonymousUserMixin', 'User']
+
     """
     if not (source_dir / "src" / "octoprint").is_dir():
-        raise ValueError(f"OctoPrint source not found at {source_dir / 'src' / 'octoprint'}")
+        msg = f"OctoPrint source not found at {source_dir / 'src' / 'octoprint'}"
+        raise ValueError(msg)
 
     deprecations = []
     class_hierarchy = {}
@@ -81,8 +86,11 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
 
 
 class PythonAnalyzer(Analyzer):
+    """Pipeline analyzer for OctoPrint's Python source code."""
+
     title = "Analyzing OctoPrint python sources"
 
+    @override
     def run(self, state: PipelineState, source_dirs: dict[str, Path]) -> list[str]:
         """Run Python analysis on OctoPrint source directories.
 
@@ -95,6 +103,7 @@ class PythonAnalyzer(Analyzer):
 
         Returns:
             list[str]: Log lines describing analysis results.
+
         """
         output_lines = []
 
@@ -104,7 +113,7 @@ class PythonAnalyzer(Analyzer):
         with ProcessPoolExecutor() as executor:
             results = list(executor.map(_python_analyze, paths, versions))
 
-        state.python_analysis_results = dict(zip(versions, results))
+        state.python_analysis_results = dict(zip(versions, results, strict=True))
 
         for version, result in state.python_analysis_results.items():
             dep_count = len(result.deprecations)
@@ -115,7 +124,7 @@ class PythonAnalyzer(Analyzer):
             output_lines.append(
                 f"  {version}: {class_count} classes, {dep_count} deprecations, "
                 f"{settings_paths_count} settings paths, {compat_settings_paths_count} compat settings paths, "
-                f"{callable_shim_count} callable property shims"
+                f"{callable_shim_count} callable property shims",
             )
 
         return output_lines

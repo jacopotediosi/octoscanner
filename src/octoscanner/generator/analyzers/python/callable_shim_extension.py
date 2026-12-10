@@ -21,8 +21,10 @@ two OctoPrint versions can be diffed to find the shims that disappeared.
 from __future__ import annotations
 
 import ast
+from typing import Any
 
 import griffe
+from typing_extensions import override
 
 
 def _resolve_candidates(
@@ -43,6 +45,7 @@ def _resolve_candidates(
     Returns:
         set[tuple[str, str, str]]: The confirmed shim-backed properties, as
         ``(module_path, class_name, name)`` triples.
+
     """
     shims = set()
 
@@ -64,7 +67,7 @@ def _resolve_candidates(
 
 
 class _CallableShimASTVisitor(ast.NodeVisitor):
-    """AST visitor collecting the properties of a module that return a new object.
+    r"""AST visitor collecting the properties of a module that return a new object.
 
     Whether the returned object is a callable shim depends on the class being
     instantiated, which cannot be resolved while walking the AST, so the
@@ -76,14 +79,15 @@ class _CallableShimASTVisitor(ast.NodeVisitor):
             ``(module_path, class_name, name, constructor)`` tuples.
 
     Examples:
-        >>> src = "class C:\\n    @property\\n    def foo(self): return Shim('foo')"
+        >>> src = "class C:\n    @property\n    def foo(self): return Shim('foo')"
         >>> visitor = _CallableShimASTVisitor("pkg.mod")
         >>> visitor.visit(ast.parse(src))
         >>> visitor.candidates
         [('pkg.mod', 'C', 'foo', 'Shim')]
+
     """
 
-    def __init__(self, module_path: str):
+    def __init__(self, module_path: str) -> None:
         self.module_path = module_path
         self.candidates: list[tuple[str, str, str, str]] = []
         self._current_class: str | None = None
@@ -128,16 +132,20 @@ class GriffeCallableShimExtension(griffe.Extension):
         >>> api = griffe.load("pkg", extensions=griffe.Extensions(ext))
         >>> sorted(ext.shims)
         [('pkg.mod', 'C', 'foo')]
+
     """
 
     def __init__(self) -> None:
+        """Initialize the extension."""
         self.shims: set[tuple[str, str, str]] = set()
         self._candidates: set[tuple[str, str, str, str]] = set()
 
-    def on_module_members(self, *, node: ast.Module, agent: griffe.Visitor, **kwargs) -> None:
+    @override
+    def on_module_members(self, *, node: ast.Module, agent: griffe.Visitor, **kwargs: Any) -> None:
         visitor = _CallableShimASTVisitor(agent.current.path)
         visitor.visit(node)
         self._candidates.update(visitor.candidates)
 
-    def on_package(self, *, pkg: griffe.Module, **kwargs) -> None:
+    @override
+    def on_package(self, *, pkg: griffe.Module, **kwargs: Any) -> None:
         self.shims.update(_resolve_candidates(self._candidates, pkg))

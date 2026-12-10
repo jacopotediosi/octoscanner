@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
+
 import griffe
 
-from ...models import Deprecation
-from ...python_utils import griffe_mod_path, griffe_to_symbolkind
+from octoscanner.generator.models import Deprecation
+from octoscanner.generator.python_utils import griffe_mod_path, griffe_to_symbolkind
 
 
 def walk_griffe(
@@ -33,6 +35,7 @@ def walk_griffe(
         12
         >>> hierarchy["AnonymousUser"]
         ['AnonymousUserMixin', 'User']
+
     """
     if member.is_alias:
         return
@@ -55,7 +58,7 @@ def walk_griffe(
                 path.endswith((".deprecated", ".variable_deprecated")) or path in ("deprecated", "variable_deprecated")
             ):
                 message, since = "", None
-                try:
+                with contextlib.suppress(Exception):
                     if isinstance(dec.value, griffe.ExprCall):
                         for arg in dec.value.arguments:
                             if hasattr(arg, "name") and arg.name == "message":
@@ -64,8 +67,6 @@ def walk_griffe(
                                 since = str(arg.value).strip("'\"")
                             elif not hasattr(arg, "name") and not message:
                                 message = str(arg).strip("'\"")
-                except Exception:
-                    pass
                 deprecations.append(
                     Deprecation(
                         member.name,
@@ -75,7 +76,7 @@ def walk_griffe(
                         class_name,
                         mod_path,
                         member.lineno or 0,
-                    )
+                    ),
                 )
 
     # Recursive walking

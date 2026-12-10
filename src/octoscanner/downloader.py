@@ -6,6 +6,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from http import HTTPStatus
 from pathlib import Path
 
 from . import OCTOPRINT_SRC_DIR, PLUGINS_REPO_URL, PLUGINS_SRC_DIR
@@ -15,11 +16,23 @@ _DOWNLOAD_TIMEOUT = 60
 
 def _download(url: str, dest: Path) -> None:
     """Download ``url`` to ``dest``."""
-    with urllib.request.urlopen(url, timeout=_DOWNLOAD_TIMEOUT) as response, dest.open("wb") as out:
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler(),
+        urllib.request.UnknownHandler(),
+        urllib.request.HTTPHandler(),
+        urllib.request.HTTPSHandler(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.HTTPRedirectHandler(),
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+
+    with opener.open(url, timeout=_DOWNLOAD_TIMEOUT) as response, dest.open("wb") as out:
         shutil.copyfileobj(response, out)
 
 
-def download_octoprint(ref: str, kind: str, name: str, force: bool = False) -> None:
+def download_octoprint(ref: str, kind: str, name: str, *, force: bool = False) -> None:
     """Download and extract an OctoPrint source archive from GitHub.
 
     The archive is fetched from the official OctoPrint GitHub repository,
@@ -33,12 +46,20 @@ def download_octoprint(ref: str, kind: str, name: str, force: bool = False) -> N
         name: Subfolder of ``OCTOPRINT_SRC_DIR``, will be created if it
             doesn't already exist.
         force: If ``True``, overwrite the existing destination.
-            If ``False`` and the destination already exists, raise
-            `FileExistsError`.
+
+    Raises:
+        ValueError: If ``name`` is not a plain folder name, or ``ref`` is not
+            found on GitHub.
+        FileExistsError: If the destination already exists and ``force`` is
+            ``False``.
+        urllib.error.HTTPError: If the download fails with any other HTTP error.
+        RuntimeError: If the downloaded archive has an unexpected structure.
+
     """
     # Validate name
     if Path(name).name != name or name in {".", ".."}:
-        raise ValueError(f"Invalid name: {name}")
+        msg = f"Invalid name: {name}"
+        raise ValueError(msg)
 
     # Create OCTOPRINT_SRC_DIR if doesn't exist
     OCTOPRINT_SRC_DIR.mkdir(parents=True, exist_ok=True)
@@ -47,12 +68,13 @@ def download_octoprint(ref: str, kind: str, name: str, force: bool = False) -> N
     dest = OCTOPRINT_SRC_DIR / name
     if dest.exists():
         if not force:
-            raise FileExistsError(f"Destination already exists: {dest}")
+            msg = f"Destination already exists: {dest}"
+            raise FileExistsError(msg)
         shutil.rmtree(dest)
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
+    with tempfile.TemporaryDirectory() as tmp_dir_name:
         # Temp paths
-        tmp_dir = Path(tmp_dir)
+        tmp_dir = Path(tmp_dir_name)
         tmp_archive_filename = tmp_dir / "octoprint_src.zip"
         tmp_extract_dir = tmp_dir / "octoprint_src_extracted"
 
@@ -66,8 +88,9 @@ def download_octoprint(ref: str, kind: str, name: str, force: bool = False) -> N
             zip_url = octoprint_zip_urls[kind].format(ref)
             _download(zip_url, tmp_archive_filename)
         except urllib.error.HTTPError as exc:
-            if exc.code == 404:
-                raise ValueError(f"{kind} '{ref}' not found on GitHub.")
+            if exc.code == HTTPStatus.NOT_FOUND:
+                msg = f"{kind} '{ref}' not found on GitHub."
+                raise ValueError(msg) from exc
             raise
 
         # Extract archive
@@ -77,7 +100,8 @@ def download_octoprint(ref: str, kind: str, name: str, force: bool = False) -> N
         # Check extracted archive structure
         top_dirs = list(tmp_extract_dir.iterdir())
         if len(top_dirs) != 1 or not top_dirs[0].is_dir():
-            raise RuntimeError("Unexpected archive structure")
+            msg = "Unexpected archive structure"
+            raise RuntimeError(msg)
 
         # Move extracted folder to dest
         shutil.move(top_dirs[0], dest)
@@ -90,10 +114,10 @@ def download_plugins(
     identifiers: list[str],
     subfolder: str | None = None,
     max_workers: int = 8,
+    *,
     force: bool = False,
 ) -> None:
-    """Download and extract one or more OctoPrint plugins from the official
-    OctoPrint plugins repository.
+    """Download and extract one or more OctoPrint plugins from the official OctoPrint plugins repository.
 
     Args:
         identifiers: Plugin ids from ``plugins.octoprint.org``. The single
@@ -103,19 +127,26 @@ def download_plugins(
             ``PLUGINS_SRC_DIR/[subfolder/]<id>/``.
         max_workers: Maximum number of parallel download workers.
         force: If ``True``, re-download and overwrite existing destinations.
+
+    Raises:
+        ValueError: If ``subfolder`` is not a plain folder name, or any of
+            ``identifiers`` is not in the plugins index.
+
     """
 
-    def download_plugin(entry: dict, tmp_dir: Path, target_root: Path, force: bool) -> None:
+    def download_plugin(entry: dict, tmp_dir: Path, target_root: Path, *, force: bool) -> None:
         # Validate plugin id
         plugin_id = entry["id"]
         if Path(plugin_id).name != plugin_id or plugin_id in {".", ".."}:
-            raise ValueError(f"Invalid plugin id: {plugin_id}")
+            msg = f"Invalid plugin id: {plugin_id}"
+            raise ValueError(msg)
 
         # Check destination existence
         dest = target_root / plugin_id
         if dest.exists():
             if not force:
-                raise FileExistsError(f"Destination already exists: {dest}")
+                msg = f"Destination already exists: {dest}"
+                raise FileExistsError(msg)
             shutil.rmtree(dest)
 
         # Determine archive url and extension
@@ -152,18 +183,20 @@ def download_plugins(
 
         # Plugin extension is unsupported
         else:
-            raise ValueError(f"Unsupported archive format: {archive_ext}")
+            msg = f"Unsupported archive format: {archive_ext}"
+            raise ValueError(msg)
 
     # Validate subfolder name
     if subfolder is not None and (Path(subfolder).name != subfolder or subfolder in {".", ".."}):
-        raise ValueError(f"Invalid subfolder name: {subfolder}")
+        msg = f"Invalid subfolder name: {subfolder}"
+        raise ValueError(msg)
 
     # Create target root
     target_root = PLUGINS_SRC_DIR / subfolder if subfolder else PLUGINS_SRC_DIR
     target_root.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        tmp_dir = Path(tmp_dir)
+    with tempfile.TemporaryDirectory() as tmp_dir_name:
+        tmp_dir = Path(tmp_dir_name)
 
         # Download and parse plugins index
         index_path = tmp_dir / "plugins.json"
@@ -179,7 +212,8 @@ def download_plugins(
         else:
             missing = [ident for ident in identifiers if ident not in by_id]
             if missing:
-                raise ValueError(f"Unknown plugin identifier(s): {', '.join(sorted(missing))}")
+                msg = f"Unknown plugin identifier(s): {', '.join(sorted(missing))}"
+                raise ValueError(msg)
             entries = [by_id[ident] for ident in identifiers]
         print(f"Resolved {len(entries)} plugin(s) to download to {target_root}")
         print()
@@ -187,7 +221,8 @@ def download_plugins(
         # Download plugins in parallel
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = {
-                executor.submit(download_plugin, entry, tmp_dir, target_root, force): entry["id"] for entry in entries
+                executor.submit(download_plugin, entry, tmp_dir, target_root, force=force): entry["id"]
+                for entry in entries
             }
             total = len(entries)
             done_count = 0
@@ -202,7 +237,7 @@ def download_plugins(
                 except FileExistsError:
                     skipped_count += 1
                     print(f"[{i}/{total}] {plugin_id}: already downloaded")
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - one plugin failure must not stop the batch
                     failed_count += 1
                     print(f"[{i}/{total}] {plugin_id}: failed - {exc}")
 

@@ -15,17 +15,21 @@ One Semgrep rule is emitted per breakage.
 
 from __future__ import annotations
 
-import griffe
+from itertools import pairwise
 
-from ..models import PipelineState, RuleFile, SignatureChange, SignatureChangeKind
-from ..python_receivers import format_plugin_self_hint, get_receivers_map
-from ..python_utils import ancestry_depth, filter_subclass_duplicates
-from ..rules import (
+import griffe
+from typing_extensions import override
+
+from octoscanner.generator.models import PipelineState, RuleFile, SignatureChange, SignatureChangeKind
+from octoscanner.generator.python_receivers import format_plugin_self_hint, get_receivers_map
+from octoscanner.generator.python_utils import ancestry_depth, filter_subclass_duplicates
+from octoscanner.generator.rules import (
     build_fqn,
     build_rule,
     next_rule_id,
     pattern_sig_from_rule,
 )
+
 from .base import Processor, format_summary
 
 # ---------------------------------------------------------------------------
@@ -46,6 +50,7 @@ def _find_removed_parameters(v_new: str, old_mod: griffe.Module, new_mod: griffe
     Returns:
         list[SignatureChange]: One ``SignatureChange`` entry per removed keyword
         parameter.
+
     """
     changes = []
 
@@ -78,7 +83,7 @@ def _find_removed_parameters(v_new: str, old_mod: griffe.Module, new_mod: griffe
                 class_name=class_name,
                 module_path=callable_obj.module.path,
                 removed_param=removed_param,
-            )
+            ),
         )
 
     return changes
@@ -102,6 +107,7 @@ def _find_removed_call_forms(
 
     Returns:
         list[SignatureChange]: One ``SignatureChange`` entry per dropped shim.
+
     """
     return [
         SignatureChange(
@@ -130,6 +136,7 @@ def _generate_patterns(change: SignatureChange, receivers_map: dict[str, list[st
     Returns:
         list[dict]: A list of Semgrep ``{"pattern": ...}`` dicts, possibly empty
         when no reliable pattern can be produced.
+
     """
     patterns = []
 
@@ -184,7 +191,11 @@ def _make_rule(
         ...     module_path="octoprint.filemanager",
         ...     removed_param="links",
         ... )
-        >>> rule = _make_rule(change, rule_id="SIG-0001", receivers_map={"FileManager": ["FileManager", "_file_manager"]})
+        >>> rule = _make_rule(
+        ...     change,
+        ...     rule_id="SIG-0001",
+        ...     receivers_map={"FileManager": ["FileManager", "_file_manager"]},
+        ... )
         >>> rule
         {'id': 'SIG-0001',
          'message': '`octoprint.filemanager.FileManager.add_file` '
@@ -204,6 +215,7 @@ def _make_rule(
                                     'its new signature.',
                       '_removed_param': 'links',
                       '_ref': 'octoprint.filemanager.FileManager.add_file'}}
+
     """
     patterns = _generate_patterns(change, receivers_map)
     if not patterns:
@@ -283,6 +295,7 @@ def _generate_rules(
         >>> new_rules, skipped = _generate_rules(changes=changes, existing_rules=[], class_hierarchy={})
         >>> len(new_rules)
         1
+
     """
     new_rules = []
     skipped = 0
@@ -332,21 +345,26 @@ def _generate_rules(
 
 
 class PythonSignatureChangeProcessor(Processor):
+    """Pipeline processor that generates rules for Python callables whose signature changed."""
+
     title = "Generating python signature change rules"
 
+    @override
     def run(self, state: PipelineState) -> list[str]:
         output_lines = []
 
         signature_change_rules = state.rules[RuleFile.python_signature_change]
 
         total_new = 0
-        for v_old, v_new in zip(state.versions, state.versions[1:]):
+        for v_old, v_new in pairwise(state.versions):
             old_results = state.python_analysis_results[v_old]
             new_results = state.python_analysis_results[v_new]
 
             changes = _find_removed_parameters(v_new, old_results.griffe_module, new_results.griffe_module)
             changes += _find_removed_call_forms(
-                v_new, old_results.callable_property_shims, new_results.callable_property_shims
+                v_new,
+                old_results.callable_property_shims,
+                new_results.callable_property_shims,
             )
 
             if not changes:

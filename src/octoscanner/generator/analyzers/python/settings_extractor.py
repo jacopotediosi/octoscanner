@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import ast
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import griffe
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Settings paths extraction
@@ -34,6 +37,7 @@ def extract_settings_paths(griffe_module: griffe.Module) -> set[tuple[str, ...]]
         False
         >>> ("printerConnection",) in paths  # Added in 2.0.0
         True
+
     """
     # OctoPrint's settings schema has changed format over time (dict literal in
     # 1.4.0-1.8.0, Pydantic ``Config`` class in 1.9.0+), so this function tries
@@ -47,10 +51,11 @@ def extract_settings_paths(griffe_module: griffe.Module) -> set[tuple[str, ...]]
         if settings_paths is not None:
             return settings_paths
 
-    raise ValueError(
+    msg = (
         "No suitable settings extraction strategy matched the module. OctoPrint "
         "may have introduced a new schema format that requires a new strategy."
     )
+    raise ValueError(msg)
 
 
 def _extract_settings_from_dict_literal(griffe_module: griffe.Module) -> set[tuple[str, ...]] | None:
@@ -71,6 +76,7 @@ def _extract_settings_from_dict_literal(griffe_module: griffe.Module) -> set[tup
         >>> settings_paths = _extract_settings_from_dict_literal(griffe_module)
         >>> ("serial", "port") in settings_paths
         True
+
     """
     settings = griffe_module.members.get("settings")
     if settings is None:
@@ -86,11 +92,11 @@ def _extract_settings_from_dict_literal(griffe_module: griffe.Module) -> set[tup
 
     def walk(expr: griffe.ExprDict, path: tuple[str, ...]) -> set[tuple[str, ...]]:
         paths = set()
-        for key, value in zip(expr.keys, expr.values):
+        for key, value in zip(expr.keys, expr.values, strict=True):
             # Keys come as string representations like "'serial'"; parse them
             # back to the actual string value.
             key_str = ast.literal_eval(key)
-            sub_path = path + (key_str,)
+            sub_path = (*path, key_str)
             if isinstance(value, griffe.ExprDict):
                 # Recurse into nested dicts, emitting only leaf keys. An
                 # empty dict ({}) is treated as a leaf itself: the key still
@@ -123,10 +129,11 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
         >>> settings_paths = _extract_settings_from_pydantic_config(griffe_module)
         >>> ("serial", "port") in settings_paths
         True
+
     """
 
     def is_pydantic_model(obj: object) -> bool:
-        """True if ``obj`` is a griffe Class inheriting from ``BaseModel``."""
+        """Return True if ``obj`` is a griffe Class inheriting from ``BaseModel``."""
         return (
             obj is not None
             and getattr(obj, "is_class", False)
@@ -136,7 +143,10 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
     def resolve_nested_class(annotation: object) -> griffe.Class | None:
         """Resolve a bare-name annotation to its Pydantic model class.
 
-        Returns the class only if the annotation resolves to a Pydantic model.
+        Returns:
+            griffe.Class | None: The resolved class if the annotation resolves to
+            a Pydantic model, otherwise ``None``.
+
         """
         if not isinstance(annotation, griffe.ExprName):
             return None
@@ -152,6 +162,11 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
         OctoPrint uses ``Field(..., alias="_name")`` to expose settings keys
         that start with an underscore (which is not a valid Python attribute
         for Pydantic's strict mode). The alias is what plugins actually see.
+
+        Returns:
+            str | None: The alias, or ``None`` if ``value`` is not a ``Field(...)``
+            call with a string-literal alias.
+
         """
         if not isinstance(value, griffe.ExprCall):
             return None
@@ -178,7 +193,7 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
 
             # Prefer the Pydantic Field alias over the Python attribute name.
             key = field_alias(member.value) or name
-            sub_path = path + (key,)
+            sub_path = (*path, key)
 
             # If the annotation points to another Pydantic model, recurse
             # into it emitting only leaf attributes.
@@ -232,10 +247,12 @@ def extract_compat_settings_paths(source_dir: Path) -> dict[tuple[str, ...], str
         >>> compat = extract_compat_settings_paths(Path("octoprint_src/2.0.0"))
         >>> ("serial", "port") in compat
         True
+
     """
     init_file = source_dir / "src" / "octoprint" / "__init__.py"
     if not init_file.is_file():
-        raise ValueError(f"OctoPrint __init__.py not found at {init_file}")
+        msg = f"OctoPrint __init__.py not found at {init_file}"
+        raise ValueError(msg)
 
     tree = ast.parse(init_file.read_text(encoding="utf-8"))
 
@@ -258,10 +275,11 @@ def extract_compat_settings_paths(source_dir: Path) -> dict[tuple[str, ...], str
             if deprecated_kw is None:
                 continue
             if not (isinstance(deprecated_kw.value, ast.Constant) and isinstance(deprecated_kw.value.value, str)):
-                raise ValueError(
+                msg = (
                     f"Compat overlay at {init_file}:{call.lineno} has a non-literal `deprecated` argument. "
                     "Manual intervention required."
                 )
+                raise ValueError(msg)
             deprecated_msg = deprecated_kw.value.value
 
             covered = _walk_compat_overlay_dict(call.args[0], (), func, source_dir)
@@ -277,7 +295,7 @@ def _walk_compat_overlay_dict(
     func: ast.FunctionDef,
     source_dir: Path,
 ) -> set[tuple[str, ...]]:
-    """Walk a compat overlay AST expression, returning the set of compat-covered paths.
+    r"""Walk a compat overlay AST expression, returning the set of compat-covered paths.
 
     Args:
         node (ast.expr): The overlay expression to walk.
@@ -293,20 +311,22 @@ def _walk_compat_overlay_dict(
         ValueError: If the compat overlay cannot be resolved.
 
     Examples:
-        >>> tree = ast.parse('def f():\\n    settings.add_overlay({"serial": {"port": None}})')
+        >>> tree = ast.parse('def f():\n    settings.add_overlay({"serial": {"port": None}})')
         >>> func = tree.body[0]
         >>> call = func.body[0].value
         >>> _walk_compat_overlay_dict(call.args[0], (), func, Path("."))
         {('serial', 'port')}
+
     """
     # Expression is a var, resolve its value (union of all assignments + .update() calls)
     if isinstance(node, ast.Name):
         assigned_values = _collect_var_assignments(func, node.id)
         if not assigned_values:
-            raise ValueError(
+            msg = (
                 f"Compat overlay references undefined variable `{node.id}` for path "
                 f"{'.'.join(path) or '<root>'}. Manual intervention required."
             )
+            raise ValueError(msg)
         result = set()
         for assigned_value in assigned_values:
             result.update(_walk_compat_overlay_dict(assigned_value, path, func, source_dir))
@@ -316,16 +336,17 @@ def _walk_compat_overlay_dict(
     if isinstance(node, ast.Dict):
         # Empty dict - treat as prefix wildcard
         if not node.keys:
-            return {path + ("*",)}
+            return {(*path, "*")}
 
         result = set()
-        for key_node, value_node in zip(node.keys, node.values):
+        for key_node, value_node in zip(node.keys, node.values, strict=True):
             if not isinstance(key_node, ast.Constant) or not isinstance(key_node.value, str):
-                raise ValueError(
+                msg = (
                     f"Compat overlay has non-string-literal key under "
                     f"{'.'.join(path) or '<root>'}. Manual intervention required."
                 )
-            sub_path = path + (key_node.value,)
+                raise ValueError(msg)
+            sub_path = (*path, key_node.value)
 
             # Nested dict / variable / known dynamic call -> recurse
             if isinstance(value_node, (ast.Dict, ast.Name)) or (
@@ -348,16 +369,17 @@ def _walk_compat_overlay_dict(
         and isinstance(node.func.value, ast.Attribute)
         and node.func.value.attr == "compat"
     ):
-        return {path + (field,) for field in _webcam_compatibility_fields(source_dir)}
+        return {(*path, field) for field in _webcam_compatibility_fields(source_dir)}
 
-    raise ValueError(
+    msg = (
         f"Compat overlay contains unsupported expression `{ast.dump(node)}` under "
         f"{'.'.join(path) or '<root>'}. Manual intervention required."
     )
+    raise ValueError(msg)
 
 
 def _collect_var_assignments(func: ast.FunctionDef, name: str) -> list[ast.expr]:
-    """Collect every value assigned (or merged via ``.update()``) into ``name`` inside ``func``.
+    r"""Collect every value assigned (or merged via ``.update()``) into ``name`` inside ``func``.
 
     Args:
         func (ast.FunctionDef): The enclosing function to scan.
@@ -367,10 +389,11 @@ def _collect_var_assignments(func: ast.FunctionDef, name: str) -> list[ast.expr]
         list[ast.expr]: The right-hand-side expressions, in source order.
 
     Examples:
-        >>> tree = ast.parse('def f():\\n    overlay = {"a": 1}\\n    overlay.update({"b": 2})')
+        >>> tree = ast.parse('def f():\n    overlay = {"a": 1}\n    overlay.update({"b": 2})')
         >>> func = tree.body[0]
         >>> [type(e).__name__ for e in _collect_var_assignments(func, "overlay")]
         ['Dict', 'Dict']
+
     """
     assigned_values = []
     for node in ast.walk(func):
@@ -409,12 +432,12 @@ def _webcam_compatibility_fields(source_dir: Path) -> list[str]:
         >>> fields = _webcam_compatibility_fields(Path("octoprint_src/1.11.7"))
         >>> "stream" in fields
         True
+
     """
     schema_file = source_dir / "src" / "octoprint" / "schema" / "webcam" / "__init__.py"
     if not schema_file.is_file():
-        raise ValueError(
-            f"Expected `WebcamCompatibility` at {schema_file} but file is missing. Manual intervention required."
-        )
+        msg = f"Expected `WebcamCompatibility` at {schema_file} but file is missing. Manual intervention required."
+        raise ValueError(msg)
 
     tree = ast.parse(schema_file.read_text(encoding="utf-8"))
     for node in tree.body:
@@ -425,9 +448,9 @@ def _webcam_compatibility_fields(source_dir: Path) -> list[str]:
                 if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name)
             ]
             if not fields:
-                raise ValueError(
-                    f"`WebcamCompatibility` in {schema_file} has no annotated fields. Manual intervention required."
-                )
+                msg = f"`WebcamCompatibility` in {schema_file} has no annotated fields. Manual intervention required."
+                raise ValueError(msg)
             return fields
 
-    raise ValueError(f"`WebcamCompatibility` class not found in {schema_file}. Manual intervention required.")
+    msg = f"`WebcamCompatibility` class not found in {schema_file}. Manual intervention required."
+    raise ValueError(msg)

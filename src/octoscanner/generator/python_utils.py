@@ -34,6 +34,7 @@ def ancestry_depth(cls: str, hierarchy: dict[str, list[str]], seen: set[str] | N
         0
         >>> ancestry_depth("AnonymousUser", hierarchy)
         1
+
     """
     # Initialize cycle guard on first call
     if seen is None:
@@ -71,6 +72,7 @@ def is_subclass_of(cls: str, base: str, hierarchy: dict[str, list[str]], seen: s
         True
         >>> is_subclass_of("User", "ApiUser", hierarchy)
         False
+
     """
     # Initialize cycle guard on first call
     if seen is None:
@@ -109,11 +111,28 @@ def filter_subclass_duplicates(
     Examples:
         >>> hierarchy = {"ApiUser": ["User"]}
         >>> removals = [
-        ...     Removal(name="is_anonymous", kind=SymbolKind.ATTRIBUTE, since="2.0.0", class_name="User", module_path="octoprint.access.users"),
-        ...     Removal(name="is_anonymous", kind=SymbolKind.ATTRIBUTE, since="2.0.0", class_name="ApiUser", module_path="octoprint.access.users"),
+        ...     Removal(
+        ...         name="is_anonymous",
+        ...         kind=SymbolKind.ATTRIBUTE,
+        ...         since="2.0.0",
+        ...         class_name="User",
+        ...         module_path="octoprint.access.users",
+        ...     ),
+        ...     Removal(
+        ...         name="is_anonymous",
+        ...         kind=SymbolKind.ATTRIBUTE,
+        ...         since="2.0.0",
+        ...         class_name="ApiUser",
+        ...         module_path="octoprint.access.users",
+        ...     ),
         ... ]
         >>> filter_subclass_duplicates(removals, hierarchy)
-        [Removal(name='is_anonymous', kind=<SymbolKind.ATTRIBUTE: 'attribute'>, since='2.0.0', class_name='User', module_path='octoprint.access.users')]
+        [Removal(name='is_anonymous',
+                 kind=<SymbolKind.ATTRIBUTE: 'attribute'>,
+                 since='2.0.0',
+                 class_name='User',
+                 module_path='octoprint.access.users')]
+
     """
     result = []
 
@@ -167,6 +186,7 @@ def griffe_to_symbolkind(member: griffe.Object) -> SymbolKind | None:
         <SymbolKind.ATTRIBUTE: 'attribute'>
         >>> griffe_to_symbolkind(api["octoprint.access.users.UserManager.check_password"])
         <SymbolKind.FUNCTION: 'function'>
+
     """
     try:
         if member.is_class:
@@ -199,6 +219,7 @@ def griffe_mod_path(member: griffe.Object) -> str:
         'octoprint.access.users'
         >>> griffe_mod_path(api["octoprint.printer"])
         'octoprint.printer'
+
     """
     if member.is_module:
         return member.path

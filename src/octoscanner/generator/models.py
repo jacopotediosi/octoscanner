@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum, StrEnum
+from typing import TYPE_CHECKING
 
-import griffe
+if TYPE_CHECKING:
+    import griffe
 
 
 class SymbolKind(StrEnum):
@@ -55,6 +57,7 @@ class RuleFileSpec:
         ...     id_prefix="DEP",
         ...     severity="MEDIUM",
         ... )
+
     """
 
     path: str
@@ -77,6 +80,7 @@ class RuleFile(Enum):
         'DEP'
         >>> RuleFile.python_deprecation.value.severity
         'MEDIUM'
+
     """
 
     python_deprecation = RuleFileSpec(
@@ -134,6 +138,7 @@ class PythonAnalysisResult:
             callable compatibility shim, as ``(module_path, class_name, name)``
             triples. These keep the ``member()`` call form working alongside the
             plain ``member`` attribute access.
+
     """
 
     deprecations: list[Deprecation]
@@ -153,6 +158,7 @@ class PipelineState:
         python_analysis_results (dict[str, PythonAnalysisResult]): Per-OctoPrint-version
             Python analysis results. Populated by PythonAnalyzer.
         rules (dict[RuleFile, list[dict]]): Rule file -> list of rule dicts.
+
     """
 
     versions: list[str]
@@ -183,6 +189,7 @@ class Deprecation:
         ...     class_name="UserManager", module_path="octoprint.access.users",
         ...     line_number=42,
         ... )
+
     """
 
     name: str
@@ -209,6 +216,7 @@ class Removal:
 
     Examples:
         >>> rem = Removal("oldMethod", SymbolKind.FUNCTION, "1.8.0", "PrinterInterface", "octoprint.printer")
+
     """
 
     name: str
@@ -249,6 +257,7 @@ class SignatureChange:
         ...     class_name="User",
         ...     module_path="octoprint.access.users",
         ... )
+
     """
 
     name: str

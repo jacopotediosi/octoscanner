@@ -1,19 +1,23 @@
-"""Rule utilities"""
+"""Rule utilities."""
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable
-from pathlib import Path
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 import yaml
 from packaging.version import Version
+from typing_extensions import override
 
-from .. import RULES_DIR
-from ..models import RuleFileMetadata
+from octoscanner import RULES_DIR
+from octoscanner.models import RuleFileMetadata
+
 from .models import Deprecation, Removal, RuleFile, SymbolKind
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from pathlib import Path
 
 DeprecationOrRemovalType = TypeVar("DeprecationOrRemovalType", Deprecation, Removal)
 
@@ -37,6 +41,7 @@ def _clean_message(message: str) -> str:
         'Deprecated since 1.5.0.'
         >>> _clean_message("Use foo instead!")
         'Use foo instead!'
+
     """
     msg = message.strip()
     if msg and not msg.endswith((".", "!", "?")):
@@ -67,6 +72,7 @@ def build_fqn(name: str, class_name: str | None, module_path: str | None) -> str
         'octoprint.util.some_func'
         >>> build_fqn(name="method", class_name="Class", module_path=None)
         'Class.method'
+
     """
     if class_name:
         if module_path:
@@ -90,6 +96,7 @@ def ref_from_rule(rule: dict) -> str:
         >>> rule = {"metadata": {"_ref": "User.getApiKey"}}
         >>> ref_from_rule(rule)
         'User.getApiKey'
+
     """
     return rule["metadata"]["_ref"]
 
@@ -116,6 +123,7 @@ def pattern_sig_from_rule(rule: dict) -> str:
         ... )
         >>> a == b
         True
+
     """
 
     def _canonicalize(node: object) -> object:
@@ -152,6 +160,7 @@ def ref_earliest_since_map(items: Iterable[DeprecationOrRemovalType]) -> dict[st
         >>> refs = ref_earliest_since_map(deps)
         >>> refs["mod.Cls.foo"]
         '1.6.0'
+
     """
     refs = {}
     for item in items:
@@ -195,10 +204,17 @@ def python_symbol_patterns(
 
     Examples:
         >>> python_symbol_patterns("octoprint.server.api", SymbolKind.MODULE)
-        [{'pattern': 'import octoprint.server.api'}, {'pattern': 'from octoprint.server import api'}, {'pattern': 'from octoprint.server.api import $X'}]
+        [{'pattern': 'import octoprint.server.api'},
+         {'pattern': 'from octoprint.server import api'},
+         {'pattern': 'from octoprint.server.api import $X'}]
         >>> python_symbol_patterns("User", SymbolKind.CLASS, module_path="octoprint.access")
         [{'pattern': 'from octoprint.access import User'}, {'pattern': 'octoprint.access.User'}]
-        >>> python_symbol_patterns("start", SymbolKind.FUNCTION, class_name="Printer", receivers=["_printer", "printer"])
+        >>> python_symbol_patterns(
+        ...     "start",
+        ...     SymbolKind.FUNCTION,
+        ...     class_name="Printer",
+        ...     receivers=["_printer", "printer"],
+        ... )
         [{'pattern': '$X._printer.start'}, {'pattern': 'printer.start'}]
         >>> python_symbol_patterns("apikey", SymbolKind.ATTRIBUTE, class_name="User", receivers=["user"])
         [{'pattern': 'user.apikey'}]
@@ -206,6 +222,7 @@ def python_symbol_patterns(
         [{'pattern': 'octoprint.server.user_permission'}, {'pattern': 'from octoprint.server import user_permission'}]
         >>> python_symbol_patterns("some_func", SymbolKind.FUNCTION, module_path="octoprint.util")
         [{'pattern': 'octoprint.util.some_func'}, {'pattern': 'from octoprint.util import some_func'}]
+
     """
     # MODULE: import statements (import X, from parent import X, from X import $Y)
     if kind == SymbolKind.MODULE:
@@ -316,6 +333,7 @@ def build_rule(
          'metadata': {'type': 'breaking',
                       'since': '2.0.0',
                       '_ref': 'octoprint.access.User.getApiKey'}}
+
     """
     metadata = metadata.copy()
     metadata["_ref"] = ref
@@ -389,6 +407,7 @@ def build_python_symbol_rule(
          'metadata': {'type': 'deprecation',
                       'since': '1.8.0',
                       '_ref': 'octoprint.access.users.UserManager.getApiKey'}}
+
     """
     patterns = python_symbol_patterns(name, kind, class_name, module_path, receivers_map.get(class_name))
     if not patterns:
@@ -415,6 +434,7 @@ def next_rule_id(existing_rules: list[dict], prefix: str) -> int:
 
     Returns:
         int: The next available numeric ID.
+
     """
     pattern = re.compile(rf"^{re.escape(prefix)}[-_](\d+)$", re.IGNORECASE)
     ids = [int(m.group(1)) for r in existing_rules for m in [pattern.match(r.get("id", ""))] if m]
@@ -429,6 +449,7 @@ def next_rule_id(existing_rules: list[dict], prefix: str) -> int:
 class _NoAliasDumper(yaml.SafeDumper):
     """Disable PyYAML anchor/alias (``&id001``/``*id001``) for readability."""
 
+    @override
     def ignore_aliases(self, data: object) -> bool:
         return True
 
@@ -445,6 +466,7 @@ def load_rule_file(rule_file: RuleFile) -> list[dict]:
     Examples:
         >>> load_rule_file(RuleFile.python_deprecation)
         [{'id': 'DEP-0001', 'message': '...', ...}, ...]
+
     """
     path = RULES_DIR / rule_file.value.path
     if not path.is_file():
@@ -472,6 +494,7 @@ def read_rule_file_metadata(yaml_path: Path) -> RuleFileMetadata | None:
         RuleFileMetadata(octoscanner_version='0.1.0',
                          generated_at='2026-04-30T12:00:00+00:00',
                          octoprint_versions=['1.11.7', '2.0.0 (dev branch)'])
+
     """
     if not yaml_path.is_file():
         return None
@@ -516,6 +539,7 @@ def write_rule_file(
         ...         octoprint_versions=["1.11.7", "2.0.0 (dev branch)"],
         ...     ),
         ... )
+
     """
     path = RULES_DIR / rule_file.value.path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -528,11 +552,19 @@ def write_rule_file(
         },
     }
     metadata_text = yaml.dump(
-        metadata_block, Dumper=_NoAliasDumper, default_flow_style=False, sort_keys=False, allow_unicode=True
+        metadata_block,
+        Dumper=_NoAliasDumper,
+        default_flow_style=False,
+        sort_keys=False,
+        allow_unicode=True,
     )
 
     rules_text = yaml.dump(
-        {"rules": rules}, Dumper=_NoAliasDumper, default_flow_style=False, sort_keys=False, allow_unicode=True
+        {"rules": rules},
+        Dumper=_NoAliasDumper,
+        default_flow_style=False,
+        sort_keys=False,
+        allow_unicode=True,
     )
 
     path.write_text(f"# {rule_file.value.title}\n\n{metadata_text}\n{rules_text}", encoding="utf-8")

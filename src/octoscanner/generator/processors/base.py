@@ -6,7 +6,7 @@ import abc
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..models import PipelineState
+    from octoscanner.generator.models import PipelineState
 
 
 class Processor(abc.ABC):
@@ -14,6 +14,7 @@ class Processor(abc.ABC):
 
     Attributes:
         title (str): Human-readable processor title.
+
     """
 
     title: str
@@ -27,6 +28,7 @@ class Processor(abc.ABC):
 
         Returns:
             list[str]: Log lines describing what the processor did.
+
         """
         ...
 
@@ -53,6 +55,7 @@ def format_summary(label: str, new_count: int, unchanged_count: int, empty_msg: 
         '  1.9.0 -> 1.10.0: no removals'
         >>> format_summary("1.5.0", 2, 4, "no rules")
         '  1.5.0: 2 new, 4 unchanged'
+
     """
     parts = []
     if new_count:

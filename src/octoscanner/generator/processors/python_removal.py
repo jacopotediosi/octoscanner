@@ -8,18 +8,28 @@
 
 from __future__ import annotations
 
-import griffe
+import contextlib
+from itertools import pairwise
 
-from ..models import PipelineState, Removal, RuleFile, SymbolKind
-from ..python_receivers import format_plugin_self_hint, get_receivers_map
-from ..python_utils import ancestry_depth, filter_subclass_duplicates, griffe_mod_path, griffe_to_symbolkind
-from ..rules import (
+import griffe
+from typing_extensions import override
+
+from octoscanner.generator.models import PipelineState, Removal, RuleFile, SymbolKind
+from octoscanner.generator.python_receivers import format_plugin_self_hint, get_receivers_map
+from octoscanner.generator.python_utils import (
+    ancestry_depth,
+    filter_subclass_duplicates,
+    griffe_mod_path,
+    griffe_to_symbolkind,
+)
+from octoscanner.generator.rules import (
     build_fqn,
     build_python_symbol_rule,
     next_rule_id,
     pattern_sig_from_rule,
     ref_earliest_since_map,
 )
+
 from .base import Processor, format_summary
 
 # ---------------------------------------------------------------------------
@@ -27,11 +37,16 @@ from .base import Processor, format_summary
 # ---------------------------------------------------------------------------
 
 
-def _griffe_breaking_changes(v_old: str, old_mod: griffe.Module, v_new: str, new_mod: griffe.Module) -> list[Removal]:
+def _griffe_breaking_changes(
+    _v_old: str,
+    old_mod: griffe.Module,
+    v_new: str,
+    new_mod: griffe.Module,
+) -> list[Removal]:
     """Find removals between two OctoPrint versions using ``griffe.find_breaking_changes``.
 
     Args:
-        v_old (str): The older OctoPrint version string.
+        _v_old (str): The older OctoPrint version string.
         old_mod (griffe.Module): Griffe module for the older OctoPrint version.
         v_new (str): The newer OctoPrint version string.
         new_mod (griffe.Module): Griffe module for the newer OctoPrint version.
@@ -39,6 +54,7 @@ def _griffe_breaking_changes(v_old: str, old_mod: griffe.Module, v_new: str, new
     Returns:
         list[Removal]: List of ``Removal`` objects from Griffe's breaking
         changes analysis.
+
     """
     removals = []
 
@@ -53,10 +69,9 @@ def _griffe_breaking_changes(v_old: str, old_mod: griffe.Module, v_new: str, new
             continue
 
         # Check if the parent is a class
-        try:
+        parent_is_class = False
+        with contextlib.suppress(Exception):
             parent_is_class = removed.parent and removed.parent.is_class
-        except (griffe.AliasResolutionError, Exception):
-            parent_is_class = False
 
         # Skip nested classes - they can't be imported directly
         if kind == SymbolKind.CLASS and parent_is_class:
@@ -74,14 +89,17 @@ def _griffe_breaking_changes(v_old: str, old_mod: griffe.Module, v_new: str, new
                 since=v_new,
                 class_name=removed.parent.name if parent_is_class else None,
                 module_path=griffe_mod_path(removed),
-            )
+            ),
         )
 
     return removals
 
 
 def _custom_octoprint_breaking_changes(
-    v_old: str, old_mod: griffe.Module, v_new: str, new_mod: griffe.Module
+    _v_old: str,
+    old_mod: griffe.Module,
+    v_new: str,
+    new_mod: griffe.Module,
 ) -> list[Removal]:
     """Find removals between two OctoPrint versions with custom tree-walking.
 
@@ -99,7 +117,7 @@ def _custom_octoprint_breaking_changes(
       moves to a base class.
 
     Args:
-        v_old (str): The older OctoPrint version string.
+        _v_old (str): The older OctoPrint version string.
         old_mod (griffe.Module): Griffe module for the older OctoPrint version.
         v_new (str): The newer OctoPrint version string.
         new_mod (griffe.Module): Griffe module for the newer OctoPrint version.
@@ -111,6 +129,7 @@ def _custom_octoprint_breaking_changes(
         >>> old = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
         >>> new = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.0/src")])
         >>> removals = _custom_octoprint_breaking_changes("1.10.0", old, "1.11.0", new)
+
     """
 
     def _build_class_index(root: griffe.Object) -> dict[str, griffe.Object]:
@@ -127,18 +146,17 @@ def _custom_octoprint_breaking_changes(
             >>> index = _build_class_index(new_mod)
             >>> index["User"].is_class
             True
+
         """
         index = {}
 
         def walk(obj: griffe.Object) -> None:
             for member in obj.members.values():
-                try:
+                with contextlib.suppress(Exception):
                     if member.is_class and member.name not in index:
                         index[member.name] = member
                     if member.is_module and not member.is_alias:
                         walk(member)
-                except (griffe.AliasResolutionError, Exception):
-                    continue
 
         walk(root)
         return index
@@ -163,6 +181,7 @@ def _custom_octoprint_breaking_changes(
             >>> target = _resolve_alias_target(attr)
             >>> target.name
             'PrinterMixin'
+
         """
         # If attr is not an attribute that aliases a class, return None
         if not attr.is_attribute or not hasattr(attr, "value") or attr.value is None:
@@ -178,11 +197,9 @@ def _custom_octoprint_breaking_changes(
         if parent:
             sibling = parent.members.get(attr_value_str)
             if sibling is not None:
-                try:
+                with contextlib.suppress(Exception):
                     if sibling.is_class:
                         return sibling
-                except (griffe.AliasResolutionError, Exception):
-                    pass
 
         # Aliased class not found - return None
         return None
@@ -212,6 +229,7 @@ def _custom_octoprint_breaking_changes(
             >>> removals = _diff(old_mod, new_mod, new_class_index)
             >>> len(removals) > 0
             True
+
         """
         removals = []
 
@@ -231,10 +249,8 @@ def _custom_octoprint_breaking_changes(
                 new_member = new.members.get(old_member.name)
                 # For classes, also check inherited members (e.g. method moved to base class)
                 if new_member is None and new.is_class:
-                    try:
+                    with contextlib.suppress(Exception):
                         new_member = new.inherited_members.get(old_member.name)
-                    except (griffe.AliasResolutionError, Exception):
-                        pass
 
             # Member has been removed
             if new_member is None:
@@ -258,7 +274,7 @@ def _custom_octoprint_breaking_changes(
                         since=v_new,
                         class_name=old_member.parent.name if parent_is_class else None,
                         module_path=griffe_mod_path(old_member),
-                    )
+                    ),
                 )
 
                 # If the removed member was a class, check if it was relocated elsewhere
@@ -285,7 +301,7 @@ def _custom_octoprint_breaking_changes(
                             since=v_new,
                             class_name=None,
                             module_path=griffe_mod_path(old_member),
-                        )
+                        ),
                     )
                 else:
                     # It's an alias - class name still usable, check internal differences
@@ -302,8 +318,7 @@ def _custom_octoprint_breaking_changes(
 
 
 def _find_removals(v_old: str, old_mod: griffe.Module, v_new: str, new_mod: griffe.Module) -> list[Removal]:
-    """Find all removals by merging ``_griffe_breaking_changes``and
-    ``_custom_octoprint_breaking_changes`` results.
+    """Find all removals by merging ``_griffe_breaking_changes`` and ``_custom_octoprint_breaking_changes`` results.
 
     Combines our custom diffing with Griffe's breaking changes.
 
@@ -320,6 +335,7 @@ def _find_removals(v_old: str, old_mod: griffe.Module, v_new: str, new_mod: grif
         >>> removals = _find_removals("1.10.0", old_mod, "1.11.0", new_mod)
         >>> removals[0]
         Removal(name='get_user', kind=<SymbolKind.FUNCTION: 'function'>, ...)
+
     """
     # Get removals
     custom_removals = _custom_octoprint_breaking_changes(v_old, old_mod, v_new, new_mod)
@@ -347,6 +363,7 @@ def _make_rule(
     rem: Removal,
     rule_id: str,
     receivers_map: dict[str, list[str]],
+    *,
     was_deprecated: bool,
     dep_since: str | None,
 ) -> dict | None:
@@ -372,7 +389,13 @@ def _make_rule(
         ...     class_name="User",
         ...     module_path="octoprint.access",
         ... )
-        >>> rule = _make_rule(rem, rule_id="REM-0001", receivers_map={"User": ["User", "_user", "user"]}, was_deprecated=False, dep_since=None)
+        >>> rule = _make_rule(
+        ...     rem,
+        ...     rule_id="REM-0001",
+        ...     receivers_map={"User": ["User", "_user", "user"]},
+        ...     was_deprecated=False,
+        ...     dep_since=None,
+        ... )
         >>> rule
         {'id': 'REM-0001',
          'message': '`octoprint.access.User.getApiKey` has been removed.',
@@ -385,6 +408,7 @@ def _make_rule(
                       'since': '1.8.0',
                       'suggestion': 'Remove usage of `octoprint.access.User.getApiKey`.',
                       '_ref': 'User.getApiKey'}}
+
     """
     # Pick the message parts based on the symbol kind.
     if rem.kind == SymbolKind.MODULE:
@@ -460,7 +484,13 @@ def _generate_rules(
 
     Examples:
         >>> removals = [
-        ...     Removal(name="getApiKey", kind=SymbolKind.FUNCTION, since="1.11.0", class_name="User", module_path="octoprint.access"),
+        ...     Removal(
+        ...         name="getApiKey",
+        ...         kind=SymbolKind.FUNCTION,
+        ...         since="1.11.0",
+        ...         class_name="User",
+        ...         module_path="octoprint.access",
+        ...     ),
         ... ]
         >>> existing_rem = []
         >>> hierarchy = {"ApiUser": ["User"]}
@@ -471,6 +501,7 @@ def _generate_rules(
         ... )
         >>> len(new_rules)
         1
+
     """
     new_rules = []
     skipped = 0
@@ -516,7 +547,11 @@ def _generate_rules(
         was_deprecated = ref in deprecated_refs_since_map
         dep_since = deprecated_refs_since_map.get(ref) if was_deprecated else None
         rule = _make_rule(
-            rem, f"{RuleFile.python_removal.value.id_prefix}-{next_id:04d}", receivers_map, was_deprecated, dep_since
+            rem,
+            f"{RuleFile.python_removal.value.id_prefix}-{next_id:04d}",
+            receivers_map,
+            was_deprecated=was_deprecated,
+            dep_since=dep_since,
         )
 
         if rule is None:
@@ -538,15 +573,18 @@ def _generate_rules(
 
 
 class PythonRemovalProcessor(Processor):
+    """Pipeline processor that generates rules for removed Python APIs."""
+
     title = "Generating python removal rules"
 
+    @override
     def run(self, state: PipelineState) -> list[str]:
         output_lines = []
 
         rem_rules = state.rules[RuleFile.python_removal]
 
         total_new = 0
-        for v_old, v_new in zip(state.versions, state.versions[1:]):
+        for v_old, v_new in pairwise(state.versions):
             removals = _find_removals(
                 v_old,
                 state.python_analysis_results[v_old].griffe_module,

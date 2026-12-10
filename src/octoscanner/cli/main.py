@@ -5,11 +5,13 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .. import PLUGINS_SRC_DIR
+from octoscanner import PLUGINS_SRC_DIR
+
 from .commands import cmd_download_octoprint, cmd_download_plugins, cmd_generate, cmd_scan
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Run the octoscanner command-line interface."""
     parser = argparse.ArgumentParser(
         prog="octoscanner",
         description="Scan OctoPrint plugins for compatibility issues",
@@ -30,25 +32,33 @@ def main(argv: list[str] | None = None) -> None:
     download_octoprint_tag = download_octoprint_type.add_parser("tag", help="Download a release tag")
     download_octoprint_tag.add_argument("tag", help="Tag name (e.g. 1.11.7)")
     download_octoprint_tag.add_argument(
-        "--force", action="store_true", help="Re-download even if the folder already exists"
+        "--force",
+        action="store_true",
+        help="Re-download even if the folder already exists",
     )
 
     download_octoprint_branch = download_octoprint_type.add_parser("branch", help="Download a branch")
     download_octoprint_branch.add_argument("branch", help="Branch name (e.g. dev)")
     download_octoprint_branch.add_argument("name", help="Folder name under octoprint_src/ (e.g. 2.0.0)")
     download_octoprint_branch.add_argument(
-        "--force", action="store_true", help="Re-download even if the folder already exists"
+        "--force",
+        action="store_true",
+        help="Re-download even if the folder already exists",
     )
 
     download_octoprint_all = download_octoprint_type.add_parser(
-        "all", help="Download a set of relevant OctoPrint versions"
+        "all",
+        help="Download a set of relevant OctoPrint versions",
     )
     download_octoprint_all.add_argument(
-        "--force", action="store_true", help="Re-download even if folders already exist"
+        "--force",
+        action="store_true",
+        help="Re-download even if folders already exist",
     )
 
     download_plugins = download_what.add_parser(
-        "plugins", help="Download plugins from the official OctoPrint plugins repository"
+        "plugins",
+        help="Download plugins from the official OctoPrint plugins repository",
     )
     download_plugins.set_defaults(func=cmd_download_plugins)
     download_plugins.add_argument(
@@ -158,4 +168,4 @@ def main(argv: list[str] | None = None) -> None:
         args.func(args)
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        raise SystemExit(1) from exc

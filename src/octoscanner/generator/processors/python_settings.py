@@ -23,8 +23,13 @@ dropped. In that case the processor emits two rules instead of one:
 
 from __future__ import annotations
 
-from ..models import PipelineState, RuleFile
-from ..rules import build_rule, next_rule_id, pattern_sig_from_rule
+from itertools import pairwise
+
+from typing_extensions import override
+
+from octoscanner.generator.models import PipelineState, RuleFile
+from octoscanner.generator.rules import build_rule, next_rule_id, pattern_sig_from_rule
+
 from .base import Processor, format_summary
 
 _PLUGIN_SETTINGS_GLOBAL_GET_METHODS = [
@@ -93,8 +98,7 @@ def is_covered_by_compat(
     path: tuple[str, ...],
     compat_settings_paths: dict[tuple[str, ...], str],
 ) -> bool:
-    """Return whether ``path`` (or one of its descendants) is covered by a
-    compat overlay.
+    """Return whether ``path`` (or one of its descendants) is covered by a compat overlay.
 
     Args:
         path (tuple[str, ...]): The settings path to check.
@@ -120,13 +124,14 @@ def is_covered_by_compat(
 
         >>> is_covered_by_compat(("webcam",), {("webcam", "stream"): "msg"})
         True
+
     """
     # Exact match
     if path in compat_settings_paths:
         return True
     # Wildcard prefix match
     for i in range(1, len(path) + 1):
-        if path[:i] + ("*",) in compat_settings_paths:
+        if (*path[:i], "*") in compat_settings_paths:
             return True
     # Descendant coverage
     return any(len(p) > len(path) and p[: len(path)] == path for p in compat_settings_paths)
@@ -141,9 +146,9 @@ def _find_removed_settings_paths(
     old_paths: set[tuple[str, ...]],
     new_paths: set[tuple[str, ...]],
 ) -> set[tuple[str, ...]]:
-    """Find settings paths removed between two OctoPrint versions, collapsed to
-    their highest fully-removed ancestor prefix.
+    """Find settings paths removed between two OctoPrint versions.
 
+    Removed paths are collapsed to their highest fully-removed ancestor prefix.
     For example, if ``serial.capabilities.autoreport_pos``,
     ``serial.capabilities.autoreport_temp``, etc. are all removed and NO path
     starting with ``serial`` survives in ``new_paths``, emit just ``serial``
@@ -155,14 +160,15 @@ def _find_removed_settings_paths(
 
     Returns:
         set[tuple[str, ...]]: Set of removed paths to emit rules for.
+
     """
 
     def has_comparable_in_new(path: tuple[str, ...]) -> bool:
-        """True if any new_paths path is a prefix of, equal to, or extends *path*."""
+        """Return True if any new_paths path is a prefix of, equal to, or extends *path*."""
         return any(np[: len(path)] == path or path[: len(np)] == np for np in new_paths)
 
     def is_fully_removed(prefix: tuple[str, ...]) -> bool:
-        """True if no path in new_paths starts with *prefix*."""
+        """Return True if no path in new_paths starts with *prefix*."""
         return not any(p[: len(prefix)] == prefix for p in new_paths)
 
     result = set()
@@ -205,13 +211,14 @@ def _compat_message_for(
     Returns:
         str | None: The compat overlay's deprecation message, or ``None`` if
         the path is not covered.
+
     """
     # Exact match
     if path in compat_settings_paths:
         return compat_settings_paths[path]
     # Wildcard prefix match
     for i in range(1, len(path) + 1):
-        prefix_wildcard = path[:i] + ("*",)
+        prefix_wildcard = (*path[:i], "*")
         if prefix_wildcard in compat_settings_paths:
             return compat_settings_paths[prefix_wildcard]
     # Descendant coverage
@@ -243,6 +250,10 @@ def make_rule(
 
     Returns:
         dict: Semgrep rule dict.
+
+    Raises:
+        ValueError: If ``methods_kind`` is not one of the supported values.
+
     """
     removed_path_str = ".".join(removed_path)
     list_pattern = "[" + ", ".join(f'"{seg}"' for seg in removed_path) + ", ...]"
@@ -257,7 +268,8 @@ def make_rule(
         plugin_methods = _PLUGIN_SETTINGS_GLOBAL_SET_METHODS
         settings_methods = _SETTINGS_SET_METHODS
     else:
-        raise ValueError(f"Unknown methods_kind: {methods_kind!r}")
+        msg = f"Unknown methods_kind: {methods_kind!r}"
+        raise ValueError(msg)
 
     pattern_body = {
         "pattern-either": [
@@ -266,15 +278,15 @@ def make_rule(
                     {
                         "pattern-either": [
                             {"pattern": f"{r}.$METHOD({list_pattern}, ...)"} for r in _PLUGIN_SETTINGS_RECEIVERS
-                        ]
+                        ],
                     },
                     {
                         "metavariable-regex": {
                             "metavariable": "$METHOD",
                             "regex": f"^({'|'.join(plugin_methods)})$",
-                        }
+                        },
                     },
-                ]
+                ],
             },
             {
                 "patterns": [
@@ -283,11 +295,11 @@ def make_rule(
                         "metavariable-regex": {
                             "metavariable": "$METHOD",
                             "regex": f"^({'|'.join(settings_methods)})$",
-                        }
+                        },
                     },
-                ]
+                ],
             },
-        ]
+        ],
     }
 
     if target_file is RuleFile.python_settings_removal:
@@ -306,7 +318,8 @@ def make_rule(
         )
         suggestion = f"Migrate away from `{removed_path_str}`. {compat_message or ''}".strip()
     else:
-        raise ValueError(f"Unsupported target_file: {target_file!r}")
+        msg = f"Unsupported target_file: {target_file!r}"
+        raise ValueError(msg)
 
     return build_rule(
         rule_id=rule_id,
@@ -352,6 +365,7 @@ def _generate_rules(
         ``(new_removal_rules, new_deprecation_rules, skipped_count)`` tuple.
         ``skipped_count`` counts paths whose pattern already had a matching
         rule (in either bucket).
+
     """
     new_removal_rules = []
     new_deprecation_rules = []
@@ -408,8 +422,11 @@ def _generate_rules(
 
 
 class PythonSettingsRemovalProcessor(Processor):
+    """Pipeline processor that generates rules for removed and deprecated settings."""
+
     title = "Generating python settings removal and deprecation rules"
 
+    @override
     def run(self, state: PipelineState) -> list[str]:
         output_lines = []
 
@@ -418,7 +435,7 @@ class PythonSettingsRemovalProcessor(Processor):
 
         total_new_removals = 0
         total_new_deprecations = 0
-        for v_old, v_new in zip(state.versions, state.versions[1:]):
+        for v_old, v_new in pairwise(state.versions):
             old_settings_paths = state.python_analysis_results[v_old].settings_paths
             new_settings_paths = state.python_analysis_results[v_new].settings_paths
             new_compat_settings_paths = state.python_analysis_results[v_new].compat_settings_paths
@@ -451,13 +468,13 @@ class PythonSettingsRemovalProcessor(Processor):
                     already,
                     "no settings removals/deprecations",
                 )
-                + f" (removals: {len(new_removals)}, deprecations: {len(new_deprecations)})"
+                + f" (removals: {len(new_removals)}, deprecations: {len(new_deprecations)})",
             )
 
         output_lines.append("  ---")
         output_lines.append(
             f"  Total: {total_new_removals} new removals ({len(settings_removal_rules)} total), "
-            f"{total_new_deprecations} new deprecations ({len(settings_deprecation_rules)} total)"
+            f"{total_new_deprecations} new deprecations ({len(settings_deprecation_rules)} total)",
         )
 
         return output_lines

@@ -98,6 +98,7 @@ def format_plugin_self_hint(class_name: str | None, member: str | None) -> str:
         ''
         >>> format_plugin_self_hint("PrinterInterface", None)
         ''
+
     """
     if not (class_name and member):
         return ""
@@ -135,6 +136,7 @@ def get_receivers_map(
         >>> receivers = get_receivers_map(hierarchy)
         >>> receivers["Printer"]
         ['PrinterInterface', 'PrinterMixin', '_printer', 'printer']
+
     """
     # Group classes that share the same injected attribute
     # (e.g. _printer -> [PrinterInterface, PrinterMixin]).
@@ -170,6 +172,7 @@ def get_receivers_map(
         Examples:
             >>> _inherit_from_bases("Printer")  # Printer -> PrinterInterface
             ['PrinterInterface', 'PrinterMixin', '_printer']
+
         """
         if cls in receivers_map:
             return receivers_map[cls]

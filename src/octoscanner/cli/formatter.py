@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import argparse
 import json
 import re
 import sys
 from collections import Counter
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from pathlib import Path
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
 
 import yaml
 from rich.console import Console, Group
@@ -18,8 +16,12 @@ from rich.style import Style
 from rich.table import Table
 from rich.text import Text
 
-from .. import RULES_DIR, get_version
-from ..models import Finding, RuleFileMetadata, ScanResult
+from octoscanner import RULES_DIR, get_version
+from octoscanner.models import Finding, RuleFileMetadata, ScanResult
+
+if TYPE_CHECKING:
+    import argparse
+    from pathlib import Path
 
 FINDING_SECTIONS = (
     # (header title, ScanResult attr, style keys)
@@ -62,6 +64,7 @@ def _get_style(*style_keys: str) -> Style:
     Examples:
         >>> _get_style("header")           # bold
         >>> _get_style("header", "error")  # bold red
+
     """
     styles = {
         "header": "bold",
@@ -76,9 +79,9 @@ def _get_style(*style_keys: str) -> Style:
 
 
 def _style_code_fragments(text: str) -> Text:
-    """Parse backtick-delimited fragments and apply code styles.
+    r"""Parse backtick-delimited fragments and apply code styles.
 
-    Converts markdown-style backtick code (inline \\`code\\` and fenced \\`\\`\\`blocks\\`\\`\\`)
+    Converts markdown-style backtick code (inline \`code\` and fenced \`\`\`blocks\`\`\`)
     into Rich Text with appropriate styling.
 
     Args:
@@ -90,6 +93,7 @@ def _style_code_fragments(text: str) -> Text:
     Examples:
         >>> _style_code_fragments("Use `foo()` here")
         >>> _style_code_fragments("Example:\n```python\nprint('hi')\n```")
+
     """
     result = Text()
     last = 0
@@ -123,6 +127,7 @@ def _collect_rule_files_metadata(rule_paths: list[Path]) -> list[tuple[str, Rule
         list[tuple[str, RuleFileMetadata | None]]: One ``(path, metadata)``
         pair per rule file found, sorted by path. ``metadata`` is ``None``
         when the file has no readable metadata.
+
     """
     results = []
 
@@ -156,7 +161,7 @@ def _collect_rule_files_metadata(rule_paths: list[Path]) -> list[tuple[str, Rule
                     generated_at=block.get("generated_at"),
                     octoprint_versions=list(block.get("octoprint_versions") or []),
                 ),
-            )
+            ),
         )
 
     return results
@@ -168,8 +173,9 @@ def format_scan_results_text(
     rule_files: list[Path],
     out: TextIO = sys.stdout,
 ) -> None:
-    """Renders scan results as nested panels with colored output,
-    including per-plugin findings and aggregated rule statistics.
+    """Render scan results as nested panels with colored output.
+
+    Includes per-plugin findings and aggregated rule statistics.
 
     Args:
         scan_results (list[tuple[Path, ScanResult]]): List of (plugin_path, scan_result) tuples to format.
@@ -178,12 +184,10 @@ def format_scan_results_text(
             scan.
         out (TextIO): Output stream to write to.
 
-    Returns:
-        None: Output is written directly to ``out``.
-
     Examples:
         >>> format_scan_results_text(results, args, rule_files)
         >>> format_scan_results_text(results, args, rule_files, out=sys.stderr)
+
     """
 
     def format_finding(finding: Finding, since_label: str | None = None) -> list[Text | str]:
@@ -201,6 +205,7 @@ def format_scan_results_text(
 
         Examples:
             >>> lines = format_finding(finding, since_label="Breaking since")
+
         """
         lines = []
 
@@ -219,8 +224,10 @@ def format_scan_results_text(
     def format_generated_at(value: str | None) -> str:
         """Render an ISO-8601 timestamp as ``YYYY-MM-DD HH:MM:SS UTC``.
 
-        Returns ``"-"`` for ``None``/empty input and falls back to the raw
-        string if parsing fails.
+        Returns:
+            str: The formatted timestamp, ``"-"`` for ``None``/empty input, or
+            the raw string if parsing fails.
+
         """
         if not value:
             return "-"
@@ -229,7 +236,7 @@ def format_scan_results_text(
         except ValueError:
             return value
         if dt.tzinfo is not None:
-            dt = dt.astimezone(timezone.utc)
+            dt = dt.astimezone(UTC)
         return dt.strftime("%Y-%m-%d %H:%M:%S UTC")
 
     def build_rule_files_panel(rule_files: list[Path]) -> Panel:
@@ -241,6 +248,7 @@ def format_scan_results_text(
 
         Returns:
             Panel: A ``Panel`` containing the table.
+
         """
         rule_files_metadata = _collect_rule_files_metadata(rule_files)
 
@@ -281,6 +289,7 @@ def format_scan_results_text(
 
         Examples:
             >>> panel = build_plugin_panel(Path("/home/user/myplugin"), scan_result)
+
         """
         if not scan_result.has_issues:
             return None
@@ -328,6 +337,7 @@ def format_scan_results_text(
 
         Returns:
             Panel | None: A ``Panel`` listing the plugin paths, or ``None`` if empty.
+
         """
         if not plugin_paths:
             return None
@@ -357,6 +367,7 @@ def format_scan_results_text(
 
         Examples:
             >>> stats = build_rule_stats_panel(scan_results)
+
         """
         rule_counter = Counter()
         plugins_by_rule = {}
@@ -394,7 +405,8 @@ def format_scan_results_text(
         return Panel(
             table,
             title=Text(
-                f"Rule Statistics ({total_rules} rules matched {total_matches} times on {plugins_with_matches}/{total_plugins} plugins)",
+                f"Rule Statistics ({total_rules} rules matched {total_matches} times "
+                f"on {plugins_with_matches}/{total_plugins} plugins)",
                 style=_get_style("header"),
             ),
         )
@@ -441,7 +453,7 @@ def format_scan_results_text(
 
 def format_scan_results_json(
     scan_results: list[tuple[Path, ScanResult]],
-    args: argparse.Namespace,
+    _args: argparse.Namespace,
     rule_files: list[Path],
     out: TextIO = sys.stdout,
 ) -> None:
@@ -451,17 +463,15 @@ def format_scan_results_json(
 
     Args:
         scan_results (list[tuple[Path, ScanResult]]): List of (plugin_path, scan_result) tuples to format.
-        args (argparse.Namespace): Parsed CLI arguments.
+        _args (argparse.Namespace): Parsed CLI arguments.
         rule_files (list[Path]): Rule YAML files or directories used by the
             scan.
         out (TextIO): Output stream to write to.
 
-    Returns:
-        None: JSON is written directly to ``out``.
-
     Examples:
         >>> format_scan_results_json(results, args, rule_files)
         >>> format_scan_results_json(results, args, rule_files, out=open("out.json", "w"))
+
     """
     rule_counter = Counter()
     plugins_by_rule = {}
@@ -485,7 +495,7 @@ def format_scan_results_json(
                     scan_result_attr: [asdict(f) for f in getattr(scan_result, scan_result_attr)]
                     for _, scan_result_attr, _ in FINDING_SECTIONS
                 },
-            }
+            },
         )
 
     rule_stats = [

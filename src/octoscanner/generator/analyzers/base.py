@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import abc
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..models import PipelineState
+    from pathlib import Path
+
+    from octoscanner.generator.models import PipelineState
 
 
 class Analyzer(abc.ABC):
@@ -15,6 +16,7 @@ class Analyzer(abc.ABC):
 
     Attributes:
         title (str): Human-readable analyzer title.
+
     """
 
     title: str
@@ -29,5 +31,6 @@ class Analyzer(abc.ABC):
 
         Returns:
             list[str]: Log lines describing what the analyzer did.
+
         """
         ...

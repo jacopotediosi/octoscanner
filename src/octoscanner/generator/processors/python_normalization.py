@@ -27,9 +27,11 @@ The following cleanup passes are applied in order:
 from __future__ import annotations
 
 import griffe
+from typing_extensions import override
 
-from ..models import Deprecation, PipelineState, RuleFile
-from ..rules import build_fqn, next_rule_id, ref_earliest_since_map, ref_from_rule
+from octoscanner.generator.models import Deprecation, PipelineState, RuleFile
+from octoscanner.generator.rules import build_fqn, next_rule_id, ref_earliest_since_map, ref_from_rule
+
 from .base import Processor
 from .python_settings import is_covered_by_compat, make_rule
 
@@ -58,6 +60,7 @@ def _clean_superseded_deprecations(
         >>> cleaned_rules, removed_pairs = _clean_superseded_deprecations(dep_rules, rem_rules)
         >>> removed_pairs
         [('DEP-0003', 'REM-0015')]
+
     """
     cleaned_rules, removed_pairs = [], []
 
@@ -95,8 +98,7 @@ def _clean_stale_deprecations(
     deprecation_rules: list[dict],
     latest_deprecations: list[Deprecation],
 ) -> tuple[list[dict], list[str]]:
-    """Remove deprecation rules for symbols that exist in the latest OctoPrint version
-    but are no longer marked as deprecated.
+    """Remove deprecation rules for symbols still present but no longer deprecated in the latest OctoPrint version.
 
     Args:
         deprecation_rules (list[dict]): List of deprecation rule dicts.
@@ -112,6 +114,7 @@ def _clean_stale_deprecations(
         >>> kept, stale_ids = _clean_stale_deprecations(dep_rules, latest_deps)
         >>> stale_ids
         ['DEP-0007', 'DEP-0019']
+
     """
     kept_rules, removed_ids = [], []
 
@@ -145,6 +148,7 @@ def _clean_superseded_signature_changes(
         ``(cleaned_rules, removed_pairs)`` tuple where ``cleaned_rules`` is the
         filtered list of signature change rules and ``removed_pairs`` is a list
         of ``(sig_rule_id, superseding_rem_rule_id)`` for each removed pair.
+
     """
     cleaned_rules, removed_pairs = [], []
 
@@ -164,8 +168,7 @@ def _clean_stale_signature_changes(
     signature_change_rules: list[dict],
     latest_module: griffe.Module,
 ) -> tuple[list[dict], list[str]]:
-    """Remove signature change rules whose removed parameter is back in the latest
-    OctoPrint version.
+    """Remove signature change rules whose removed parameter is back in the latest OctoPrint version.
 
     Rules without ``_removed_param`` metadata, or whose callable cannot be
     resolved in ``latest_module``, are kept unchanged.
@@ -178,6 +181,7 @@ def _clean_stale_signature_changes(
         tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple
         where ``kept_rules`` is the filtered list and ``removed_ids`` the IDs
         of the rules dropped as stale.
+
     """
     kept_rules, removed_ids = [], []
 
@@ -237,6 +241,7 @@ def _clean_restored_call_forms(
         tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple
         where ``kept_rules`` is the filtered list and ``removed_ids`` the IDs
         of the rules dropped as stale.
+
     """
     kept_rules, removed_ids = [], []
 
@@ -282,6 +287,7 @@ def _promote_stale_settings_deprecations(
         ``(remaining_dep_rules, updated_removal_rules, promoted_pairs)`` tuple.
         ``promoted_pairs`` lists ``(path, new_removal_rule_id)`` for each
         promoted entry.
+
     """
     remaining_dep_rules = []
     promoted_pairs = []
@@ -341,12 +347,13 @@ def _clean_superseded_settings(
         >>> cleaned_rules, removed_pairs = _clean_superseded_settings(rules)
         >>> removed_pairs
         [('serial.capabilities.autoreport_pos', 'serial')]
+
     """
     settings_paths = [tuple(ref_from_rule(rule).split(".")) for rule in settings_removal_rules]
     covered_settings_paths = set(settings_paths)
 
     cleaned_rules, removed_pairs = [], []
-    for settings_path, rule in zip(settings_paths, settings_removal_rules):
+    for settings_path, rule in zip(settings_paths, settings_removal_rules, strict=True):
         covering_ancestor = next(
             (settings_path[:i] for i in range(1, len(settings_path)) if settings_path[:i] in covered_settings_paths),
             None,
@@ -360,8 +367,11 @@ def _clean_superseded_settings(
 
 
 class PythonNormalizationProcessor(Processor):
+    """Pipeline processor that normalizes the generated Python rules."""
+
     title = "Python rules normalization"
 
+    @override
     def run(self, state: PipelineState) -> list[str]:
         def emit_section(output_lines: list[str], header: str, items: list[str]) -> None:
             """Append a header line followed by indented items (or "None" if empty)."""
@@ -390,7 +400,8 @@ class PythonNormalizationProcessor(Processor):
         cleaned_dep, superseded_dep_pairs = _clean_superseded_deprecations(deprecation_rules, removal_rules)
         emit_section(
             output_lines,
-            f"Deprecations superseded by removals ({len(superseded_dep_pairs)} deprecated APIs removed in later versions):",
+            f"Deprecations superseded by removals ({len(superseded_dep_pairs)} deprecated APIs "
+            "removed in later versions):",
             [f"{dep_id} -> {rem_id}" for dep_id, rem_id in superseded_dep_pairs],
         )
 
@@ -412,7 +423,8 @@ class PythonNormalizationProcessor(Processor):
         cleaned_sig, superseded_sig_pairs = _clean_superseded_signature_changes(signature_change_rules, removal_rules)
         emit_section(
             output_lines,
-            f"Signature changes superseded by removals ({len(superseded_sig_pairs)} signatures whose callable was later removed):",
+            f"Signature changes superseded by removals ({len(superseded_sig_pairs)} signatures "
+            "whose callable was later removed):",
             [f"{sig_id} -> {rem_id}" for sig_id, rem_id in superseded_sig_pairs],
         )
 
@@ -428,7 +440,8 @@ class PythonNormalizationProcessor(Processor):
         cleaned_sig, restored_sig_ids = _clean_restored_call_forms(cleaned_sig, latest_results.callable_property_shims)
         emit_section(
             output_lines,
-            f"Restored call forms ({len(restored_sig_ids)} rules whose property is callable again in {latest_version}):",
+            f"Restored call forms ({len(restored_sig_ids)} rules whose property is callable again "
+            f"in {latest_version}):",
             list(restored_sig_ids),
         )
 
@@ -447,7 +460,8 @@ class PythonNormalizationProcessor(Processor):
         )
         emit_section(
             output_lines,
-            f"Promoted settings deprecations ({len(promoted_pairs)} paths whose compat layer was dropped in {latest_version}):",
+            f"Promoted settings deprecations ({len(promoted_pairs)} paths whose compat layer "
+            f"was dropped in {latest_version}):",
             [f"{path} -> {rule_id}" for path, rule_id in promoted_pairs],
         )
 

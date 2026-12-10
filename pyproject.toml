@@ -14,6 +14,7 @@ dependencies = [
     "semgrep>=1.157",
     "setuptools>=82.0",
     "griffe>=2.0",
+    "typing-extensions>=4.4", # min is 4.4 for typing_extensions.override
 ]
 
 [project.optional-dependencies]
@@ -35,5 +36,37 @@ line-length = 120
 fix = true
 
 [tool.ruff.lint]
-extend-select = ["I"]
-ignore = ["BLE001", "S110", "S112", "TRY004"]
+preview = true
+explicit-preview-rules = true
+extend-select = [
+    "ALL",
+    "D420", # incorrect-section-order (preview)
+    "DOC102", # docstring-extraneous-parameter (preview)
+    "DOC201", # docstring-missing-returns (preview)
+    "DOC202", # docstring-extraneous-returns (preview)
+    "DOC402", # docstring-missing-yields (preview)
+    "DOC403", # docstring-extraneous-yields (preview)
+    "DOC501", # docstring-missing-exception (preview)
+]
+ignore = [
+    "C901", # complex-structure
+    "CPY001", # missing-copyright-notice
+    "D100", # undocumented-public-module
+    "D104", # undocumented-public-package
+    "PERF203", # try-except-in-loop
+    "PLR0912", # too-many-branches
+    "PLR0913", # too-many-arguments
+    "PLR0915", # too-many-statements
+    "PLR0917", # too-many-positional-arguments
+    "T201", # print
+    "TRY004", # type-check-without-type-error
+]
+
+[tool.ruff.lint.pydoclint]
+ignore-one-line-docstrings = true
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.pep8-naming]
+extend-ignore-names = ["visit_*"]

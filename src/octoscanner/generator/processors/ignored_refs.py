@@ -12,9 +12,11 @@ import functools
 from pathlib import Path
 
 import yaml
+from typing_extensions import override
 
-from ..models import PipelineState, RuleFile
-from ..rules import ref_from_rule
+from octoscanner.generator.models import PipelineState, RuleFile
+from octoscanner.generator.rules import ref_from_rule
+
 from .base import Processor
 
 
@@ -24,13 +26,14 @@ def _load_ignored_refs() -> dict[str, list[str]]:
 
     Returns:
         dict[str, list[str]]: Mapping of rules path to list of ref patterns.
+
     """
     patterns_file = Path(__file__).parent.parent / "ignored_refs.yaml"
 
     if not patterns_file.exists():
         return {}
 
-    with open(patterns_file) as f:
+    with Path(patterns_file).open() as f:
         return yaml.safe_load(f) or {}
 
 
@@ -51,6 +54,7 @@ def _is_ignored_ref(ref: str, rule_file: RuleFile) -> bool:
 
     Returns:
         bool: True if the ref matches any ignored pattern.
+
     """
     rules_path = rule_file.value.path
     patterns = [
@@ -79,6 +83,7 @@ def _drop_ignored_rules(rules: list[dict], rule_file: RuleFile) -> tuple[list[di
     Returns:
         tuple[list[dict], list[tuple[str, str]]]: A ``(kept_rules, dropped)``
         tuple where ``dropped`` lists ``(rule_id, ref)`` for each ignored rule.
+
     """
     kept_rules, dropped = [], []
 
@@ -93,8 +98,11 @@ def _drop_ignored_rules(rules: list[dict], rule_file: RuleFile) -> tuple[list[di
 
 
 class IgnoredRefsProcessor(Processor):
+    """Pipeline processor that drops rules for ignored refs."""
+
     title = "Applying ignored refs"
 
+    @override
     def run(self, state: PipelineState) -> list[str]:
         output_lines = []
 
