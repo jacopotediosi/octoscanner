@@ -119,3 +119,51 @@ rules:
         [project]
         requires-python = ">=3.9"
         ```
+  - id: QLT-PKG-0007
+    message: >
+      OctoPrint should not be declared as a dependency, as installing the plugin risks
+      inadvertently updating the installed OctoPrint version.
+    languages: [generic]
+    severity: MEDIUM
+    # An item of a dependency list, e.g. `plugin_requires = ["OctoPrint>=1.4.0"]`
+    # or `dependencies = ["OctoPrint"]`.
+    pattern-regex: |-
+      (?imx)                                       # i: case-insensitive, m: `^` at each line, x: ignore spaces and `#` comments
+      ^ [^\#\n]*? (?<![\w-])                       # on a line not commented out before it, a whole
+      (?: (?:install_|plugin_|setup_)? requires
+        | dependencies )                           # dependency list key
+      ["']? \s* [=:] \s* \[                        # assigned a list, e.g. `requires = [` or `"install_requires": [`
+      (?> "[^"\n]*" | '[^'\n]*' | \#.* | [^\]"'\#] )*?  # skipping strings, comments and anything else before it in the list,
+      \K ["'] \s* octoprint \s* (?= [\[(<>=!~;@"'] )   # an item naming OctoPrint, alone or followed by extras, a version, a marker or a URL
+    paths:
+      include:
+        - setup.py
+        - pyproject.toml
+    metadata:
+      type: quality
+      suggestion: >
+        Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
+        supports, list them under `compatibility.octoprint` in its Plugin Repository entry
+        instead (see https://plugins.octoprint.org/help/registering/). If `setup.py` needs
+        OctoPrint at build time to import `octoprint_setuptools`, migrate to pyproject.toml
+        packaging (see https://docs.octoprint.org/en/dev/plugins/migration_pyproject_toml.html).
+  - id: QLT-PKG-0008
+    message: >
+      OctoPrint should not be declared as a dependency, as installing the plugin risks
+      inadvertently updating the installed OctoPrint version.
+    languages: [generic]
+    severity: MEDIUM
+    # A requirement line naming OctoPrint, e.g. `OctoPrint` or `OctoPrint>=1.4.0`.
+    pattern-regex: |-
+      (?imx)                                       # i: case-insensitive, m: `^` and `$` at each line, x: ignore spaces and `#` comments
+      ^ \h* \K octoprint \h*                       # a line starting with OctoPrint,
+      (?= $ | [\[(<>=!~;@\#\r] )                   # alone or followed by extras, a version, a marker, a URL or a comment
+    paths:
+      include:
+        - requirements.txt
+    metadata:
+      type: quality
+      suggestion: >
+        Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
+        supports, list them under `compatibility.octoprint` in its Plugin Repository entry
+        instead (see https://plugins.octoprint.org/help/registering/).
