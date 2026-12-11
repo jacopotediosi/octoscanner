@@ -83,7 +83,8 @@ def format_plugin_self_hint(class_name: str | None, member: str | None) -> str:
     ``member`` is provided; otherwise returns an empty string.
 
     Args:
-        class_name (str | None): Enclosing class name, or ``None``.
+        class_name (str | None): Enclosing class name, or ``None`` for symbols
+            not defined in a class.
         member (str | None): Member name (without class prefix), or ``None``.
 
     Returns:

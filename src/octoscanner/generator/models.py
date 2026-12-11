@@ -193,7 +193,9 @@ class Deprecation:
             (e.g. ``"1.8.0"``), or ``None`` if unknown.
         class_name (str | None): Enclosing class name, or ``None`` for
             module-level symbols.
-        module_path (str): Dotted module path (e.g. ``"octoprint.printer"``).
+        module_path (str | None): Dotted path of the module defining the symbol
+            (e.g. ``"octoprint.printer"``), or ``None`` for module-level
+            deprecations, whose ``name`` is already the full dotted path.
         line_number (int): Source line number where the deprecation was detected.
 
     Examples:
@@ -211,7 +213,7 @@ class Deprecation:
     message: str
     since: str | None
     class_name: str | None
-    module_path: str
+    module_path: str | None
     line_number: int
 
 
@@ -226,7 +228,9 @@ class Removal:
         since (str): OctoPrint version where the symbol was removed (e.g. ``"1.8.0"``).
         class_name (str | None): Enclosing class name, or ``None`` for
             top-level symbols.
-        module_path (str): Dotted module path (e.g. ``"octoprint.server"``).
+        module_path (str | None): Dotted path of the module defining the symbol
+            (e.g. ``"octoprint.server"``), or ``None`` for module-level removals,
+            whose ``name`` is already the full dotted path.
 
     Examples:
         >>> rem = Removal("oldMethod", SymbolKind.FUNCTION, "1.8.0", "PrinterInterface", "octoprint.printer")
@@ -237,7 +241,7 @@ class Removal:
     kind: SymbolKind
     since: str
     class_name: str | None
-    module_path: str
+    module_path: str | None
 
 
 @dataclass(frozen=True)

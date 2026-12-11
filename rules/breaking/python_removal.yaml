@@ -2,7 +2,7 @@
 
 _octoscanner:
   octoscanner_version: 0.1.0
-  generated_at: '2026-12-11T12:17:32+00:00'
+  generated_at: '2026-12-11T13:17:11+00:00'
   octoprint_versions:
   - 1.4.0
   - 1.5.0
@@ -177,7 +177,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.plugins.loginui`.
-    _ref: octoprint.plugins.loginui.octoprint.plugins.loginui
+    _ref: octoprint.plugins.loginui
 - id: REM-0013
   message: Class `octoprint.plugins.printer_safety_check.PrinterSafetyCheckPlugin`
     has been removed.
@@ -365,7 +365,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.plugins.printer_safety_check`.
-    _ref: octoprint.plugins.printer_safety_check.octoprint.plugins.printer_safety_check
+    _ref: octoprint.plugins.printer_safety_check
 - id: REM-0027
   message: '`octoprint.plugins.printer_safety_check.register_custom_events` has been
     removed.'
@@ -447,7 +447,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.plugins.printer_safety_check.checks`.
-    _ref: octoprint.plugins.printer_safety_check.checks.octoprint.plugins.printer_safety_check.checks
+    _ref: octoprint.plugins.printer_safety_check.checks
 - id: REM-0033
   message: Class `octoprint.plugins.printer_safety_check.checks.firmware_unsafe.AnetA8Check`
     has been removed.
@@ -643,7 +643,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.plugins.printer_safety_check.checks.firmware_unsafe`.
-    _ref: octoprint.plugins.printer_safety_check.checks.firmware_unsafe.octoprint.plugins.printer_safety_check.checks.firmware_unsafe
+    _ref: octoprint.plugins.printer_safety_check.checks.firmware_unsafe
 - id: REM-0046
   message: '`octoprint.util.timing` has been removed.'
   languages:
@@ -670,7 +670,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.util.avr_isp`.
-    _ref: octoprint.util.avr_isp.octoprint.util.avr_isp
+    _ref: octoprint.util.avr_isp
 - id: REM-0048
   message: '`octoprint.util.avr_isp.chipDB.avrChipDB` has been removed.'
   languages:
@@ -710,7 +710,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.util.avr_isp.chipDB`.
-    _ref: octoprint.util.avr_isp.chipDB.octoprint.util.avr_isp.chipDB
+    _ref: octoprint.util.avr_isp.chipDB
 - id: REM-0051
   message: Module `octoprint.util.avr_isp.intelHex` has been removed.
   languages:
@@ -724,7 +724,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.util.avr_isp.intelHex`.
-    _ref: octoprint.util.avr_isp.intelHex.octoprint.util.avr_isp.intelHex
+    _ref: octoprint.util.avr_isp.intelHex
 - id: REM-0052
   message: '`octoprint.util.avr_isp.intelHex.readHex` has been removed.'
   languages:
@@ -777,7 +777,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.util.avr_isp.ispBase`.
-    _ref: octoprint.util.avr_isp.ispBase.octoprint.util.avr_isp.ispBase
+    _ref: octoprint.util.avr_isp.ispBase
 - id: REM-0056
   message: Class `octoprint.util.avr_isp.stk500v2.Stk500v2` has been removed.
   languages:
@@ -817,7 +817,7 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove imports of `octoprint.util.avr_isp.stk500v2`.
-    _ref: octoprint.util.avr_isp.stk500v2.octoprint.util.avr_isp.stk500v2
+    _ref: octoprint.util.avr_isp.stk500v2
 - id: REM-0059
   message: '`octoprint.access.users.UnknownRole._init_` has been removed.'
   languages:
@@ -1526,7 +1526,7 @@ rules:
     type: breaking
     since: 1.6.0
     suggestion: Remove imports of `octoprint.plugins.pi_support`.
-    _ref: octoprint.plugins.pi_support.octoprint.plugins.pi_support
+    _ref: octoprint.plugins.pi_support
 - id: REM-0115
   message: '`octoprint.plugins.pi_support.register_custom_events` has been removed.'
   languages:
@@ -3662,7 +3662,7 @@ rules:
     type: breaking
     since: 1.8.0
     suggestion: Remove imports of `octoprint.vendor.zeroconf`.
-    _ref: octoprint.vendor.zeroconf.octoprint.vendor.zeroconf
+    _ref: octoprint.vendor.zeroconf
 - id: REM-0274
   message: '`octoprint.vendor.zeroconf.service_type_name` has been removed.'
   languages:
@@ -5174,7 +5174,7 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Remove imports of `octoprint.vendor.imp`.
-    _ref: octoprint.vendor.imp.octoprint.vendor.imp
+    _ref: octoprint.vendor.imp
 - id: REM-0386
   message: '`octoprint.vendor.imp.reload` has been removed.'
   languages:
@@ -5874,7 +5874,7 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove imports of `octoprint.schema.config.serial`.
-    _ref: octoprint.schema.config.serial.octoprint.schema.config.serial
+    _ref: octoprint.schema.config.serial
 - id: REM-0441
   message: Class `octoprint.schema.config.server.PluginBlacklistConfig` has been removed.
   languages:
@@ -6173,7 +6173,7 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove imports of `octoprint.server.api.users`.
-    _ref: octoprint.server.api.users.octoprint.server.api.users
+    _ref: octoprint.server.api.users
 - id: REM-0464
   message: '`octoprint.server.api.users.removeUser` has been removed.'
   languages:
@@ -6318,7 +6318,7 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove imports of `octoprint.users`.
-    _ref: octoprint.users.octoprint.users
+    _ref: octoprint.users
 - id: REM-0475
   message: '`octoprint.util.bom_aware_open` was deprecated since 1.8.0 and has been
     removed.'
@@ -6806,7 +6806,7 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove imports of `octoprint.vendor.class_doc`.
-    _ref: octoprint.vendor.class_doc.octoprint.vendor.class_doc
+    _ref: octoprint.vendor.class_doc
 - id: REM-0514
   message: '`octoprint.vendor.with_attrs_docs.apply_attributes_docs` has been removed.'
   languages:
@@ -6833,7 +6833,7 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove imports of `octoprint.vendor.with_attrs_docs`.
-    _ref: octoprint.vendor.with_attrs_docs.octoprint.vendor.with_attrs_docs
+    _ref: octoprint.vendor.with_attrs_docs
 - id: REM-0516
   message: '`octoprint.vendor.with_attrs_docs.with_attrs_docs` has been removed.'
   languages:
@@ -8539,7 +8539,7 @@ rules:
     type: breaking
     since: 2.1.0
     suggestion: Remove imports of `octoprint.plugins.health_check.checks.global_api_key`.
-    _ref: octoprint.plugins.health_check.checks.global_api_key.octoprint.plugins.health_check.checks.global_api_key
+    _ref: octoprint.plugins.health_check.checks.global_api_key
 - id: REM-0619
   message: '`octoprint.server.api.settings.deleteApiKey` has been removed.'
   languages:

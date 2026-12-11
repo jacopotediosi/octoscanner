@@ -2,7 +2,7 @@
 
 _octoscanner:
   octoscanner_version: 0.1.0
-  generated_at: '2026-12-11T12:17:32+00:00'
+  generated_at: '2026-12-11T13:17:11+00:00'
   octoprint_versions:
   - 1.4.0
   - 1.5.0
@@ -605,8 +605,8 @@ rules:
       accessed by plugins as `self._printer.PrinterStorage`) instead.
     _ref: octoprint.printer.standard.Printer.refresh_sd_files
 - id: DEP-0076
-  message: '`octoprint.util.comm.octoprint.util.comm` has been moved into the bundled
-    plugin ''serial_connector'' and direct access should be considered deprecated.'
+  message: '`octoprint.util.comm` has been moved into the bundled plugin ''serial_connector''
+    and direct access should be considered deprecated.'
   languages:
   - python
   severity: MEDIUM
@@ -618,4 +618,4 @@ rules:
     type: deprecation
     since: 2.0.0
     suggestion: Remove usage of `octoprint.util.comm`.
-    _ref: octoprint.util.comm.octoprint.util.comm
+    _ref: octoprint.util.comm

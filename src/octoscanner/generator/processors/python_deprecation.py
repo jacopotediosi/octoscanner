@@ -48,9 +48,11 @@ def _create_suggestion(
     Args:
         message (str): Deprecation message text from the source code.
         name (str): Name of the deprecated symbol, unqualified (e.g.
-            ``"getApiKey"``).
-        class_name (str | None): Enclosing class name, or ``None``.
-        module_path (str | None): Module path (e.g. ``"octoprint.access"``).
+            ``"getApiKey"``), or dotted module path for module symbols.
+        class_name (str | None): Enclosing class name, or ``None`` for symbols
+            not defined in a class.
+        module_path (str | None): Module path (e.g. ``"octoprint.access"``), or
+            ``None`` for module symbols.
 
     Returns:
         str: A suggestion string like ``"Use `octoprint.access.User.apikey` instead."`` or
@@ -82,7 +84,7 @@ def _create_suggestion(
         ...     message="Moved elsewhere",
         ...     name="octoprint.util.comm",
         ...     class_name=None,
-        ...     module_path="octoprint.util",
+        ...     module_path=None,
         ... )
         'Remove usage of `octoprint.util.comm`.'
 
@@ -113,8 +115,7 @@ def _create_suggestion(
         return f"Use `{replacement}`{f' {self_hint}' if self_hint else ''} instead."
 
     # Fallback: suggest removing usage
-    # If name already contains dots (e.g. module imports), it's already qualified
-    full_name = name if "." in name else build_fqn(name, class_name, module_path)
+    full_name = build_fqn(name, class_name, module_path)
     self_hint = format_plugin_self_hint(class_name, name)
     return f"Remove usage of `{full_name}`{f' {self_hint}' if self_hint else ''}."
 

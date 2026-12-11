@@ -58,8 +58,9 @@ def build_fqn(name: str, class_name: str | None, module_path: str | None) -> str
     """Build a fully qualified name from components.
 
     Args:
-        name (str): Symbol name.
-        class_name (str | None): Enclosing class name, or ``None``.
+        name (str): Symbol name, relative to ``class_name`` and ``module_path``.
+        class_name (str | None): Enclosing class name, or ``None`` for symbols
+            not defined in a class.
         module_path (str | None): Module path, or ``None``.
 
     Returns:
@@ -364,7 +365,7 @@ def build_python_symbol_rule(
     name: str,
     kind: SymbolKind,
     class_name: str | None,
-    module_path: str,
+    module_path: str | None,
     receivers_map: dict[str, list[str]],
     message: str,
     metadata: dict,
@@ -379,9 +380,10 @@ def build_python_symbol_rule(
         name (str): Symbol name (e.g. ``"getApiKey"``) or dotted module path
             for module-level symbols.
         kind (SymbolKind): Symbol kind - see :class:`.SymbolKind`.
-        class_name (str | None): Enclosing class name, or ``None``.
-        module_path (str): Dotted module path (e.g.
-            ``"octoprint.access.users"``).
+        class_name (str | None): Enclosing class name, or ``None`` for symbols
+            not defined in a class.
+        module_path (str | None): Dotted module path (e.g.
+            ``"octoprint.access.users"``), or ``None`` for module-level symbols.
         receivers_map (dict[str, list[str]]): Class -> receiver-variables
             mapping from ``get_receivers_map``.
         message (str): Human-readable message for the Semgrep finding.

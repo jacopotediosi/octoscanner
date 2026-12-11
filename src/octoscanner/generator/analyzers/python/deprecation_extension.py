@@ -176,7 +176,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
                         msg.value,
                         None,
                         None,
-                        self.module_path,
+                        None,
                         node.lineno,
                     ),
                 )

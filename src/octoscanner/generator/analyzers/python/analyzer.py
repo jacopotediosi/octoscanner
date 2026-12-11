@@ -67,7 +67,7 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     # Populate deprecations and class_hierarchy
     walk_griffe(griffe_module, deprecations, class_hierarchy)
     deprecations.extend(griffe_deprecation_extension.deprecations)
-    deprecations.sort(key=lambda d: (d.module_path, d.line_number))
+    deprecations.sort(key=lambda d: (d.module_path or d.name, d.line_number))
 
     # Apply "since" fallback for deprecations without an explicit version
     for dep in deprecations:

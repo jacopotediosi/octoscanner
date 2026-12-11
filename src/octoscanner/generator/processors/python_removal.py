@@ -88,7 +88,7 @@ def _griffe_breaking_changes(
                 kind=kind,
                 since=v_new,
                 class_name=removed.parent.name if parent_is_class else None,
-                module_path=griffe_mod_path(removed),
+                module_path=None if removed.is_module else griffe_mod_path(removed),
             ),
         )
 
@@ -274,7 +274,7 @@ def _custom_octoprint_breaking_changes(
                         kind=old_member_kind,
                         since=v_new,
                         class_name=parent.name if parent is not None and parent_is_class else None,
-                        module_path=griffe_mod_path(old_member),
+                        module_path=None if old_member.is_module else griffe_mod_path(old_member),
                     ),
                 )
 
@@ -529,7 +529,7 @@ def _generate_rules(
         key=lambda r: (
             # Fewer ancestors = base class, preferred in dedup for clearer messages
             ancestry_depth(r.class_name, class_hierarchy) if r.class_name else 0,
-            r.module_path,
+            r.module_path or r.name,
             r.class_name or "",
             r.name,
         ),
