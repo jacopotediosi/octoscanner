@@ -17,7 +17,7 @@ rules:
     message: >
       `setup.cfg` contains `universal = 1`, which produces wheels for both Python 2
       and 3. Python 2 reached end-of-life in January 2020 and OctoPrint dropped
-      Python 2 support in version 1.4.0.
+      Python 2 support in version 1.8.0.
     languages: [generic]
     severity: MEDIUM
     pattern-regex: 'universal\s*=\s*1'

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import fields
 from typing import TypeVar
 
 import griffe
 
 from .models import Removal, SignatureChange, SymbolKind
+from .regex_utils import verbose_regex
 
 ClassMemberChangeType = TypeVar("ClassMemberChangeType", Removal, SignatureChange)
 
@@ -224,3 +226,51 @@ def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
     if member.is_module:
         return member.path
     return member.module.path if member.module else ""
+
+
+# ---------------------------------------------------------------------------
+# Regex helpers
+# ---------------------------------------------------------------------------
+
+FIRST_PLUGIN_CONTROL_PROPERTY_REGEX = verbose_regex(
+    [
+        ("(?msx)", "m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+        (r"\A .*? ^", "skip to the first line that starts with"),
+        (r"\K", "(the finding starts here)"),
+        ("(?:", None),
+        (r"    def \s+ __plugin_\w+__ \s* \(", "`def __plugin_<name>__(`"),
+        (r"  | __plugin_\w+__ \s* =", "or `__plugin_<name>__ =`"),
+        (")", None),
+    ],
+)
+"""Regex matching the first top-level plugin control property (e.g. ``__plugin_hooks__ =``) of a Python module."""
+
+
+def module_with_top_level_string_assignment_regex(name: str) -> str:
+    r"""Return a regex matching a whole Python module that assigns a non-empty string to a name at the top level.
+
+    Args:
+        name (str): Name of the assigned variable.
+
+    Returns:
+        str: PCRE extended-mode regex matching a whole Python module when one of
+            its lines starts with an assignment of a non-empty string to ``name``.
+
+    Examples:
+        >>> regex = module_with_top_level_string_assignment_regex("__plugin_pythoncompat__")
+        >>> bool(re.search(regex, 'import os\n__plugin_pythoncompat__ = ">=3,<4"\n'))
+        True
+        >>> bool(re.search(regex, 'def f():\n    __plugin_pythoncompat__ = ">=3,<4"\n'))
+        False
+
+    """
+    return verbose_regex(
+        [
+            ("(?msx)", "m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+            (r"\A", "match from the start of the module"),
+            ("(?=", "if, somewhere after it,"),
+            (rf"""    .* ^ {re.escape(name)} \s* = \s* ["'] [^"']""", f'a line starts with `{name} = "<x>`'),
+            (")", None),
+            (".*", "up to the end of the module"),
+        ],
+    )

@@ -1,0 +1,77 @@
+# OctoPrint Python compatibility rules
+
+_octoscanner:
+  octoscanner_version: 0.1.0
+  generated_at: '2026-12-11T12:17:32+00:00'
+  octoprint_versions:
+  - 1.4.0
+  - 1.5.0
+  - 1.6.0
+  - 1.7.0
+  - 1.8.0
+  - 1.9.0
+  - 1.10.0
+  - 1.11.0
+  - 1.11.8
+  - 2.0.0
+  - 2.0.1
+  - 2.0.2
+  - 2.0.3 (bugfix branch)
+  - 2.1.0 (dev branch)
+
+rules:
+- id: PY-COM-0003
+  message: OctoPrint 2.1.0 supports only Python `>=3.11, <3.16`, but the plugin's
+    `__plugin_pythoncompat__` excludes all of these versions, so OctoPrint refuses
+    to load the plugin. When `__plugin_pythoncompat__` is not set to a string at the
+    top level of the plugin module, OctoPrint assumes `>=2.7,<3`.
+  languages:
+  - generic
+  severity: CRITICAL
+  pattern-either:
+  - patterns:
+    - pattern-regex: |-
+        (?msx)                             # m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        \A .*? ^                           # skip to the first line that starts with
+        \K                                 # (the finding starts here)
+        (?:
+            def \s+ __plugin_\w+__ \s* \(  # `def __plugin_<name>__(`
+          | __plugin_\w+__ \s* =           # or `__plugin_<name>__ =`
+        )
+    - pattern-not-regex: |-
+        (?msx)                                                 # m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        \A                                                     # match from the start of the module
+        (?=                                                    # if, somewhere after it,
+            .* ^ __plugin_pythoncompat__ \s* = \s* ["'] [^"']  # a line starts with `__plugin_pythoncompat__ = "<x>`
+        )
+        .*                                                     # up to the end of the module
+  - pattern-regex: |-
+      (?mx)                                            # m: `^` at each line, x: ignore spaces and `#` comments
+      ^ __plugin_pythoncompat__ \s* = \s* ["']         # a top-level `__plugin_pythoncompat__ = "`
+      [^"'\n]*?                                        # whose range has
+      (?:
+          < \s* (?:                                    # a `<` with a version up to 3.11
+              [0-2] (?: \.\d+ )*                       #   2.x or older
+            | 3 (?: \.(?:[0-9]|10) (?: \.\d+ )* )?     #   3 to 3.10.x
+            | 3 \.11 (?: \.0+ )*                       #   3.11
+          )
+        | (?: <= | == ) \s* (?:                        # or a `<=` or `==` with a version below 3.11
+              [0-2] (?: \.[\d*]+ )*                    #   2.x or older
+            | 3 (?: \.(?:[0-9]|10) (?: \.[\d*]+ )* )?  #   3 to 3.10.x
+          )
+        | ~= \s* (?:                                   # or a `~=` that stays below 3.11
+              [0-2] (?: \.\d+ )+                       #   2.x or older
+            | 3 \.(?:[0-9]|10) (?: \.\d+ )+            #   3.0.x to 3.10.x (`~=3.Y` allows up to 4)
+          )
+      )
+      (?! [.\d] )                                      # (followed by no further version digits)
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 2.1.0
+    suggestion: Make sure the plugin works on Python `>=3.11, <3.16`, then set `__plugin_pythoncompat__`
+      to the Python versions it actually supports, at the top level of the plugin
+      module. See https://docs.octoprint.org/en/dev/plugins/migration_python3.html#sec-plugins-python3-markup.
+    _ref: python>=3.11

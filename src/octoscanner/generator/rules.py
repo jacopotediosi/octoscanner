@@ -275,6 +275,9 @@ def build_rule(
     pattern_body: dict,
     metadata: dict,
     severity: str,
+    languages: list[str],
+    *,
+    paths: dict | None = None,
 ) -> dict:
     """Assemble a complete Semgrep rule dict.
 
@@ -292,6 +295,9 @@ def build_rule(
             ``{"patterns": [...]}``.
         metadata (dict): Dict of metadata fields.
         severity (str): Semgrep severity.
+        languages (list[str]): Semgrep languages (e.g. ``["python"]``).
+        paths (dict | None): Semgrep ``paths`` filter, e.g.
+            ``{"include": ["*.py"]}``, or ``None`` for no filter.
 
     Returns:
         dict: A complete Semgrep rule dict.
@@ -304,6 +310,7 @@ def build_rule(
         ...     pattern_body={"pattern": "octoprint.util.foo"},
         ...     metadata={"type": "deprecation", "since": "1.8.0"},
         ...     severity="MEDIUM",
+        ...     languages=["python"],
         ... )
         {'id': 'DEP-0001',
          'message': 'Deprecated API.',
@@ -323,6 +330,7 @@ def build_rule(
         ...     ]},
         ...     metadata={"type": "breaking", "since": "2.0.0"},
         ...     severity="CRITICAL",
+        ...     languages=["python"],
         ... )
         {'id': 'REM-0007',
          'message': 'Removed in 2.0.0.',
@@ -343,9 +351,10 @@ def build_rule(
     return {
         "id": rule_id,
         "message": _clean_message(message),
-        "languages": ["python"],
+        "languages": languages,
         "severity": severity,
         **pattern_body,
+        **({"paths": paths} if paths else {}),
         "metadata": metadata,
     }
 
@@ -422,6 +431,7 @@ def build_python_symbol_rule(
         pattern_body=pattern_body,
         metadata=metadata,
         severity=severity,
+        languages=["python"],
     )
 
 
@@ -446,12 +456,21 @@ def next_rule_id(existing_rules: list[dict], prefix: str) -> int:
 # ---------------------------------------------------------------------------
 
 
-class _NoAliasDumper(yaml.SafeDumper):
-    """Disable PyYAML anchor/alias (``&id001``/``*id001``) for readability."""
+class _ReadableDumper(yaml.SafeDumper):
+    """Human-readable PyYAML dumper."""
 
     @override
     def ignore_aliases(self, data: object) -> bool:
+        """Disable anchors and aliases (e.g., ``&id001`` and ``*id001``)."""
         return True
+
+    @override
+    def represent_str(self, data: str) -> yaml.ScalarNode:
+        """Represent a string, as a literal block (e.g., ``|`` or ``|-``) when it spans several lines."""
+        return self.represent_scalar("tag:yaml.org,2002:str", data, style="|" if "\n" in data else None)
+
+
+_ReadableDumper.add_representer(str, _ReadableDumper.represent_str)
 
 
 def load_rule_file(rule_file: RuleFile) -> list[dict]:
@@ -553,7 +572,7 @@ def write_rule_file(
     }
     metadata_text = yaml.dump(
         metadata_block,
-        Dumper=_NoAliasDumper,
+        Dumper=_ReadableDumper,
         default_flow_style=False,
         sort_keys=False,
         allow_unicode=True,
@@ -561,7 +580,7 @@ def write_rule_file(
 
     rules_text = yaml.dump(
         {"rules": rules},
-        Dumper=_NoAliasDumper,
+        Dumper=_ReadableDumper,
         default_flow_style=False,
         sort_keys=False,
         allow_unicode=True,

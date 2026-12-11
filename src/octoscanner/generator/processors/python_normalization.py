@@ -22,6 +22,8 @@ The following cleanup passes are applied in order:
 7. **Superseded settings**: remove settings removal rules whose path is
    covered by a more general ancestor rule (e.g. ``serial.capabilities.foo``
    is redundant if ``serial`` is already covered).
+8. **Superseded Python compatibility**: keep only the Python compatibility
+   rule for the highest minimum Python version required.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from octoscanner.generator.models import Deprecation, PipelineState, RuleFile
 from octoscanner.generator.rules import build_fqn, next_rule_id, ref_earliest_since_map, ref_from_rule
 
 from .base import Processor
+from .python_compatibility import min_python_from_rule
 from .python_settings import is_covered_by_compat, make_rule
 
 
@@ -51,10 +54,10 @@ def _clean_superseded_deprecations(
         removal_rules (list[dict]): List of removal rule dicts.
 
     Returns:
-        tuple[list[dict], list[tuple[str, str]]]: A
-        ``(cleaned_rules, removed_pairs)`` tuple where ``cleaned_rules``
-        is the filtered list of deprecation rules and ``removed_pairs`` is
-        a list of ``(dep_rule_id, superseding_rem_rule_id)`` for each removed pair.
+        tuple[list[dict], list[tuple[str, str]]]: A ``(cleaned_rules, removed_pairs)``
+            tuple where ``cleaned_rules`` is the filtered list of deprecation rules and
+            ``removed_pairs`` is a list of ``(dep_rule_id, superseding_rem_rule_id)``
+            for each removed pair.
 
     Examples:
         >>> cleaned_rules, removed_pairs = _clean_superseded_deprecations(dep_rules, rem_rules)
@@ -107,8 +110,8 @@ def _clean_stale_deprecations(
 
     Returns:
         tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple
-        where ``kept_rules`` is the filtered list and ``removed_ids`` the
-        IDs of removed rules.
+            where ``kept_rules`` is the filtered list and ``removed_ids``
+            the IDs of removed rules.
 
     Examples:
         >>> kept, stale_ids = _clean_stale_deprecations(dep_rules, latest_deps)
@@ -144,10 +147,9 @@ def _clean_superseded_signature_changes(
         removal_rules (list[dict]): List of removal rule dicts.
 
     Returns:
-        tuple[list[dict], list[tuple[str, str]]]: A
-        ``(cleaned_rules, removed_pairs)`` tuple where ``cleaned_rules`` is the
-        filtered list of signature change rules and ``removed_pairs`` is a list
-        of ``(sig_rule_id, superseding_rem_rule_id)`` for each removed pair.
+        tuple[list[dict], list[tuple[str, str]]]: A ``(cleaned_rules, removed_pairs)`` tuple
+            where ``cleaned_rules`` is the filtered list of signature change rules and ``removed_pairs``
+            is a list of ``(sig_rule_id, superseding_rem_rule_id)`` for each removed pair.
 
     """
     cleaned_rules, removed_pairs = [], []
@@ -178,9 +180,8 @@ def _clean_stale_signature_changes(
         latest_module (griffe.Module): Griffe module for the latest OctoPrint version.
 
     Returns:
-        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple
-        where ``kept_rules`` is the filtered list and ``removed_ids`` the IDs
-        of the rules dropped as stale.
+        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
+            is the filtered list and ``removed_ids`` the IDs of the rules dropped as stale.
 
     """
     kept_rules, removed_ids = [], []
@@ -238,9 +239,8 @@ def _clean_restored_call_forms(
             ``(module_path, class_name, name)`` triples.
 
     Returns:
-        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple
-        where ``kept_rules`` is the filtered list and ``removed_ids`` the IDs
-        of the rules dropped as stale.
+        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
+            is the filtered list and ``removed_ids`` the IDs of the rules dropped as stale.
 
     """
     kept_rules, removed_ids = [], []
@@ -284,9 +284,8 @@ def _promote_stale_settings_deprecations(
 
     Returns:
         tuple[list[dict], list[dict], list[tuple[str, str]]]: A
-        ``(remaining_dep_rules, updated_removal_rules, promoted_pairs)`` tuple.
-        ``promoted_pairs`` lists ``(path, new_removal_rule_id)`` for each
-        promoted entry.
+            ``(remaining_dep_rules, updated_removal_rules, promoted_pairs)`` tuple.
+            ``promoted_pairs`` lists ``(path, new_removal_rule_id)`` for each promoted entry.
 
     """
     remaining_dep_rules = []
@@ -338,10 +337,9 @@ def _clean_superseded_settings(
         settings_removal_rules (list[dict]): List of settings removal rule dicts.
 
     Returns:
-        tuple[list[dict], list[tuple[str, str]]]: A
-        ``(cleaned_rules, removed_pairs)`` tuple where ``cleaned_rules`` is
-        the filtered list and ``removed_pairs`` is a list of
-        ``(child_path, covering_ancestor_path)`` pairs.
+        tuple[list[dict], list[tuple[str, str]]]: A ``(cleaned_rules, removed_pairs)``
+            tuple where ``cleaned_rules`` is the filtered list and ``removed_pairs``
+            is a list of ``(child_path, covering_ancestor_path)`` pairs.
 
     Examples:
         >>> cleaned_rules, removed_pairs = _clean_superseded_settings(rules)
@@ -364,6 +362,32 @@ def _clean_superseded_settings(
             removed_pairs.append((".".join(settings_path), ".".join(covering_ancestor)))
 
     return cleaned_rules, removed_pairs
+
+
+def _clean_superseded_python_compatibility(
+    compatibility_rules: list[dict],
+) -> tuple[list[dict], list[tuple[str, str]]]:
+    """Keep only the Python compatibility rule for the highest minimum Python.
+
+    Args:
+        compatibility_rules (list[dict]): List of Python compatibility rule dicts.
+
+    Returns:
+        tuple[list[dict], list[tuple[str, str]]]: A ``(cleaned_rules, removed_pairs)`` tuple where ``cleaned_rules``
+            is the filtered list and ``removed_pairs`` is a list of ``(removed_rule_id, kept_rule_id)`` pairs.
+
+    Examples:
+        >>> cleaned_rules, removed_pairs = _clean_superseded_python_compatibility(rules)
+        >>> removed_pairs
+        [('PY-COM-0001', 'PY-COM-0003'), ('PY-COM-0002', 'PY-COM-0003')]
+
+    """
+    if not compatibility_rules:
+        return [], []
+
+    kept_rule = max(compatibility_rules, key=min_python_from_rule)
+    removed_pairs = [(rule["id"], kept_rule["id"]) for rule in compatibility_rules if rule is not kept_rule]
+    return [kept_rule], removed_pairs
 
 
 class PythonNormalizationProcessor(Processor):
@@ -476,6 +500,23 @@ class PythonNormalizationProcessor(Processor):
         )
 
         state.rules[RuleFile.python_settings_removal] = cleaned_settings
+
+        # ---------------------------------------------------------------
+        # Clean Python compatibility rules
+        # ---------------------------------------------------------------
+
+        # Python compatibility rules superseded by the one for a higher minimum Python requirement
+        cleaned_compat, superseded_compat_pairs = _clean_superseded_python_compatibility(
+            state.rules[RuleFile.python_compatibility],
+        )
+        emit_section(
+            output_lines,
+            f"Superseded Python compatibility ({len(superseded_compat_pairs)} rules covered by a rule "
+            "for a higher minimum Python):",
+            [f"{removed_id} -> {kept_id}" for removed_id, kept_id in superseded_compat_pairs],
+        )
+
+        state.rules[RuleFile.python_compatibility] = cleaned_compat
 
         # ---------------------------------------------------------------
         # Return

@@ -118,6 +118,13 @@ class RuleFile(Enum):
         id_prefix="STG-REM",
         severity="CRITICAL",
     )
+    python_compatibility = RuleFileSpec(
+        path="breaking/python_compatibility.yaml",
+        title="OctoPrint Python compatibility rules",
+        rules_type="breaking",
+        id_prefix="PY-COM",
+        severity="CRITICAL",
+    )
 
 
 @dataclass
@@ -138,6 +145,11 @@ class PythonAnalysisResult:
             callable compatibility shim, as ``(module_path, class_name, name)``
             triples. These keep the ``member()`` call form working alongside the
             plain ``member`` attribute access.
+        python_requires (str): Python versions OctoPrint runs on, as a PEP 440
+            specifier, e.g. ``">=3.9, <3.16"``.
+        default_pythoncompat (str): Python versions OctoPrint assumes a plugin
+            supports when the plugin doesn't declare them, as a PEP 440
+            specifier, e.g. ``">=2.7,<3"``.
 
     """
 
@@ -147,6 +159,8 @@ class PythonAnalysisResult:
     settings_paths: set[tuple[str, ...]]
     compat_settings_paths: dict[tuple[str, ...], str]
     callable_property_shims: set[tuple[str, str, str]]
+    python_requires: str
+    default_pythoncompat: str
 
 
 @dataclass

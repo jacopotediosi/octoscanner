@@ -332,6 +332,7 @@ def make_rule(
             "suggestion": suggestion,
         },
         severity=target_file.value.severity,
+        languages=["python"],
     )
 
 

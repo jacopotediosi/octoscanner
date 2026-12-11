@@ -258,6 +258,7 @@ def _make_rule(
         pattern_body=pattern_body,
         metadata=metadata,
         severity=RuleFile.python_signature_change.value.severity,
+        languages=["python"],
     )
 
 

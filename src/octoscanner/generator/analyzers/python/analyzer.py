@@ -13,6 +13,7 @@ from octoscanner.generator.models import PythonAnalysisResult
 from .callable_shim_extension import GriffeCallableShimExtension
 from .deprecation_extension import GriffeDeprecationExtension
 from .griffe_walker import walk_griffe
+from .python_compatibility_extractor import extract_default_pythoncompat, extract_python_requires
 from .settings_extractor import extract_compat_settings_paths, extract_settings_paths
 
 if TYPE_CHECKING:
@@ -77,6 +78,10 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     settings_paths = extract_settings_paths(griffe_module)
     compat_settings_paths = extract_compat_settings_paths(source_dir)
 
+    # Populate supported Python versions
+    python_requires = extract_python_requires(source_dir)
+    default_pythoncompat = extract_default_pythoncompat(source_dir)
+
     # Populate callable property shims
     return PythonAnalysisResult(
         deprecations=deprecations,
@@ -85,6 +90,8 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
         settings_paths=settings_paths,
         compat_settings_paths=compat_settings_paths,
         callable_property_shims=griffe_callable_shim_extension.shims,
+        python_requires=python_requires,
+        default_pythoncompat=default_pythoncompat,
     )
 
 
@@ -127,7 +134,7 @@ class PythonAnalyzer(Analyzer):
             output_lines.append(
                 f"  {version}: {class_count} classes, {dep_count} deprecations, "
                 f"{settings_paths_count} settings paths, {compat_settings_paths_count} compat settings paths, "
-                f"{callable_shim_count} callable property shims",
+                f"{callable_shim_count} callable property shims, Python {result.python_requires} required",
             )
 
         return output_lines
