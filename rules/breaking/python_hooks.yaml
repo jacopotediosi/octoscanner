@@ -1,0 +1,35 @@
+# OctoPrint Python hook removal rules
+
+_octoscanner:
+  octoscanner_version: 0.1.0
+  generated_at: '2026-12-11T15:48:54+00:00'
+  octoprint_versions:
+  - 1.4.0
+  - 1.5.0
+  - 1.6.0
+  - 1.7.0
+  - 1.8.0
+  - 1.9.0
+  - 1.10.0
+  - 1.11.0
+  - 1.11.8
+  - 2.0.0
+  - 2.0.1
+  - 2.0.2
+  - 2.0.3 (bugfix branch)
+  - 2.1.0 (dev branch)
+
+rules:
+- id: PY-HOOK-REM-0001
+  message: OctoPrint 1.2.0 declares the `octoprint.comm.protocol.gcode` hook obsolete
+    and refuses to enable plugins that implement it.
+  languages:
+  - python
+  severity: CRITICAL
+  pattern: '"octoprint.comm.protocol.gcode"'
+  metadata:
+    type: breaking
+    since: 1.2.0
+    suggestion: Remove the handler for the `octoprint.comm.protocol.gcode` hook, moving
+      its logic to the hook replacing it, if any.
+    _ref: octoprint.comm.protocol.gcode

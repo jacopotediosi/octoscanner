@@ -9,6 +9,7 @@ from .base import Processor
 from .ignored_refs import IgnoredRefsProcessor
 from .python_compatibility import PythonCompatibilityProcessor
 from .python_deprecation import PythonDeprecationProcessor
+from .python_hooks import PythonHooksRemovalProcessor
 from .python_normalization import PythonNormalizationProcessor
 from .python_removal import PythonRemovalProcessor
 from .python_settings import PythonSettingsRemovalProcessor
@@ -20,6 +21,7 @@ PROCESSORS: list[Processor] = [
     PythonSignatureChangeProcessor(),
     PythonSettingsRemovalProcessor(),
     PythonCompatibilityProcessor(),
+    PythonHooksRemovalProcessor(),
     IgnoredRefsProcessor(),
     PythonNormalizationProcessor(),
 ]

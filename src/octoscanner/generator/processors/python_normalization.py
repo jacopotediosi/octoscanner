@@ -24,9 +24,13 @@ The following cleanup passes are applied in order:
    is redundant if ``serial`` is already covered).
 8. **Superseded Python compatibility**: keep only the Python compatibility
    rule for the highest minimum Python version required.
+9. **Restored hooks**: remove hook removal rules for plugin hooks that the
+   latest OctoPrint version calls again without declaring them obsolete.
 """
 
 from __future__ import annotations
+
+import fnmatch
 
 import griffe
 from typing_extensions import override
@@ -390,6 +394,39 @@ def _clean_superseded_python_compatibility(
     return [kept_rule], removed_pairs
 
 
+def _clean_restored_hooks(
+    hook_rules: list[dict],
+    latest_supported_hooks: set[str],
+    latest_obsolete_hooks: set[str],
+) -> tuple[list[dict], list[str]]:
+    """Remove hook removal rules for plugin hooks the latest OctoPrint version supports again.
+
+    Args:
+        hook_rules (list[dict]): List of hook removal rule dicts.
+        latest_supported_hooks (set[str]): Names of the plugin hooks supported by
+            the latest OctoPrint version.
+        latest_obsolete_hooks (set[str]): Names, or :func:`fnmatch.fnmatch`
+            patterns, of the plugin hooks the latest OctoPrint version declares
+            obsolete.
+
+    Returns:
+        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
+            is the filtered list and ``removed_ids`` the IDs of the rules dropped as stale.
+
+    """
+    kept_rules, removed_ids = [], []
+
+    for hook_rule in hook_rules:
+        hook = ref_from_rule(hook_rule)
+        is_obsolete = any(fnmatch.fnmatch(hook, pattern) for pattern in latest_obsolete_hooks)
+        if hook in latest_supported_hooks and not is_obsolete:
+            removed_ids.append(hook_rule["id"])
+        else:
+            kept_rules.append(hook_rule)
+
+    return kept_rules, removed_ids
+
+
 class PythonNormalizationProcessor(Processor):
     """Pipeline processor that normalizes the generated Python rules."""
 
@@ -517,6 +554,24 @@ class PythonNormalizationProcessor(Processor):
         )
 
         state.rules[RuleFile.python_compatibility] = cleaned_compat
+
+        # ---------------------------------------------------------------
+        # Clean hook removal rules
+        # ---------------------------------------------------------------
+
+        # Hooks supported again in the latest version
+        cleaned_hooks, restored_hook_ids = _clean_restored_hooks(
+            state.rules[RuleFile.python_hooks_removal],
+            latest_results.supported_hooks,
+            latest_results.obsolete_hooks,
+        )
+        emit_section(
+            output_lines,
+            f"Restored hooks ({len(restored_hook_ids)} rules whose hook is supported again in {latest_version}):",
+            list(restored_hook_ids),
+        )
+
+        state.rules[RuleFile.python_hooks_removal] = cleaned_hooks
 
         # ---------------------------------------------------------------
         # Return

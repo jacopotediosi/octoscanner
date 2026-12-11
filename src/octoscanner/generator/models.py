@@ -125,6 +125,13 @@ class RuleFile(Enum):
         id_prefix="PY-COM",
         severity="CRITICAL",
     )
+    python_hooks_removal = RuleFileSpec(
+        path="breaking/python_hooks.yaml",
+        title="OctoPrint Python hook removal rules",
+        rules_type="breaking",
+        id_prefix="PY-HOOK-REM",
+        severity="CRITICAL",
+    )
 
 
 @dataclass
@@ -150,6 +157,12 @@ class PythonAnalysisResult:
         default_pythoncompat (str): Python versions OctoPrint assumes a plugin
             supports when the plugin doesn't declare them, as a PEP 440
             specifier, e.g. ``">=2.7,<3"``.
+        supported_hooks (set[str]): Names of the plugin hooks OctoPrint supports,
+            i.e. whose handlers it looks up and calls, e.g.
+            ``{"octoprint.comm.protocol.gcode.sent", ...}``.
+        obsolete_hooks (set[str]): Names (or :func:`fnmatch.fnmatch` patterns)
+            of the plugin hooks OctoPrint declares obsolete, refusing to enable
+            plugins that implement them.
 
     """
 
@@ -161,6 +174,8 @@ class PythonAnalysisResult:
     callable_property_shims: set[tuple[str, str, str]]
     python_requires: str
     default_pythoncompat: str
+    supported_hooks: set[str]
+    obsolete_hooks: set[str]
 
 
 @dataclass

@@ -15,6 +15,7 @@ import griffe
 from typing_extensions import override
 
 from octoscanner.generator.models import Deprecation, SymbolKind
+from octoscanner.generator.python_utils import callee_name
 
 
 class _DeprecationASTVisitor(ast.NodeVisitor):
@@ -75,7 +76,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
         if not isinstance(dec, ast.Call):
             return ("", None)
 
-        func_name = ast.unparse(dec.func).split(".")[-1]
+        func_name = callee_name(dec)
         if func_name not in ("deprecated", "variable_deprecated"):
             return ("", None)
 

@@ -79,6 +79,7 @@
         - [x] Class/method/attribute renames (both private and non-private)
         - [x] Signature changes
     - [x] Python compatibility requirements
+    - [x] Plugin hooks
 
 - [ ] Generate and manually review/fix/improve all rules
 - [ ] Check if all rule texts are well written or can be improved

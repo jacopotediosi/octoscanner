@@ -13,6 +13,7 @@ from octoscanner.generator.models import PythonAnalysisResult
 from .callable_shim_extension import GriffeCallableShimExtension
 from .deprecation_extension import GriffeDeprecationExtension
 from .griffe_walker import walk_griffe
+from .hooks_extractor import extract_obsolete_hooks, extract_supported_hooks
 from .python_compatibility_extractor import extract_default_pythoncompat, extract_python_requires
 from .settings_extractor import extract_compat_settings_paths, extract_settings_paths
 
@@ -82,6 +83,10 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     python_requires = extract_python_requires(source_dir)
     default_pythoncompat = extract_default_pythoncompat(source_dir)
 
+    # Populate plugin hooks
+    supported_hooks = extract_supported_hooks(source_dir)
+    obsolete_hooks = extract_obsolete_hooks(source_dir)
+
     # Populate callable property shims
     return PythonAnalysisResult(
         deprecations=deprecations,
@@ -92,6 +97,8 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
         callable_property_shims=griffe_callable_shim_extension.shims,
         python_requires=python_requires,
         default_pythoncompat=default_pythoncompat,
+        supported_hooks=supported_hooks,
+        obsolete_hooks=obsolete_hooks,
     )
 
 
@@ -131,10 +138,13 @@ class PythonAnalyzer(Analyzer):
             settings_paths_count = len(result.settings_paths)
             compat_settings_paths_count = len(result.compat_settings_paths)
             callable_shim_count = len(result.callable_property_shims)
+            supported_hooks_count = len(result.supported_hooks)
+            obsolete_hooks_count = len(result.obsolete_hooks)
             output_lines.append(
                 f"  {version}: {class_count} classes, {dep_count} deprecations, "
                 f"{settings_paths_count} settings paths, {compat_settings_paths_count} compat settings paths, "
-                f"{callable_shim_count} callable property shims, Python {result.python_requires} required",
+                f"{callable_shim_count} callable property shims, {supported_hooks_count} supported hooks, "
+                f"{obsolete_hooks_count} obsolete hooks, Python {result.python_requires} required",
             )
 
         return output_lines

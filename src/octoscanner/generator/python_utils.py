@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import fields
 from typing import TypeVar
@@ -226,6 +227,35 @@ def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
     if member.is_module:
         return member.path
     return member.module.path if member.module else ""
+
+
+# ---------------------------------------------------------------------------
+# AST helpers
+# ---------------------------------------------------------------------------
+
+
+def callee_name(call: ast.Call) -> str | None:
+    """Return the name of the function or method called by ``call``, e.g. ``"get_hooks"`` for ``pm.get_hooks(...)``.
+
+    Args:
+        call (ast.Call): Call node.
+
+    Returns:
+        str | None: Name of the called function or method, or ``None`` when the
+            callee is not a plain name or attribute.
+
+    Examples:
+        >>> callee_name(ast.parse("pm.get_hooks('x')").body[0].value)
+        'get_hooks'
+        >>> callee_name(ast.parse("deprecated('msg')(func)").body[0].value) is None
+        True
+
+    """
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+    return None
 
 
 # ---------------------------------------------------------------------------
