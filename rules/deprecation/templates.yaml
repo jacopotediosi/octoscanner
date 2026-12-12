@@ -1,0 +1,128 @@
+# OctoPrint template deprecation rules
+
+rules:
+  - id: DEP-TPL-0001
+    message: >
+      Jinja tag loads a template by a name starting with `/`. Since OctoPrint 1.8.0,
+      such a name is only found a deprecated compatibility layer, which is announced
+      to be removed in OctoPrint 2.1.0.
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.jinja2"
+        - "*.jinja"
+        - "*.j2"
+    patterns:
+      - pattern-regex: |-
+          (?x)
+          # Tag opening, with optional whitespace control
+          \{%[-+]?\s*
+          # Tags loading another template
+          (?:include|import|from|extends)\b\s*
+          # Template name starting with `/`, given as a string literal, possibly as the first
+          # item of a list or tuple, or at the start of a longer expression
+          (?=[\[(]?\s*["']/)
+          # Skip the tag if any of its names starts with `plugin_`: an `include` of a list with
+          # both the prefixed and the unprefixed name is a workaround to support both old and
+          # new OctoPrint versions.
+          (?!(?:[^%"']++|["'](?!plugin_)|%(?!\}))*+["']plugin_)
+          # Rest of the tag
+          (?:[^%]++|%(?!\}))*+%\}
+      # Leave out the tags inside Jinja comments and raw blocks, which Jinja doesn't run.
+      - pattern-not-regex: |-
+          (?sx)
+          \{\#.*?(?:\#\}|\z)
+          | \{%[-+]?\s*raw\s*[-+]?%\}.*?(?:\{%[-+]?\s*endraw\s*[-+]?%\}|\z)
+    metadata:
+      type: deprecation
+      since: 1.8.0
+      suggestion: >
+        Remove the leading `/`, e.g. `{% include "my_snippet.jinja2" %}`, so that OctoPrint
+        resolves the name against the plugin's own templates.
+        See https://docs.octoprint.org/en/dev/plugins/deprecations.html#sec-plugins-deprecations-2-1-0-prefixed-plugin-templates.
+  - id: DEP-TPL-0002
+    message: >
+      Template loaded without the `plugin_<plugin identifier>/` prefix. Since
+      OctoPrint 1.8.0, loading plugin templates without that prefix is deprecated, and
+      the compatibility layer that still allows it is announced to be removed in
+      OctoPrint 2.1.0.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      # Template name passed as a string, or as a constant holding one, e.g.
+      # `render_template("a.jinja2")` or `render_template(TEMPLATE)`
+      - patterns:
+          - pattern-either:
+              - pattern: flask.$LOAD("$NAME", ...)
+              - pattern: flask.$LOAD(..., template_name_or_list="$NAME", ...)
+              - pattern: flask.templating.$LOAD("$NAME", ...)
+              - pattern: flask.templating.$LOAD(..., template_name_or_list="$NAME", ...)
+              - pattern: $APP.jinja_env.$LOAD("$NAME", ...)
+              - pattern: $APP.jinja_env.$LOAD(..., name="$NAME", ...)
+              - pattern: $APP.jinja_env.$LOAD(..., template_name_or_list="$NAME", ...)
+          - metavariable-regex:
+              metavariable: $LOAD
+              regex: ^(render_template|stream_template|get_template|get_or_select_template)$
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: (?!plugin_)
+      # Template name built by an expression, e.g. a list, an f-string or a concatenation:
+      # `render_template(["a.jinja2", "b.jinja2"])` or `render_template(f"tabs/{tab}.jinja2")`
+      - patterns:
+          - pattern-either:
+              - pattern: flask.$LOAD($TEMPLATE, ...)
+              - pattern: flask.$LOAD(..., template_name_or_list=$TEMPLATE, ...)
+              - pattern: flask.templating.$LOAD($TEMPLATE, ...)
+              - pattern: flask.templating.$LOAD(..., template_name_or_list=$TEMPLATE, ...)
+              - pattern: $APP.jinja_env.$LOAD($TEMPLATE, ...)
+              - pattern: $APP.jinja_env.$LOAD(..., name=$TEMPLATE, ...)
+              - pattern: $APP.jinja_env.$LOAD(..., names=$TEMPLATE, ...)
+              - pattern: $APP.jinja_env.$LOAD(..., template_name_or_list=$TEMPLATE, ...)
+          - metavariable-regex:
+              metavariable: $LOAD
+              regex: ^(render_template|stream_template|get_template|select_template|get_or_select_template)$
+          - metavariable-regex:
+              metavariable: $TEMPLATE
+              regex: |-
+                (?sx)
+                # A string literal, possibly as the first item of a list or tuple
+                [\[(]?\s*(?:[rRuU]|[fF][rR]?|[rR][fF])?["']
+                # whose text starts neither with the prefix nor with a placeholder that
+                # `%`, `format()` or an f-string fills in
+                (?!plugin_|[{%])
+                # and no other string literal in the expression starts with the prefix
+                (?!.*["']plugin_)
+      # Template content passed as a string, whose tags load other templates, e.g.
+      # `render_template_string("{% include 'a.jinja2' %}")`
+      - patterns:
+          - pattern-either:
+              - pattern: flask.$RENDER("$SOURCE", ...)
+              - pattern: flask.$RENDER(..., source="$SOURCE", ...)
+              - pattern: flask.templating.$RENDER("$SOURCE", ...)
+              - pattern: flask.templating.$RENDER(..., source="$SOURCE", ...)
+              - pattern: $APP.jinja_env.$RENDER("$SOURCE", ...)
+              - pattern: $APP.jinja_env.$RENDER(..., source="$SOURCE", ...)
+          - metavariable-regex:
+              metavariable: $RENDER
+              regex: ^(render_template_string|stream_template_string|from_string)$
+          - metavariable-regex:
+              metavariable: $SOURCE
+              regex: |-
+                (?sx)
+                # Anywhere in the source, a tag loading another template
+                .*?\{%[-+]?\s*(?:include|import|from|extends)\b\s*
+                # by a name given as a string literal, possibly as the first item of a list
+                # or tuple, whose text starts neither with the prefix nor with a placeholder
+                (?=[\[(]?\s*["'](?!plugin_|[{%]))
+                # with no name in the tag starting with the prefix
+                (?!(?:[^%"']++|["'](?!plugin_)|%(?!\}))*+["']plugin_)
+    metadata:
+      type: deprecation
+      since: 1.8.0
+      suggestion: >
+        Prefix the template name with `plugin_<plugin identifier>/`, e.g.
+        `flask.render_template("plugin_my_plugin/my_template.jinja2")`. If you want to keep support for
+        OctoPrint versions older than 1.8.0, pass a list holding the prefixed name first,
+        e.g. `flask.render_template(["plugin_my_plugin/my_template.jinja2", "my_template.jinja2"])`.
+        See https://docs.octoprint.org/en/dev/plugins/deprecations.html#sec-plugins-deprecations-2-1-0-prefixed-plugin-templates.
