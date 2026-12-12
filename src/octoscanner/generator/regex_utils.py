@@ -17,7 +17,7 @@ def verbose_regex(lines: Sequence[tuple[str, str | None]]) -> str:
 
     Returns:
         str: Multi-line PCRE extended-mode regex made of ``lines``, with the
-        comments aligned.
+            comments aligned.
 
     Examples:
         >>> print(verbose_regex([("(?x)", "x: ignore spaces"), ("a+", "one or more `a`"), ("b", None)]))

@@ -44,7 +44,7 @@ def _resolve_candidates(
 
     Returns:
         set[tuple[str, str, str]]: The confirmed shim-backed properties, as
-        ``(module_path, class_name, name)`` triples.
+            ``(module_path, class_name, name)`` triples.
 
     """
     shims = set()

@@ -125,8 +125,8 @@ def _collect_rule_files_metadata(rule_paths: list[Path]) -> list[tuple[str, Rule
 
     Returns:
         list[tuple[str, RuleFileMetadata | None]]: One ``(path, metadata)``
-        pair per rule file found, sorted by path. ``metadata`` is ``None``
-        when the file has no readable metadata.
+            pair per rule file found, sorted by path. ``metadata`` is ``None``
+            when the file has no readable metadata.
 
     """
     results = []
@@ -226,7 +226,7 @@ def format_scan_results_text(
 
         Returns:
             str: The formatted timestamp, ``"-"`` for ``None``/empty input, or
-            the raw string if parsing fails.
+                the raw string if parsing fails.
 
         """
         if not value:

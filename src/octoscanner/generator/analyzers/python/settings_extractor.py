@@ -23,7 +23,7 @@ def extract_settings_paths(griffe_module: griffe.Module) -> set[tuple[str, ...]]
 
     Returns:
         set[tuple[str, ...]]: Set of settings paths as tuples,
-        e.g. ``{("serial", "port"), ...}``.
+            e.g. ``{("serial", "port"), ...}``.
 
     Raises:
         ValueError: If no known strategy can handle this module format. This
@@ -69,7 +69,7 @@ def _extract_settings_from_dict_literal(griffe_module: griffe.Module) -> set[tup
 
     Returns:
         set[tuple[str, ...]] | None: Set of leaf settings paths as tuples, or
-        ``None`` if the module does not expose this layout.
+            ``None`` if the module does not expose this layout.
 
     Examples:
         >>> griffe_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.8.0/src")])
@@ -128,7 +128,7 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
 
     Returns:
         set[tuple[str, ...]] | None: Set of leaf settings paths as tuples, or
-        ``None`` if the module does not expose this layout.
+            ``None`` if the module does not expose this layout.
 
     Examples:
         >>> griffe_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.7/src")])
@@ -151,7 +151,7 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
 
         Returns:
             griffe.Class | griffe.Alias | None: The resolved class if the annotation resolves to
-            a Pydantic model, otherwise ``None``.
+                a Pydantic model, otherwise ``None``.
 
         """
         if not isinstance(annotation, griffe.ExprName):
@@ -171,7 +171,7 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
 
         Returns:
             str | None: The alias, or ``None`` if ``value`` is not a ``Field(...)``
-            call with a string-literal alias.
+                call with a string-literal alias.
 
         """
         if not isinstance(value, griffe.ExprCall):
@@ -241,8 +241,8 @@ def extract_compat_settings_paths(source_dir: Path) -> dict[tuple[str, ...], str
 
     Returns:
         dict[tuple[str, ...], str]: Mapping from covered settings path to its
-        deprecation message. Paths whose last segment is ``"*"`` are wildcard
-        prefixes (any descendant is considered covered).
+            deprecation message. Paths whose last segment is ``"*"`` are wildcard
+            prefixes (any descendant is considered covered).
 
     Raises:
         ValueError: If a compat overlay cannot be resolved. This signals
@@ -311,7 +311,7 @@ def _walk_compat_overlay_dict(
 
     Returns:
         set[tuple[str, ...]]: Set of covered paths. Paths whose last segment
-        is ``"*"`` are wildcard prefixes (any descendant is considered covered).
+            is ``"*"`` are wildcard prefixes (any descendant is considered covered).
 
     Raises:
         ValueError: If the compat overlay cannot be resolved.
@@ -428,7 +428,7 @@ def _webcam_compatibility_fields(source_dir: Path) -> list[str]:
 
     Returns:
         list[str]: The annotated field names of the ``WebcamCompatibility``
-        class, in source order.
+            class, in source order.
 
     Raises:
         ValueError: If the schema file or the class cannot be found, or the

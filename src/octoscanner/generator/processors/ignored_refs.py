@@ -82,7 +82,7 @@ def _drop_ignored_rules(rules: list[dict], rule_file: RuleFile) -> tuple[list[di
 
     Returns:
         tuple[list[dict], list[tuple[str, str]]]: A ``(kept_rules, dropped)``
-        tuple where ``dropped`` lists ``(rule_id, ref)`` for each ignored rule.
+            tuple where ``dropped`` lists ``(rule_id, ref)`` for each ignored rule.
 
     """
     kept_rules, dropped = [], []

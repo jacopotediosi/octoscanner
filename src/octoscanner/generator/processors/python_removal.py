@@ -53,7 +53,7 @@ def _griffe_breaking_changes(
 
     Returns:
         list[Removal]: List of ``Removal`` objects from Griffe's breaking
-        changes analysis.
+            changes analysis.
 
     """
     removals = []
@@ -173,7 +173,7 @@ def _custom_octoprint_breaking_changes(
 
         Returns:
             griffe.Object | griffe.Alias | None: The target class if ``attr`` is an alias
-            to a class, otherwise ``None``.
+                to a class, otherwise ``None``.
 
         Example:
             >>> # Given: PrinterInterface = PrinterMixin
@@ -380,7 +380,7 @@ def _make_rule(
 
     Returns:
         dict | None: A Semgrep rule dict, or ``None`` if the removal
-        cannot produce a valid pattern.
+            cannot produce a valid pattern.
 
     Examples:
         >>> rem = Removal(

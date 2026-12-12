@@ -23,7 +23,7 @@ from octoscanner.generator.python_utils import (
     module_with_top_level_string_assignment_regex,
 )
 from octoscanner.generator.regex_utils import integers_up_to_regex, verbose_regex
-from octoscanner.generator.rules import build_rule, next_rule_id, pattern_sig_from_rule, ref_from_rule
+from octoscanner.generator.rules import build_rule, next_rule_id, pattern_either, pattern_sig_from_rule, ref_from_rule
 
 from .base import Processor, format_summary
 
@@ -72,7 +72,7 @@ def _pythoncompat_capped_below_regex(min_python: Version) -> str:
 
     Returns:
         str: PCRE extended-mode regex matching top-level ``__plugin_pythoncompat__``
-        ranges capped below ``min_python``.
+            ranges capped below ``min_python``.
 
     Raises:
         ValueError: If ``min_python`` has a non-zero patch component or a zero
@@ -204,7 +204,7 @@ def make_rule(rule_id: str, since: str, python_requires: str, default_pythoncomp
         rule_id=rule_id,
         ref=f"{_REF_PREFIX}{min_python}",
         message=message,
-        pattern_body={"pattern-either": patterns} if len(patterns) > 1 else patterns[0],
+        pattern_body=pattern_either(patterns),
         metadata={
             "type": rule_file.value.rules_type,
             "since": since,

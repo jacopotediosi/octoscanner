@@ -7,15 +7,16 @@ The following cleanup passes are applied in order:
 2. **Stale deprecations**: remove deprecation rules for symbols that exist
    in the latest OctoPrint version but are no longer marked as deprecated.
    This handles cases where deprecations were reverted in a later version.
-3. **Superseded signature changes**: remove signature change rules for
-   callables that were later fully removed (a breaking rule already covers
-   any call to them).
-4. **Stale signature changes**: remove signature change rules whose removed
-   keyword parameter is present again in the latest OctoPrint version.
-   This handles cases where a parameter was removed and later reintroduced.
-5. **Restored call forms**: remove signature change rules for properties that
-   are backed by a callable shim again in the latest OctoPrint version, and
-   are therefore callable once more.
+3. **Superseded signature change rules**: remove signature change rules for
+   members that were later fully removed (a breaking rule already covers
+   any use of them).
+4. **Restated signature change rules**: rebuild signature change rules for the
+   latest OctoPrint version, which may have undone a breakage (e.g. by
+   reintroducing a removed keyword parameter) or changed how it affects calls.
+   Rules whose breakage was undone, or whose member may be defined differently
+   at run time, are removed.
+5. **Duplicate signature change rules**: among signature change rules matching the
+   same code, keep only one.
 6. **Promoted settings deprecations**: when the compat overlay that kept a
    deprecated settings path reachable disappears in a later OctoPrint
    version, promote the deprecation rule to a breaking rule.
@@ -31,16 +32,21 @@ The following cleanup passes are applied in order:
 from __future__ import annotations
 
 import fnmatch
+from typing import TYPE_CHECKING
 
-import griffe
+from packaging.version import Version
 from typing_extensions import override
 
 from octoscanner.generator.models import Deprecation, PipelineState, RuleFile
-from octoscanner.generator.rules import build_fqn, next_rule_id, ref_earliest_since_map, ref_from_rule
+from octoscanner.generator.rules import next_rule_id, pattern_sig_from_rule, ref_earliest_since_map, ref_from_rule
 
 from .base import Processor
 from .python_compatibility import min_python_from_rule
 from .python_settings import is_covered_by_compat, make_rule
+from .python_signature_change import restate_signature_change_rule
+
+if TYPE_CHECKING:
+    from octoscanner.generator.models import PythonAnalysisResult
 
 
 def _clean_superseded_deprecations(
@@ -136,15 +142,14 @@ def _clean_stale_deprecations(
     return kept_rules, removed_ids
 
 
-def _clean_superseded_signature_changes(
+def _clean_superseded_signature_change_rules(
     signature_change_rules: list[dict],
     removal_rules: list[dict],
 ) -> tuple[list[dict], list[tuple[str, str]]]:
     """Remove signature change rules superseded by a corresponding removal rule.
 
-    When a callable whose signature changed is later fully removed, the removal
-    rule already covers any call to it, so the signature change rule becomes
-    redundant.
+    A removal rule already covers every use of a member, so a signature change
+    rule for the same member is redundant.
 
     Args:
         signature_change_rules (list[dict]): List of signature change rule dicts.
@@ -170,96 +175,72 @@ def _clean_superseded_signature_changes(
     return cleaned_rules, removed_pairs
 
 
-def _clean_stale_signature_changes(
+def _restate_signature_change_rules(
     signature_change_rules: list[dict],
-    latest_module: griffe.Module,
-) -> tuple[list[dict], list[str]]:
-    """Remove signature change rules whose removed parameter is back in the latest OctoPrint version.
-
-    Rules without ``_removed_param`` metadata, or whose callable cannot be
-    resolved in ``latest_module``, are kept unchanged.
+    versions: list[str],
+    python_analysis_results: dict[str, PythonAnalysisResult],
+) -> tuple[list[dict], list[str], list[str]]:
+    """Restate signature change rules for the latest OctoPrint version.
 
     Args:
         signature_change_rules (list[dict]): List of signature change rule dicts.
-        latest_module (griffe.Module): Griffe module for the latest OctoPrint version.
+        versions (list[str]): Analyzed OctoPrint versions, oldest first.
+        python_analysis_results (dict[str, PythonAnalysisResult]): Analysis
+            result of each OctoPrint version.
 
     Returns:
-        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
-            is the filtered list and ``removed_ids`` the IDs of the rules dropped as stale.
+        tuple[list[dict], list[str], list[str]]: A ``(restated_rules,
+            rewritten_ids, stale_ids)`` tuple, where ``restated_rules`` lists the
+            kept rules as restated, ``rewritten_ids`` the IDs of the kept rules
+            that restating changed, and ``stale_ids`` the IDs of the rules no
+            longer valid in the latest version.
 
     """
-    kept_rules, removed_ids = [], []
+    restated_rules, rewritten_ids, stale_ids = [], [], []
 
-    root_parts = latest_module.path.split(".")
-
-    for sig_rule in signature_change_rules:
-        removed_param = sig_rule.get("metadata", {}).get("_removed_param")
-        if not removed_param:
-            kept_rules.append(sig_rule)
+    for rule in signature_change_rules:
+        restated_rule = restate_signature_change_rule(rule, versions, python_analysis_results)
+        if restated_rule is None:
+            stale_ids.append(rule["id"])
             continue
+        if restated_rule != rule:
+            rewritten_ids.append(rule["id"])
+        restated_rules.append(restated_rule)
 
-        # Strip the module root prefix from the rule's FQN to get the path
-        # relative to ``latest_module``
-        ref_parts = ref_from_rule(sig_rule).split(".")
-        if ref_parts[: len(root_parts)] == root_parts:
-            ref_parts = ref_parts[len(root_parts) :]
-
-        # Walk the griffe module tree following the relative path
-        obj = latest_module
-        try:
-            for part in ref_parts:
-                obj = obj.members[part]
-        except (KeyError, AttributeError, griffe.AliasResolutionError):
-            kept_rules.append(sig_rule)
-            continue
-
-        parameters = getattr(obj, "parameters", None)
-        if parameters is None:
-            kept_rules.append(sig_rule)
-            continue
-
-        current_param_names = {p.name for p in parameters if getattr(p, "name", None)}
-        if removed_param in current_param_names:
-            removed_ids.append(sig_rule.get("id"))
-        else:
-            kept_rules.append(sig_rule)
-
-    return kept_rules, removed_ids
+    return restated_rules, rewritten_ids, stale_ids
 
 
-def _clean_restored_call_forms(
+def _clean_duplicate_signature_change_rules(
     signature_change_rules: list[dict],
-    latest_callable_property_shims: set[tuple[str, str, str]],
-) -> tuple[list[dict], list[str]]:
-    """Remove signature change rules for properties that became callable again.
+) -> tuple[list[dict], list[tuple[str, str]]]:
+    """Remove signature change rules matching the same code as another rule.
 
-    A property regains its call form when a later OctoPrint version brings back
-    the callable shim it returns, which makes the rule a false positive.
+    Among the rules with the same patterns, the one with the earliest ``since``,
+    then the lowest ID, is kept.
 
     Args:
         signature_change_rules (list[dict]): List of signature change rule dicts.
-        latest_callable_property_shims (set[tuple[str, str, str]]): Shim-backed
-            properties of the latest OctoPrint version, as
-            ``(module_path, class_name, name)`` triples.
 
     Returns:
-        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
-            is the filtered list and ``removed_ids`` the IDs of the rules dropped as stale.
+        tuple[list[dict], list[tuple[str, str]]]: A ``(kept_rules, removed_pairs)``
+            tuple, where ``removed_pairs`` lists a ``(removed_id, kept_id)`` pair
+            for each removed rule.
 
     """
-    kept_rules, removed_ids = [], []
+    kept_rules, removed_pairs = [], []
 
-    restored_refs = {
-        build_fqn(name, class_name, module_path) for module_path, class_name, name in latest_callable_property_shims
-    }
+    kept_rule_by_pattern: dict[str, dict] = {}
+    for rule in sorted(signature_change_rules, key=lambda r: (Version(r["metadata"]["since"]), r["id"])):
+        kept_rule_by_pattern.setdefault(pattern_sig_from_rule(rule), rule)
 
-    for signature_change_rule in signature_change_rules:
-        if ref_from_rule(signature_change_rule) in restored_refs:
-            removed_ids.append(signature_change_rule.get("id"))
+    for rule in signature_change_rules:
+        kept_rule = kept_rule_by_pattern[pattern_sig_from_rule(rule)]
+        if kept_rule is rule:
+            kept_rules.append(rule)
         else:
-            kept_rules.append(signature_change_rule)
+            removed_pairs.append((rule["id"], kept_rule["id"]))
 
-    return kept_rules, removed_ids
+    return kept_rules, removed_pairs
 
 
 def _promote_stale_settings_deprecations(
@@ -480,30 +461,41 @@ class PythonNormalizationProcessor(Processor):
         # Clean signature change rules
         # ---------------------------------------------------------------
 
-        # Signature changes superseded by removals
-        cleaned_sig, superseded_sig_pairs = _clean_superseded_signature_changes(signature_change_rules, removal_rules)
+        # Signature change rules superseded by removals
+        cleaned_sig, superseded_sig_pairs = _clean_superseded_signature_change_rules(
+            signature_change_rules,
+            removal_rules,
+        )
         emit_section(
             output_lines,
-            f"Signature changes superseded by removals ({len(superseded_sig_pairs)} signatures "
-            "whose callable was later removed):",
+            f"Signature change rules superseded by removals ({len(superseded_sig_pairs)} rules "
+            "whose member was later removed):",
             [f"{sig_id} -> {rem_id}" for sig_id, rem_id in superseded_sig_pairs],
         )
 
-        # Stale signature changes (removed params are back in the latest version)
-        cleaned_sig, stale_sig_ids = _clean_stale_signature_changes(cleaned_sig, latest_results.griffe_module)
+        # Signature change rules restated for the latest version
+        cleaned_sig, rewritten_sig_ids, stale_sig_ids = _restate_signature_change_rules(
+            cleaned_sig,
+            state.versions,
+            state.python_analysis_results,
+        )
         emit_section(
             output_lines,
-            f"Stale signature changes ({len(stale_sig_ids)} rules whose removed params are back in {latest_version}):",
-            list(stale_sig_ids),
+            f"Rewritten signature change rules ({len(rewritten_sig_ids)} rules updated for {latest_version}):",
+            rewritten_sig_ids,
+        )
+        emit_section(
+            output_lines,
+            f"Stale signature change rules ({len(stale_sig_ids)} rules no longer valid in {latest_version}):",
+            stale_sig_ids,
         )
 
-        # Restored call forms (properties are callable again in the latest version)
-        cleaned_sig, restored_sig_ids = _clean_restored_call_forms(cleaned_sig, latest_results.callable_property_shims)
+        # Duplicate signature change rules
+        cleaned_sig, duplicate_sig_pairs = _clean_duplicate_signature_change_rules(cleaned_sig)
         emit_section(
             output_lines,
-            f"Restored call forms ({len(restored_sig_ids)} rules whose property is callable again "
-            f"in {latest_version}):",
-            list(restored_sig_ids),
+            f"Duplicate signature change rules ({len(duplicate_sig_pairs)} rules matching the same code as another):",
+            [f"{duplicate_id} -> {kept_id}" for duplicate_id, kept_id in duplicate_sig_pairs],
         )
 
         state.rules[RuleFile.python_signature_change] = cleaned_sig

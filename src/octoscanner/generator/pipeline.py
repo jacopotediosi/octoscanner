@@ -35,7 +35,7 @@ def _annotate_octoprint_versions_with_branches(versions: list[str]) -> list[str]
 
     Returns:
         list[str]: The input versions, with `` (<branch> branch)`` appended to
-        those that come from a branch.
+            those that come from a branch.
 
     Examples:
         >>> _annotate_octoprint_versions_with_branches(["1.11.7", "2.0.0"])

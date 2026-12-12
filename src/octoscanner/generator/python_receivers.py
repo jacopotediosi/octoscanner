@@ -130,13 +130,13 @@ def get_receivers_map(
 
     Returns:
         dict[str, list[str]]: Class name -> list of variable names that
-        Semgrep patterns should enumerate for that class.
+            Semgrep patterns should enumerate for that class.
 
     Examples:
         >>> hierarchy = {"Printer": ["PrinterInterface"]}
         >>> receivers = get_receivers_map(hierarchy)
         >>> receivers["Printer"]
-        ['PrinterInterface', 'PrinterMixin', '_printer', 'printer']
+        ['Printer', 'PrinterInterface', 'PrinterMixin', '_printer', 'printer', '_printer._comm._callback']
 
     """
     # Group classes that share the same injected attribute
@@ -206,3 +206,24 @@ def get_receivers_map(
             receivers_map[cls] = list(aliases)
 
     return receivers_map
+
+
+def member_access_expressions(name: str, receivers: list[str]) -> list[str]:
+    """Return the Semgrep expressions accessing a class member through each receiver of its class.
+
+    Args:
+        name (str): Member name.
+        receivers (list[str]): Expressions plugins use to reach the class of
+            ``name`` or an instance of it, e.g. ``"Printer"`` or ``"printer"``,
+            where a leading underscore marks an attribute of any object, e.g.
+            ``"_printer"`` for ``self._printer``.
+
+    Returns:
+        list[str]: Semgrep expressions accessing ``name``, one per receiver.
+
+    Examples:
+        >>> member_access_expressions("start", ["_printer", "printer"])
+        ['$X._printer.start', 'printer.start']
+
+    """
+    return [f"$X.{receiver}.{name}" if receiver.startswith("_") else f"{receiver}.{name}" for receiver in receivers]

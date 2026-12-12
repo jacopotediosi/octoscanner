@@ -14,6 +14,7 @@ from octoscanner import RULES_DIR
 from octoscanner.models import RuleFileMetadata
 
 from .models import Deprecation, Removal, RuleFile, SymbolKind
+from .python_receivers import member_access_expressions
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -151,7 +152,7 @@ def ref_earliest_since_map(items: Iterable[DeprecationOrRemovalType]) -> dict[st
 
     Returns:
         dict[str, str | None]: Dict mapping refs (FQNs) to the earliest
-        ``since`` version string, or ``None`` if no version is known.
+            ``since`` version string, or ``None`` if no version is known.
 
     Examples:
         >>> deps = [
@@ -175,6 +176,25 @@ def ref_earliest_since_map(items: Iterable[DeprecationOrRemovalType]) -> dict[st
 # ---------------------------------------------------------------------------
 # Semgrep pattern helpers
 # ---------------------------------------------------------------------------
+
+
+def pattern_either(patterns: list[dict]) -> dict:
+    """Combine Semgrep patterns into a pattern block matching any of them.
+
+    Args:
+        patterns (list[dict]): Semgrep patterns, at least one.
+
+    Returns:
+        dict: Semgrep pattern block matching any of ``patterns``.
+
+    Examples:
+        >>> pattern_either([{"pattern": "a.x"}])
+        {'pattern': 'a.x'}
+        >>> pattern_either([{"pattern": "a.x"}, {"pattern": "b.x"}])
+        {'pattern-either': [{'pattern': 'a.x'}, {'pattern': 'b.x'}]}
+
+    """
+    return patterns[0] if len(patterns) == 1 else {"pattern-either": patterns}
 
 
 def python_symbol_patterns(
@@ -245,14 +265,7 @@ def python_symbol_patterns(
 
     # Class member: receiver patterns (receiver.member, $X._attr.member)
     if class_name:
-        rcvs = receivers or [class_name]
-        patterns = []
-        for r in rcvs:
-            if r.startswith("_"):
-                patterns.append({"pattern": f"$X.{r}.{name}"})
-            else:
-                patterns.append({"pattern": f"{r}.{name}"})
-        return patterns
+        return [{"pattern": expression} for expression in member_access_expressions(name, receivers or [class_name])]
 
     # Module-level symbol: access + import (module.attr, from module import attr)
     if module_path:
@@ -262,6 +275,23 @@ def python_symbol_patterns(
         ]
 
     return []
+
+
+def positional_arguments_pattern(count: int) -> str:
+    """Return a Semgrep argument list matching ``count`` positional arguments.
+
+    Args:
+        count (int): Number of positional arguments.
+
+    Returns:
+        str: Semgrep argument list matching ``count`` positional arguments.
+
+    Examples:
+        >>> positional_arguments_pattern(2)
+        '$ARG0, $ARG1'
+
+    """
+    return ", ".join(f"$ARG{index}" for index in range(count))
 
 
 # ---------------------------------------------------------------------------
@@ -392,7 +422,7 @@ def build_python_symbol_rule(
 
     Returns:
         dict | None: A Semgrep rule dict, or ``None`` if no valid pattern
-        can be built.
+            can be built.
 
     Examples:
         >>> receivers = get_receivers_map({"UserManager": []})
@@ -424,13 +454,11 @@ def build_python_symbol_rule(
     if not patterns:
         return None
 
-    pattern_body = patterns[0] if len(patterns) == 1 else {"pattern-either": patterns}
-
     return build_rule(
         rule_id=rule_id,
         ref=build_fqn(name, class_name, module_path),
         message=message,
-        pattern_body=pattern_body,
+        pattern_body=pattern_either(patterns),
         metadata=metadata,
         severity=severity,
         languages=["python"],
@@ -508,7 +536,7 @@ def read_rule_file_metadata(yaml_path: Path) -> RuleFileMetadata | None:
 
     Returns:
         RuleFileMetadata | None: Parsed metadata, or ``None`` if the file
-        has no readable metadata.
+            has no readable metadata.
 
     Examples:
         >>> read_rule_file_metadata(Path("rules/deprecation/python_deprecation.yaml"))

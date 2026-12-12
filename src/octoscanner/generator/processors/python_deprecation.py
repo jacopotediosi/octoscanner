@@ -56,7 +56,7 @@ def _create_suggestion(
 
     Returns:
         str: A suggestion string like ``"Use `octoprint.access.User.apikey` instead."`` or
-        ``"Remove usage of `octoprint.access.UserManager.getApiKey`."``.
+            ``"Remove usage of `octoprint.access.UserManager.getApiKey`."``.
 
     Examples:
         >>> _create_suggestion(
@@ -136,7 +136,7 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
 
     Returns:
         dict | None: A Semgrep rule dict, or ``None`` if the deprecation
-        cannot produce a valid pattern.
+            cannot produce a valid pattern.
 
     Examples:
         >>> dep = Deprecation(
@@ -218,9 +218,9 @@ def _generate_rules(
 
     Returns:
         tuple[list[dict], int]: A ``(new_rules, skipped_count)`` tuple where
-        ``new_rules`` is the list of freshly-generated rule dicts and
-        ``skipped_count`` is the number of deprecations that already had a
-        matching rule.
+            ``new_rules`` is the list of freshly-generated rule dicts and
+            ``skipped_count`` is the number of deprecations that already had a
+            matching rule.
 
     Examples:
         >>> new_rules, skipped = _generate_rules(

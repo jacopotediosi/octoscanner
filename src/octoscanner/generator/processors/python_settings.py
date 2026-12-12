@@ -103,11 +103,11 @@ def is_covered_by_compat(
     Args:
         path (tuple[str, ...]): The settings path to check.
         compat_settings_paths (dict[tuple[str, ...], str]): Mapping from covered
-        settings path to its deprecation message.
+            settings path to its deprecation message.
 
     Returns:
         bool: ``True`` if ``path`` or one of its descendants is covered by a
-        compat overlay, ``False`` otherwise.
+            compat overlay, ``False`` otherwise.
 
     Examples:
         Exact match:
@@ -206,11 +206,11 @@ def _compat_message_for(
     Args:
         path (tuple[str, ...]): The settings path to check.
         compat_settings_paths (dict[tuple[str, ...], str]): Mapping from
-        covered settings path to its deprecation message.
+            covered settings path to its deprecation message.
 
     Returns:
         str | None: The compat overlay's deprecation message, or ``None`` if
-        the path is not covered.
+            the path is not covered.
 
     """
     # Exact match
@@ -363,9 +363,9 @@ def _generate_rules(
 
     Returns:
         tuple[list[dict], list[dict], int]: A
-        ``(new_removal_rules, new_deprecation_rules, skipped_count)`` tuple.
-        ``skipped_count`` counts paths whose pattern already had a matching
-        rule (in either bucket).
+            ``(new_removal_rules, new_deprecation_rules, skipped_count)`` tuple.
+            ``skipped_count`` counts paths whose pattern already had a matching
+            rule (in either bucket).
 
     """
     new_removal_rules = []

@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import ast
 import re
+import warnings
 from dataclasses import fields
+from functools import cache
+from pathlib import Path
 from typing import TypeVar
 
 import griffe
 
-from .models import Removal, SignatureChange, SymbolKind
+from .models import Removal, SignatureBreakage, SymbolKind
 from .regex_utils import verbose_regex
 
-ClassMemberChangeType = TypeVar("ClassMemberChangeType", Removal, SignatureChange)
+RemovalOrBreakage = TypeVar("RemovalOrBreakage", Removal, SignatureBreakage)
 
 # ---------------------------------------------------------------------------
 # Class hierarchy helpers
@@ -29,7 +32,7 @@ def ancestry_depth(cls: str, hierarchy: dict[str, list[str]], seen: set[str] | N
 
     Returns:
         int: Number of ancestors in the hierarchy. ``0`` for base classes or
-        classes not in the hierarchy.
+            classes not in the hierarchy.
 
     Examples:
         >>> hierarchy = {"AnonymousUser": ["User"], "SessionUser": ["User"]}
@@ -96,20 +99,21 @@ def is_subclass_of(cls: str, base: str, hierarchy: dict[str, list[str]], seen: s
 
 
 def filter_subclass_duplicates(
-    items: list[ClassMemberChangeType],
+    items: list[RemovalOrBreakage],
     hierarchy: dict[str, list[str]],
-) -> list[ClassMemberChangeType]:
-    """Filter out items describing the same change on both a base class and a subclass.
+) -> list[RemovalOrBreakage]:
+    """Filter out items that duplicate, on a subclass, an item of a base class.
 
-    If a member is removed from class A and class B, and B is a subclass of A,
-    keep only the removal for A (the base).
+    Items are duplicates when they differ only in ``class_name``. If a member is
+    removed from class A and class B, and B is a subclass of A, keep only the
+    removal for A (the base).
 
     Args:
-        items (list[ClassMemberChangeType]): Items to filter.
+        items (list[RemovalOrBreakage]): Items to filter.
         hierarchy (dict[str, list[str]]): Class -> base-names mapping.
 
     Returns:
-        list[ClassMemberChangeType]: Filtered list with subclass duplicates removed.
+        list[RemovalOrBreakage]: Filtered list with subclass duplicates removed.
 
     Examples:
         >>> hierarchy = {"ApiUser": ["User"]}
@@ -179,15 +183,15 @@ def griffe_to_symbolkind(member: griffe.Object | griffe.Alias) -> SymbolKind | N
 
     Returns:
         SymbolKind | None: The symbol kind, or ``None`` if the kind is unknown
-        or cannot be determined.
+            or cannot be determined.
 
     Examples:
         >>> api = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
-        >>> griffe_to_symbolkind(api["octoprint.printer.PrinterInterface"])
+        >>> griffe_to_symbolkind(api["printer.PrinterInterface"])
         <SymbolKind.CLASS: 'class'>
-        >>> griffe_to_symbolkind(api["octoprint.access.users.UserManager.apikey"])
+        >>> griffe_to_symbolkind(api["access.users.User.is_active"])
         <SymbolKind.ATTRIBUTE: 'attribute'>
-        >>> griffe_to_symbolkind(api["octoprint.access.users.UserManager.check_password"])
+        >>> griffe_to_symbolkind(api["access.users.UserManager.check_password"])
         <SymbolKind.FUNCTION: 'function'>
 
     """
@@ -212,21 +216,119 @@ def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
         member (griffe.Object | griffe.Alias): A Griffe object.
 
     Returns:
-        str: Dotted module path (e.g. ``"octoprint.printer"``). For modules,
-        returns ``member.path`` directly. For other objects, returns the
-        owning module's path.
+        str: Dotted path of the module containing ``member``, or of ``member``
+            itself when it is a module, e.g. ``"octoprint.printer"``.
 
     Examples:
         >>> api = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
-        >>> griffe_mod_path(api["octoprint.access.users.UserManager.apikey"])
+        >>> griffe_mod_path(api["access.users.User.is_active"])
         'octoprint.access.users'
-        >>> griffe_mod_path(api["octoprint.printer"])
+        >>> griffe_mod_path(api["printer"])
         'octoprint.printer'
 
     """
     if member.is_module:
         return member.path
     return member.module.path if member.module else ""
+
+
+def resolve_griffe_object(parent: griffe.Object, path: str) -> griffe.Object | None:
+    """Return the Griffe object at a dotted path under another one, through aliases.
+
+    Args:
+        parent (griffe.Object): Griffe object to search, e.g. a module or a class.
+        path (str): Dotted path of the object to find, either absolute or
+            relative to ``parent``.
+
+    Returns:
+        griffe.Object | None: Object at ``path``, with an alias resolved to its
+            final target, or ``None`` when ``path`` doesn't exist under ``parent``
+            or leads to an unresolvable alias.
+
+    Examples:
+        >>> api = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.1.0/src")])
+        >>> resolve_griffe_object(api, "octoprint.util.comm.MachineCom").path
+        'octoprint.plugins.serial_connector.serial_comm.MachineCom'
+        >>> resolve_griffe_object(api, "octoprint.util.missing") is None
+        True
+
+    """
+    try:
+        found = parent[path.removeprefix(f"{parent.path}.")]
+        return found.final_target if isinstance(found, griffe.Alias) else found
+    except (KeyError, griffe.AliasResolutionError, griffe.CyclicAliasError):
+        return None
+
+
+def is_conditionally_defined(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether a Griffe object is defined inside a conditional block.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether ``member``, or a class enclosing it, is defined inside a conditional
+            block (e.g., ``if``, ``try``, ``for``, ``while``, ``match``).
+
+    """
+    filepath = member.filepath
+    if not isinstance(filepath, Path) or member.lineno is None:
+        return False
+    return member.lineno in _conditional_definition_lines(filepath)
+
+
+def is_click_command(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether the decorators of a function turn it into a click command.
+
+    Click decorators replace the function with a command object, which takes
+    command line arguments rather than the function's parameters.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether ``member`` is a function decorated by click, directly
+            (e.g. ``@click.option(...)``) or through a click group or command
+            (e.g. ``@cli.command()``, where ``cli`` is decorated by
+            ``@click.group()``).
+
+    """
+    if not isinstance(member, griffe.Function):
+        return False
+
+    package_prefix = f"{member.package.path}."
+    decorators = list(member.decorators)
+
+    for decorator in member.decorators:
+        owner_path = decorator.callable_path.rpartition(".")[0]
+        if not owner_path.startswith(package_prefix):
+            continue
+        try:
+            owner = member.package[owner_path.removeprefix(package_prefix)]
+        except (KeyError, griffe.AliasResolutionError, griffe.CyclicAliasError):
+            continue
+        if isinstance(owner, griffe.Function):
+            decorators.extend(owner.decorators)
+
+    return any(decorator.callable_path.partition(".")[0] == "click" for decorator in decorators)
+
+
+def has_reliable_definition(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether the definition Griffe has of a member matches the member at run time.
+
+    A member defined inside a conditional block may be defined differently, or
+    not at all, at run time. A function decorated by click is replaced at run
+    time by a command object.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether the definition Griffe has of ``member`` matches ``member``
+            at run time.
+
+    """
+    return not (is_conditionally_defined(member) or is_click_command(member))
 
 
 # ---------------------------------------------------------------------------
@@ -256,6 +358,69 @@ def callee_name(call: ast.Call) -> str | None:
     if isinstance(call.func, ast.Name):
         return call.func.id
     return None
+
+
+_DEFINITION_STATEMENTS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign)
+"""Statements defining a module or class member."""
+
+_CONDITIONAL_STATEMENTS = (ast.If, ast.Try, ast.TryStar, ast.For, ast.AsyncFor, ast.While, ast.Match)
+"""Statements whose blocks may run or not, or run more than once."""
+
+
+@cache
+def _conditional_definition_lines(filepath: Path) -> frozenset[int]:
+    """Return the lines of the member definitions inside conditional blocks of a Python file.
+
+    Definitions are the functions, classes and assignments that a conditional
+    block of a module or class body contains, at any depth. The lines of a
+    definition are those of its statement and of each of its decorators.
+
+    Args:
+        filepath (Path): Python source file.
+
+    Returns:
+        frozenset[int]: 1-based line numbers of the member definitions inside
+            conditional blocks of ``filepath``, empty when ``filepath`` can't be
+            read or parsed.
+
+    Examples:
+        For a ``module.py`` file containing::
+
+            X = True                 # line 1
+            if X:                    # line 2
+                def to_str(b): ...   # line 3
+            else:                    # line 4
+                @cache               # line 5
+                def to_str(s): ...   # line 6
+            class Reader:            # line 7
+                try:                 # line 8
+                    timeout = 5      # line 9
+                except ImportError:  # line 10
+                    timeout = None   # line 11
+
+        >>> sorted(_conditional_definition_lines(Path("module.py")))
+        [3, 5, 6, 9, 11]
+
+    """
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(filepath.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, ValueError):
+        return frozenset()
+
+    lines = set()
+    statements = list(tree.body)
+    while statements:
+        statement = statements.pop()
+        if isinstance(statement, ast.ClassDef):
+            statements.extend(statement.body)
+        elif isinstance(statement, _CONDITIONAL_STATEMENTS):
+            for node in ast.walk(statement):
+                if isinstance(node, _DEFINITION_STATEMENTS):
+                    lines.add(node.lineno)
+                    lines.update(decorator.lineno for decorator in getattr(node, "decorator_list", ()))
+    return frozenset(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -304,3 +469,14 @@ def module_with_top_level_string_assignment_regex(name: str) -> str:
             (".*", "up to the end of the module"),
         ],
     )
+
+
+# ---------------------------------------------------------------------------
+# Semgrep pattern helpers
+# ---------------------------------------------------------------------------
+
+EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS = (
+    {"pattern-not": "$CALLEE(..., *$ARGS, ...)"},
+    {"pattern-not": "$CALLEE(..., **$KWARGS, ...)"},
+)
+"""Semgrep ``pattern-not`` clauses excluding calls that unpack arguments, e.g. ``f(*args)`` or ``f(**kwargs)``."""

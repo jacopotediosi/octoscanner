@@ -63,8 +63,8 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
 
         Returns:
             tuple[str, str | None]: A ``(message, since)`` tuple.  ``message`` is
-            the deprecation text (empty string if not found); ``since`` is the
-            OctoPrint version where the symbol was deprecated, or ``None``.
+                the deprecation text (empty string if not found); ``since`` is the
+                OctoPrint version where the symbol was deprecated, or ``None``.
 
         Examples:
             >>> src = "@deprecated('Use bar', since='1.8.0')\ndef foo(): ..."
@@ -132,7 +132,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
 
         Args:
             node (ast.FunctionDef | ast.AsyncFunctionDef): Function or method AST
-            node to inspect.
+                node to inspect.
 
         """
         is_property = any(
