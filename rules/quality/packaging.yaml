@@ -167,3 +167,43 @@ rules:
         Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
         supports, list them under `compatibility.octoprint` in its Plugin Repository entry
         instead (see https://plugins.octoprint.org/help/registering/).
+  - id: QLT-PKG-0009
+    message: >
+      The plugin version should be declared only in the package metadata (`pyproject.toml`
+      or `setup.py`). The version overridden in `__plugin_version__` may accidentally drift
+      apart from it.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A version string assigned to `__plugin_version__`. Computed values, e.g. read from
+      # the package metadata, can't drift apart and are left out.
+      - pattern-either:
+          - pattern: __plugin_version__ = "$VERSION"
+          - pattern: '__plugin_version__: $TYPE = "$VERSION"'
+      # At module level, where OctoPrint reads it
+      - pattern-not-inside: |
+          def $FUNCTION(...):
+            ...
+      - pattern-not-inside: |
+          class $CLASS:
+            ...
+      - pattern-not-inside: |
+          class $CLASS(...):
+            ...
+      - pattern-not-inside: |
+          try:
+            ...
+          except ...:
+            ...
+    paths:
+      include:
+        - __init__.py
+    # Don't treat a variable holding a version string as the string itself
+    options:
+      constant_propagation: false
+    metadata:
+      type: quality
+      suggestion: >
+        Remove `__plugin_version__` and declare the version only in `pyproject.toml` or
+        `setup.py`. If the plugin code needs its own version, use `self._plugin_version`,
+        which OctoPrint sets from the package metadata.
