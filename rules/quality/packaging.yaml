@@ -58,34 +58,6 @@ rules:
         requires = ["setuptools>=68"]
         build-backend = "setuptools.build_meta"
         ```
-  - id: QLT-PKG-0004
-    message: >
-      `pyproject.toml` is missing a `[project]` section. Package metadata such as
-      name, version, description, and dependencies should be declared there
-      (PEP 621).
-    languages: [generic]
-    severity: MEDIUM
-    patterns:
-      - pattern-regex: "(?s)\\A.*\\z"
-      - pattern-not-regex: '\[project\]'
-    paths:
-      include:
-        - pyproject.toml
-    metadata:
-      type: quality
-      suggestion: |
-        Add a `[project]` section to `pyproject.toml` with at minimum:
-        ```toml
-        [project]
-        name = "OctoPrint-YourPlugin"
-        version = "1.0.0"
-        description = "Your plugin description"
-        authors = [
-            { name = "Your name", email = "Your email" },
-        ]
-        requires-python = ">=3.9"
-        dependencies = []
-        ```
   - id: QLT-PKG-0005
     message: >
       `pyproject.toml` does not declare an OctoPrint plugin entry-point. Without
