@@ -23,20 +23,43 @@ rules:
         See https://docs.octoprint.org/en/dev/plugins/migration_pyproject_toml.html.
   - id: QLT-PKG-0002
     message: >
-      `setup.cfg` contains `universal = 1`, which produces wheels for both Python 2
+      `setup.cfg` sets `universal` to true, which produces wheels for both Python 2
       and 3. Python 2 reached end-of-life in January 2020 and OctoPrint dropped
       Python 2 support in version 1.8.0.
     languages: [generic]
     severity: MEDIUM
-    pattern-regex: 'universal\s*=\s*1'
+    pattern-regex: |-
+      (?mx)                                        # m: `^` and `$` at each line, x: ignore spaces and `#` comments
+      ^ (?:
+          \[bdist_wheel\] \N*+ \R                  # in the `[bdist_wheel]` section, whose name is case-sensitive,
+          (?:
+              (?> \h*+ (?: [\#;] \N*+ )? \R )*+ \h*+   # either as its first option, possibly indented after blank or comment lines,
+            | (?> (?! \[ | \h* (?i: universal ) \h* [=:] ) \N*+ \R )*+   # or at line start, after other lines of the section not setting it,
+          )
+          \K (?i: universal ) \h* [=:] \h*         # the option, in any case, since setuptools lowercases it,
+          (?i: 1 | y | yes | t | true | on )       # set to a value that bdist_wheel reads as true,
+          (?! \N*+ (?> \R (?! \[ | (?i: universal ) \h* [=:] ) \N*+ )*+ \R (?i: universal ) \h* [=:] )   # and not set again later in the section,
+        | \[wheel\] \N*+ \R                        # or in the legacy `[wheel]` section,
+          (?:
+              (?> \h*+ (?: [\#;] \N*+ )? \R )*+ \h*+
+            | (?> (?! \[ | \h* universal \h* [=:] ) \N*+ \R )*+
+          )
+          \K universal \h* [=:] \h*                # the option, lowercase only, since setuptools doesn't lowercase it there,
+          (?i: 1 | yes | true )                    # set to one of the only values it reads as true there,
+          (?! \N*+ (?> \R (?! \[ | universal \h* [=:] ) \N*+ )*+ \R universal \h* [=:] )
+      )
+      \h* \r? $                                    # with nothing else on the line,
+      (?! (?> \R \h* (?: [\#;] \N* )? (?= \R ) )*+ # and no indented line after it, past blank and comment lines,
+          \R \h+ [^\s\#;] )                        # that would continue the value and make it invalid
     paths:
       include:
         - setup.cfg
     metadata:
       type: quality
       suggestion: >
-        Remove the `[bdist_wheel]` section with `universal = 1` from `setup.cfg`,
-        or delete `setup.cfg` entirely if it contains nothing else.
+        Remove the `universal` option from `setup.cfg`, together with its `[bdist_wheel]`
+        or `[wheel]` section if nothing else is left in it, or delete `setup.cfg` entirely
+        if it contains nothing else.
   - id: QLT-PKG-0003
     message: >
       `pyproject.toml` declares the package metadata in `[project]` but has no
