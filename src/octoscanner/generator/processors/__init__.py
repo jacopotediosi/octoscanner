@@ -25,6 +25,6 @@ PROCESSORS: list[Processor] = [
     IgnoredRefsProcessor(),
     PythonNormalizationProcessor(),
 ]
-"""Ordered list of pipeline processors, executed sequentially."""
+"""Pipeline processors, in the order they must run."""
 
 __all__ = ["PROCESSORS"]

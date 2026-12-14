@@ -62,14 +62,14 @@ def _build_metadata(
         rule_file: Rule file the metadata is being built for.
         octoscanner_version: OctoScanner version string to record.
         generated_at: Timestamp string to record.
-        octoprint_versions: OctoPrint versions to record, with branch
-            annotations already applied.
+        octoprint_versions: OctoPrint versions to record, each optionally
+            followed by a branch annotation, e.g. ``"2.0.0 (dev branch)"``.
         replace_existing: If ``True``, ignore any existing on-disk metadata;
             otherwise merge the OctoPrint versions already recorded in the
             file with the new ones.
 
     Returns:
-        RuleFileMetadata: Metadata to embed in the rule file.
+        RuleFileMetadata: Metadata of ``rule_file``.
 
     Examples:
         >>> _build_metadata(

@@ -122,7 +122,7 @@ def _resolve_rules(rules: list[str] | None) -> list[Path]:
     ``"breaking/python_removal.yaml"``).
 
     Args:
-        rules: List of rule selectors, or ``None`` to load all rules.
+        rules: List of rule selectors, or ``None`` to select all rules.
 
     Returns:
         List of resolved paths (files or directories) under `RULES_DIR`.

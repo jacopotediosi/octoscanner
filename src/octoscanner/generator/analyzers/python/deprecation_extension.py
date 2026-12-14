@@ -59,7 +59,8 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
         r"""Extract ``(message, since)`` from a ``@deprecated(...)`` or ``@variable_deprecated(...)`` AST call.
 
         Args:
-            dec (ast.expr): An AST expression node, typically a decorator.
+            dec (ast.expr): Expression that may be a ``deprecated(...)`` or
+                ``variable_deprecated(...)`` call.
 
         Returns:
             tuple[str, str | None]: A ``(message, since)`` tuple.  ``message`` is

@@ -164,9 +164,8 @@ def _custom_octoprint_breaking_changes(
     def _resolve_alias_target(attr: griffe.Object | griffe.Alias) -> griffe.Object | griffe.Alias | None:
         """Resolve an attribute that aliases a class to its target class.
 
-        When a class in OctoPrint is replaced by an attribute assignment (e.g.
-        ``PrinterInterface = PrinterMixin``), this finds the actual class
-        being referenced.
+        For example, the attribute ``PrinterInterface = PrinterMixin`` resolves to
+        the class ``PrinterMixin``.
 
         Args:
             attr (griffe.Object | griffe.Alias): The attribute to check.
@@ -219,8 +218,9 @@ def _custom_octoprint_breaking_changes(
             old (griffe.Object | griffe.Alias): The object from the older OctoPrint version.
             new (griffe.Object | griffe.Alias | None): The corresponding object in the newer
                 OctoPrint version, or ``None`` if the object was removed.
-            new_class_index (dict[str, griffe.Object | griffe.Alias]): Pre-built index of classes
-                in the new module.
+            new_class_index (dict[str, griffe.Object | griffe.Alias]): Classes of the
+                newer OctoPrint version by name, to find where a removed class was
+                relocated.
 
         Returns:
             list[Removal]: List of detected removals.
@@ -473,9 +473,10 @@ def _generate_rules(
             to deduplicate against.
         class_hierarchy (dict[str, list[str]]): Class -> base-names
             mapping for receiver inheritance.
-        deprecated_refs_since_map (dict[str, str | None]):
-            Ref -> ``since`` mapping for existing deprecation rules.
-            Used to enrich removal messages with "deprecated since X" context.
+        deprecated_refs_since_map (dict[str, str | None]): Refs of the deprecated
+            symbols, each mapped to the OctoPrint version since which the symbol is
+            deprecated, or to ``None`` when that version is unknown. Used to
+            enrich removal messages with "deprecated since X" context.
 
     Returns:
         tuple[list[dict], int]: A ``(new_rules, skipped_count)`` tuple where

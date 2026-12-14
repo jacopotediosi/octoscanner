@@ -21,8 +21,7 @@ def walk_griffe(
     class inheritance (class name -> list of base names).
 
     Args:
-        member (griffe.Object): Root Griffe object to walk (typically a
-            ``griffe.Module``).
+        member (griffe.Object): Root Griffe object to walk.
         deprecations (list[Deprecation]): List to populate with detected
             ``Deprecation`` objects to (modified in place).
         class_hierarchy (dict[str, list[str]]): Dict to populate with

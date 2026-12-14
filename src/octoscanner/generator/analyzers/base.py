@@ -26,7 +26,7 @@ class Analyzer(abc.ABC):
         """Run the analyzer and populate the pipeline state.
 
         Args:
-            state (PipelineState): Shared pipeline state to populate.
+            state (PipelineState): Pipeline state to populate.
             source_dirs (dict[str, Path]): Version -> source directory mapping.
 
         Returns:

@@ -305,7 +305,7 @@ def _walk_compat_overlay_dict(
 
     Args:
         node (ast.expr): The overlay expression to walk.
-        path (tuple[str, ...]): The path prefix accumulated so far.
+        path (tuple[str, ...]): Settings path of ``node``, prefixed to every returned path.
         func (ast.FunctionDef): The enclosing function.
         source_dir (Path): OctoPrint source directory.
 
@@ -388,7 +388,7 @@ def _collect_var_assignments(func: ast.FunctionDef, name: str) -> list[ast.expr]
     r"""Collect every value assigned (or merged via ``.update()``) into ``name`` inside ``func``.
 
     Args:
-        func (ast.FunctionDef): The enclosing function to scan.
+        func (ast.FunctionDef): Function to scan.
         name (str): The name of the variable whose values to collect.
 
     Returns:

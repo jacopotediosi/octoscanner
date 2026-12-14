@@ -1,4 +1,4 @@
-"""Post-generation normalization of Semgrep rules.
+"""Normalization of generated Semgrep rules.
 
 The following cleanup passes are applied in order:
 
@@ -111,12 +111,12 @@ def _clean_stale_deprecations(
     deprecation_rules: list[dict],
     latest_deprecations: list[Deprecation],
 ) -> tuple[list[dict], list[str]]:
-    """Remove deprecation rules for symbols still present but no longer deprecated in the latest OctoPrint version.
+    """Remove deprecation rules for symbols no longer deprecated in the latest OctoPrint version.
 
     Args:
         deprecation_rules (list[dict]): List of deprecation rule dicts.
-        latest_deprecations (list[Deprecation]): Deprecations found in
-            the latest OctoPrint version.
+        latest_deprecations (list[Deprecation]): Deprecations still in effect,
+            whose symbols keep their deprecation rules.
 
     Returns:
         tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple
@@ -260,12 +260,14 @@ def _promote_stale_settings_deprecations(
     - A new full-coverage removal rule is appended to the removal list.
 
     Args:
-        settings_deprecation_rules (list[dict]): Current settings deprecation rules.
-        settings_removal_rules (list[dict]): Current settings removal rules.
+        settings_deprecation_rules (list[dict]): Settings deprecation rules to promote
+            when their compat layer is gone.
+        settings_removal_rules (list[dict]): Settings removal rules to update with the
+            promoted paths.
         latest_compat_settings_paths (dict[tuple[str, ...], str]): Compat overlay
-            mapping for the latest analyzed OctoPrint version.
-        latest_version (str): The latest analyzed OctoPrint version (used as the
-            ``since`` of the promoted removal rule).
+            mapping that keeps deprecated settings paths reachable.
+        latest_version (str): OctoPrint version of ``latest_compat_settings_paths``,
+            used as the ``since`` of the promoted removal rules.
 
     Returns:
         tuple[list[dict], list[dict], list[tuple[str, str]]]: A
@@ -314,9 +316,7 @@ def _clean_superseded_settings(
     """Remove settings removal rules covered by a more general ancestor rule.
 
     When a parent path (e.g. ``serial``) is covered by a rule, all descendant
-    rules (e.g. ``serial.capabilities.autoreport_pos``) are redundant. This
-    happens when a fine-grained rule was generated for an earlier OctoPrint
-    version and a coarser rule is later generated for a subsequent version.
+    rules (e.g. ``serial.capabilities.autoreport_pos``) are redundant.
 
     Args:
         settings_removal_rules (list[dict]): List of settings removal rule dicts.
@@ -384,11 +384,9 @@ def _clean_restored_hooks(
 
     Args:
         hook_rules (list[dict]): List of hook removal rule dicts.
-        latest_supported_hooks (set[str]): Names of the plugin hooks supported by
-            the latest OctoPrint version.
+        latest_supported_hooks (set[str]): Names of the supported plugin hooks.
         latest_obsolete_hooks (set[str]): Names, or :func:`fnmatch.fnmatch`
-            patterns, of the plugin hooks the latest OctoPrint version declares
-            obsolete.
+            patterns, of the plugin hooks declared obsolete.
 
     Returns:
         tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``

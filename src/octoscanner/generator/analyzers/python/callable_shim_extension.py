@@ -14,8 +14,7 @@ attribute and the call form are valid::
 Dropping the shim breaks every caller using the call form, but Griffe's
 signature analysis cannot see it: the property's own signature is unchanged,
 and the member may still exist, possibly inherited from a base class. This
-extension records which properties are shim-backed in a source tree, so that
-two OctoPrint versions can be diffed to find the shims that disappeared.
+extension records which properties of a source tree are shim-backed.
 """
 
 from __future__ import annotations

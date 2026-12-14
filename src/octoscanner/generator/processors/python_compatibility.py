@@ -165,7 +165,7 @@ def make_rule(rule_id: str, since: str, python_requires: str, default_pythoncomp
 
     Args:
         rule_id (str): Unique rule ID (e.g. ``"PY-COM-0001"``).
-        since (str): OctoPrint version that raised the minimum supported Python.
+        since (str): OctoPrint version that requires the Python versions of ``python_requires``.
         python_requires (str): Python versions required by OctoPrint, as a PEP 440 specifier.
         default_pythoncompat (str): Python versions OctoPrint assumes
             for plugins that don't declare them, as a PEP 440 specifier.

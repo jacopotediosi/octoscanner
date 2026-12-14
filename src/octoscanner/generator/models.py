@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 class SymbolKind(StrEnum):
-    """Symbol kinds detected by Python analysis.
+    """Kinds of Python symbols.
 
     Matches Griffe's ``Kind`` enum.
     """
@@ -78,11 +78,10 @@ class RuleFileSpec:
     Attributes:
         path (str): Relative path under ``RULES_DIR``
             (e.g. ``"deprecation/python_deprecation.yaml"``).
-        title (str): Human-readable header title written as the first comment
-            line of the generated YAML file.
+        title (str): Human-readable title of the rule file.
         rules_type (str): Rules type (e.g. ``"deprecation"``, ``"breaking"``).
-        id_prefix (str): Rule ID prefix used when generating new rules
-            (e.g. ``"DEP"``, ``"STG-REM"``).
+        id_prefix (str): ID prefix of the rules in the file (e.g. ``"DEP"``,
+            ``"STG-REM"``).
         severity (str): Default Semgrep severity for rules in this file
             (e.g. ``"MEDIUM"``, ``"HIGH"``, ``"CRITICAL"``).
 
@@ -217,12 +216,12 @@ class PythonAnalysisResult:
 
 @dataclass
 class PipelineState:
-    """Shared mutable state passed through analyzers and processors.
+    """Mutable state of a rule generation run.
 
     Attributes:
         versions (list[str]): Ordered OctoPrint version strings analyzed.
-        python_analysis_results (dict[str, PythonAnalysisResult]): Per-OctoPrint-version
-            Python analysis results. Populated by PythonAnalyzer.
+        python_analysis_results (dict[str, PythonAnalysisResult]): Python analysis
+            result of each OctoPrint version.
         rules (dict[RuleFile, list[dict]]): Rule file -> list of rule dicts.
 
     """

@@ -10,6 +10,6 @@ from .python import PythonAnalyzer
 ANALYZERS: list[Analyzer] = [
     PythonAnalyzer(),
 ]
-"""Ordered list of pipeline analyzers, executed sequentially."""
+"""Pipeline analyzers, in the order they must run."""
 
 __all__ = ["ANALYZERS"]

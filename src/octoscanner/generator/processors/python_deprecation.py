@@ -1,6 +1,6 @@
 """Generate Semgrep rules for deprecated Python OctoPrint APIs.
 
-- Generates new Semgrep rules from ``Deprecation`` objects (from Python analysis).
+- Generates new Semgrep rules from ``Deprecation`` objects.
 - Parses deprecation messages to extract replacement suggestions for each rule.
 """
 
@@ -46,7 +46,7 @@ def _create_suggestion(
     them as ``"Use X instead."``. Falls back to ``"Remove usage of X"``.
 
     Args:
-        message (str): Deprecation message text from the source code.
+        message (str): Deprecation message to extract the suggestion from.
         name (str): Name of the deprecated symbol, unqualified (e.g.
             ``"getApiKey"``), or dotted module path for module symbols.
         class_name (str | None): Enclosing class name, or ``None`` for symbols
@@ -206,8 +206,7 @@ def _generate_rules(
     rule.
 
     Args:
-        deprecations (list[Deprecation]): List of ``Deprecation``
-            objects from one OctoPrint version.
+        deprecations (list[Deprecation]): Deprecations to generate rules for.
         existing_deprecations_rules (list[dict]): Already-generated deprecation
             rules to deduplicate against.
         class_hierarchy (dict[str, list[str]]): Class -> base-names

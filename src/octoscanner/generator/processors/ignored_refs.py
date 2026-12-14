@@ -1,8 +1,6 @@
 """Drop generated rules whose ref is listed in ``ignored_refs.yaml``.
 
-Some refs produce rules that are known false positives and cannot be avoided
-while generating them. Instead of filtering at generation time, every rule is
-built normally and this pass removes the ignored ones afterwards.
+The file lists refs whose rules are known false positives.
 """
 
 from __future__ import annotations
@@ -50,7 +48,7 @@ def _is_ignored_ref(ref: str, rule_file: RuleFile) -> bool:
 
     Args:
         ref (str): The ref to check (FQN, dotted settings path, etc.).
-        rule_file (RuleFile): The rule file the ref produced a rule in.
+        rule_file (RuleFile): Rule file whose ignored patterns ``ref`` is checked against.
 
     Returns:
         bool: True if the ref matches any ignored pattern.
@@ -78,7 +76,7 @@ def _drop_ignored_rules(rules: list[dict], rule_file: RuleFile) -> tuple[list[di
 
     Args:
         rules (list[dict]): Rules to filter.
-        rule_file (RuleFile): Rule file the rules belong to.
+        rule_file (RuleFile): Rule file whose ignored patterns ``rules`` are checked against.
 
     Returns:
         tuple[list[dict], list[tuple[str, str]]]: A ``(kept_rules, dropped)``

@@ -159,7 +159,7 @@ def _find_removed_settings_paths(
         new_paths (set[tuple[str, ...]]): All settings paths in the new version.
 
     Returns:
-        set[tuple[str, ...]]: Set of removed paths to emit rules for.
+        set[tuple[str, ...]]: Removed paths, each collapsed to its highest fully removed ancestor.
 
     """
 
@@ -244,9 +244,9 @@ def make_rule(
         rule_id (str): Unique rule ID (e.g. ``"STG-REM-0001"`` or ``"STG-DEP-0001"``).
         methods_kind (str): One of ``"all"``, ``"get"``, ``"set"``. Selects
             which subset of accessor methods the rule's pattern matches.
-        target_file (RuleFile): The rule file the rule will be written to.
-        compat_message (str | None): For deprecation rules, the human-readable
-            deprecation message extracted from the compat overlay.
+        target_file (RuleFile): Rule file the rule belongs to.
+        compat_message (str | None): For deprecation rules, the deprecation message
+            of the compat overlay covering ``removed_path``.
 
     Returns:
         dict: Semgrep rule dict.
@@ -346,16 +346,15 @@ def _generate_rules(
     """Generate Semgrep rules for settings removals and deprecations.
 
     For each removed path:
-    - If covered by a compat overlay in the new version, emits a deprecation
-      rule on the `get` methods plus a breaking rule on the `set` methods.
+    - If covered by a compat overlay, emits a deprecation rule on the `get`
+      methods plus a breaking rule on the `set` methods.
     - Otherwise, emits a single breaking rule covering all methods.
 
     Args:
         removed_paths (set[tuple[str, ...]]): Removed settings paths to process.
         since (str): OctoPrint version where the removals occurred.
         compat_settings_paths (dict[tuple[str, ...], str]): Compat overlay
-            mapping from covered settings path to its deprecation message for
-            the new version.
+            mapping from covered settings path to its deprecation message.
         existing_removal_rules (list[dict]): Already existing settings removal
             rules.
         existing_deprecation_rules (list[dict]): Already existing settings

@@ -1,10 +1,9 @@
 """Map OctoPrint classes to the variable names plugins may use to access them.
 
-When generating a Semgrep rule for a method like ``PrinterInterface.getApiKey``,
-Semgrep needs to match every way a plugin might reference it. Since
-Semgrep has no type inference, it cannot know that ``self._printer`` is
-a ``PrinterInterface`` - we must list the variable names explicitly so
-the rule builder can emit patterns like::
+A Semgrep rule for a method like ``PrinterInterface.getApiKey`` needs to
+match every way a plugin might reference it. Since Semgrep has no type
+inference, it cannot know that ``self._printer`` is a ``PrinterInterface``,
+so the rule must list the variable names explicitly, with patterns like::
 
     self._printer.getApiKey    # injected attribute
     printer.getApiKey          # common local name
@@ -129,8 +128,8 @@ def get_receivers_map(
             from a mapped class will get the same receiver names.
 
     Returns:
-        dict[str, list[str]]: Class name -> list of variable names that
-            Semgrep patterns should enumerate for that class.
+        dict[str, list[str]]: Class name -> variable names a plugin might use
+            for that class.
 
     Examples:
         >>> hierarchy = {"Printer": ["PrinterInterface"]}

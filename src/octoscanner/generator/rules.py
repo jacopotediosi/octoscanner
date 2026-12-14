@@ -143,12 +143,11 @@ def pattern_sig_from_rule(rule: dict) -> str:
 def ref_earliest_since_map(items: Iterable[DeprecationOrRemovalType]) -> dict[str, str | None]:
     """Build a map of ref -> earliest ``since`` version.
 
-    Keeps the earliest ``since`` when the same symbol is deprecated or removed
-    multiple times across OctoPrint versions.
+    Keeps the earliest ``since`` when several items have the same ref.
 
     Args:
-        items (Iterable[DeprecationOrRemovalType]): Iterable of Removal or Deprecation items
-            (typically merged from multiple OctoPrint versions).
+        items (Iterable[DeprecationOrRemovalType]): Removal or Deprecation items,
+            possibly several with the same ref.
 
     Returns:
         dict[str, str | None]: Dict mapping refs (FQNs) to the earliest
@@ -312,9 +311,9 @@ def build_rule(
 ) -> dict:
     """Assemble a complete Semgrep rule dict.
 
-    The ``ref`` argument is stored under ``metadata._ref`` and used as
-    the unique identity of the rule (FQN for Python symbols, dotted path for
-    settings paths, etc.).
+    The ``ref`` argument is stored under ``metadata._ref`` and identifies what
+    the rule targets (FQN for Python symbols, dotted path for settings paths,
+    etc.).
 
     Args:
         rule_id (str): Unique rule identifier (e.g. ``"DEP-0001"``).
@@ -414,8 +413,8 @@ def build_python_symbol_rule(
             not defined in a class.
         module_path (str | None): Dotted module path (e.g.
             ``"octoprint.access.users"``), or ``None`` for module-level symbols.
-        receivers_map (dict[str, list[str]]): Class -> receiver-variables
-            mapping from ``get_receivers_map``.
+        receivers_map (dict[str, list[str]]): Class name -> expressions
+            plugins use to reach the class or its instances.
         message (str): Human-readable message for the Semgrep finding.
         metadata (dict): Dict of metadata fields (``type``, ``since``, etc.).
         severity (str): Semgrep severity.

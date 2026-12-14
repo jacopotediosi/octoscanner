@@ -212,7 +212,7 @@ def _semgrep_json_to_finding(
     semgrep_result: dict,
     plugin_path: Path,
 ) -> Finding:
-    """Convert a single Semgrep JSON result into a Finding object."""
+    """Convert a result reported by the scan engine into a Finding object."""
     rule = _parse_rule(semgrep_result)
 
     abs_path = semgrep_result.get("path", "")
@@ -237,10 +237,10 @@ def _semgrep_json_to_finding(
 
 
 def _parse_rule(item: dict) -> Rule:
-    """Build a Rule from a single Semgrep/Opengrep JSON result item.
+    """Build the Rule that reported a result of the scan engine.
 
     Args:
-        item (dict): Result of the Semgrep/Opengrep JSON output.
+        item (dict): Result, as reported by the scan engine.
 
     Returns:
         Rule: Rule that reported ``item``.
