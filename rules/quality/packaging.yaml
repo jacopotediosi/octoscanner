@@ -39,13 +39,20 @@ rules:
         or delete `setup.cfg` entirely if it contains nothing else.
   - id: QLT-PKG-0003
     message: >
-      `pyproject.toml` is missing a `[build-system]` section. Without it, pip cannot
-      determine how to build the package.
+      `pyproject.toml` declares the package metadata in `[project]` but has no
+      `[build-system]` section.
     languages: [generic]
     severity: MEDIUM
     patterns:
-      - pattern-regex: "(?s)\\A.*\\z"
-      - pattern-not-regex: '\[build-system\]'
+      # The `[project]` table header, so that only migrated plugins are checked
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+      # Leave out files with a `[build-system]` table
+      - pattern-not-regex: |-
+          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+          \A (?= .*? ^ \h* \[ \h* (?: build-system | "build-system" | 'build-system' ) \h* \] )   # a file with a `[build-system]` table header,
+          .* \z                                        # matched as a whole
     paths:
       include:
         - pyproject.toml
@@ -66,8 +73,16 @@ rules:
     languages: [generic]
     severity: MEDIUM
     patterns:
-      - pattern-regex: "(?s)\\A.*\\z"
-      - pattern-not-regex: 'octoprint\.plugin'
+      # The `[project]` table header, so that only migrated plugins are checked
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+      # Leave out files declaring the entry-point group
+      - pattern-not-regex: |-
+          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+          \A (?= .*? ^ [^\#\n]*?                       # a file with, on a line not commented out before it,
+            (["']) octoprint\.plugin \1 )              # the group name quoted as TOML requires because of its dot,
+          .* \z                                        # matched as a whole
     paths:
       include:
         - pyproject.toml
@@ -86,8 +101,15 @@ rules:
     languages: [generic]
     severity: MEDIUM
     patterns:
-      - pattern-regex: "(?s)\\A.*\\z"
-      - pattern-not-regex: 'requires-python'
+      # The `[project]` table header, so that only migrated plugins are checked
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+      # Leave out files declaring `requires-python`
+      - pattern-not-regex: |-
+          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+          \A (?= .*? ^ \h* (["']?) requires-python \1 \h* = )   # a file with the key, not commented out, possibly quoted,
+          .* \z                                        # matched as a whole
     paths:
       include:
         - pyproject.toml
