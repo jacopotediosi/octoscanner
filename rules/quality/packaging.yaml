@@ -3,15 +3,23 @@
 rules:
   - id: QLT-PKG-0001
     message: >
-      Plugin uses the legacy `octoprint_setuptools.create_plugin_setup_parameters()`
-      in `setup.py` and likely still relies on the old packaging method.
+      Plugin still declares its package metadata in `setup.py` instead of using
+      the modern `pyproject.toml` packaging.
     languages: [python]
     severity: MEDIUM
-    pattern: octoprint_setuptools.create_plugin_setup_parameters(...)
+    # The legacy packaging: either the `octoprint_setuptools` helper, which adds the
+    # plugin entry point itself, or the entry point declared directly in `setup()`
+    pattern-either:
+      - pattern: octoprint_setuptools.create_plugin_setup_parameters(...)
+      - pattern: '"octoprint.plugin"'
+    paths:
+      include:
+        - setup.py
     metadata:
       type: quality
       suggestion: >
-        Migrate your plugin to pyproject.toml packaging.
+        Migrate your plugin to pyproject.toml packaging, e.g. with the command
+        `octoprint dev plugin:migrate-to-pyproject --path /path/to/your/plugin/checkout`.
         See https://docs.octoprint.org/en/dev/plugins/migration_pyproject_toml.html.
   - id: QLT-PKG-0002
     message: >
