@@ -15,7 +15,8 @@ from octoscanner.downloader import download_octoprint, download_plugins
 from octoscanner.generator import generate
 from octoscanner.scanner import scan
 
-from .formatter import format_scan_results_json, format_scan_results_text
+from .exit_codes import ExitCode
+from .formatter import print_scan_results_json, print_scan_results_text
 
 if TYPE_CHECKING:
     import argparse
@@ -92,7 +93,7 @@ def cmd_scan(args: argparse.Namespace) -> None:
     for rule_id in args.exclude_rule:
         extra_args += ["--exclude-rule", rule_id]
 
-    results = scan(
+    scan_report = scan(
         plugin_paths=plugin_paths,
         rule_files=rule_files,
         extra_args=extra_args,
@@ -100,12 +101,12 @@ def cmd_scan(args: argparse.Namespace) -> None:
     )
 
     if args.format == "json":
-        format_scan_results_json(results, args, rule_files)
+        print_scan_results_json(scan_report, args, rule_files)
     else:
-        format_scan_results_text(results, args, rule_files)
+        print_scan_results_text(scan_report, args, rule_files)
 
-    if any(result.has_issues for _, result in results):
-        sys.exit(1)
+    if any(result.has_issues for _, result in scan_report.results):
+        sys.exit(ExitCode.ISSUES_FOUND)
 
 
 # ---------------------------------------------------------------------------

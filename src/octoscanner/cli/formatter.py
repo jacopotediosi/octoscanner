@@ -3,10 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sys
-from collections import Counter
-from dataclasses import asdict
 from datetime import UTC, datetime
-from enum import Enum
 from typing import TYPE_CHECKING, TextIO
 
 import yaml
@@ -17,7 +14,9 @@ from rich.table import Table
 from rich.text import Text
 
 from octoscanner import RULES_DIR, get_version
-from octoscanner.models import Finding, RuleFileMetadata, ScanResult
+from octoscanner.models import Finding, RuleFileMetadata, ScanReport, ScanResult
+
+from .json_report import build_json_error_report, build_json_report
 
 if TYPE_CHECKING:
     import argparse
@@ -167,8 +166,8 @@ def _collect_rule_files_metadata(rule_paths: list[Path]) -> list[tuple[str, Rule
     return results
 
 
-def format_scan_results_text(
-    scan_results: list[tuple[Path, ScanResult]],
+def print_scan_results_text(
+    scan_report: ScanReport,
     args: argparse.Namespace,
     rule_files: list[Path],
     out: TextIO = sys.stdout,
@@ -178,15 +177,15 @@ def format_scan_results_text(
     Includes per-plugin findings and aggregated rule statistics.
 
     Args:
-        scan_results (list[tuple[Path, ScanResult]]): List of (plugin_path, scan_result) tuples to format.
+        scan_report (ScanReport): Results of the scan to print.
         args (argparse.Namespace): Parsed CLI arguments.
         rule_files (list[Path]): Rule YAML files or directories used by the
             scan.
         out (TextIO): Output stream to write to.
 
     Examples:
-        >>> format_scan_results_text(results, args, rule_files)
-        >>> format_scan_results_text(results, args, rule_files, out=sys.stderr)
+        >>> print_scan_results_text(scan_report, args, rule_files)
+        >>> print_scan_results_text(scan_report, args, rule_files, out=sys.stderr)
 
     """
 
@@ -353,53 +352,42 @@ def format_scan_results_text(
             title=Text(f"Plugins without issues ({len(plugin_paths)})", style=_get_style("header")),
         )
 
-    def build_rule_stats_panel(scan_results: list[tuple[Path, ScanResult]]) -> Panel | None:
+    def build_rule_stats_panel(scan_report: ScanReport) -> Panel | None:
         """Build a panel with aggregated rule statistics.
 
         Aggregates rule match counts across all plugins and displays them
         in a tabular format sorted by frequency.
 
         Args:
-            scan_results (list[tuple[Path, ScanResult]]): List of (plugin_path, scan_result) tuples.
+            scan_report (ScanReport): Results of the scan.
 
         Returns:
             Panel | None: A ``Panel`` containing the rule statistics table, or ``None`` if no matches.
 
         Examples:
-            >>> stats = build_rule_stats_panel(scan_results)
+            >>> stats = build_rule_stats_panel(scan_report)
 
         """
-        rule_counter = Counter()
-        plugins_by_rule = {}
-        rule_info = {}
-        plugins_with_matches = 0
-
-        for plugin_path, scan_result in scan_results:
-            if scan_result.findings:
-                plugins_with_matches += 1
-            for finding in scan_result.findings:
-                rule_counter[finding.rule.id] += 1
-                plugins_by_rule.setdefault(finding.rule.id, set()).add(plugin_path)
-                rule_info[finding.rule.id] = finding.rule.message.strip().split("\n")[0]
-
-        if not rule_counter:
+        rule_statistics = scan_report.rule_statistics()
+        if not rule_statistics:
             return None
 
-        total_rules = len(rule_counter)
-        total_matches = sum(rule_counter.values())
-        total_plugins = len(scan_results)
+        total_rules = len(rule_statistics)
+        total_matches = sum(statistic.total_matches for statistic in rule_statistics)
+        plugins_with_matches = sum(1 for _, scan_result in scan_report.results if scan_result.findings)
+        total_plugins = len(scan_report.results)
 
         table = Table(box=None, show_header=True, padding=(0, 2, 0, 0))
         table.add_column("Total\nmatches", justify="right")
         table.add_column("Plugins\nmatched", justify="right")
         table.add_column("Rule ID")
         table.add_column("Message")
-        for rule_id, count in rule_counter.most_common():
+        for statistic in rule_statistics:
             table.add_row(
-                str(count),
-                str(len(plugins_by_rule[rule_id])),
-                rule_id,
-                _style_code_fragments(rule_info[rule_id]),
+                str(statistic.total_matches),
+                str(statistic.plugins_matched),
+                statistic.rule_id,
+                _style_code_fragments(statistic.message.strip().split("\n")[0]),
             )
 
         return Panel(
@@ -411,6 +399,10 @@ def format_scan_results_text(
             ),
         )
 
+    for warning in scan_report.warnings:
+        print(f"Warning: {warning}", file=sys.stderr)
+
+    scan_results = scan_report.results
     color = not args.no_color and out.isatty()
     console = Console(file=out, no_color=not color, highlight=False)
 
@@ -432,7 +424,7 @@ def format_scan_results_text(
     if plugins_without_issues_panel:
         footer_panels.append(plugins_without_issues_panel)
 
-    rule_stats_panel = build_rule_stats_panel(scan_results)
+    rule_stats_panel = build_rule_stats_panel(scan_report)
     if rule_stats_panel:
         footer_panels.append(rule_stats_panel)
 
@@ -451,77 +443,38 @@ def format_scan_results_text(
     console.print(outer_panel)
 
 
-def format_scan_results_json(
-    scan_results: list[tuple[Path, ScanResult]],
+def print_scan_results_json(
+    scan_report: ScanReport,
     _args: argparse.Namespace,
     rule_files: list[Path],
     out: TextIO = sys.stdout,
 ) -> None:
-    """Format scan results as JSON.
-
-    Outputs a JSON object containing per-plugin findings and aggregated rule statistics.
+    """Print scan results as JSON.
 
     Args:
-        scan_results (list[tuple[Path, ScanResult]]): List of (plugin_path, scan_result) tuples to format.
+        scan_report (ScanReport): Results of the scan to print.
         _args (argparse.Namespace): Parsed CLI arguments.
         rule_files (list[Path]): Rule YAML files or directories used by the
             scan.
         out (TextIO): Output stream to write to.
 
     Examples:
-        >>> format_scan_results_json(results, args, rule_files)
-        >>> format_scan_results_json(results, args, rule_files, out=open("out.json", "w"))
+        >>> print_scan_results_json(scan_report, args, rule_files)
+        >>> print_scan_results_json(scan_report, args, rule_files, out=open("out.json", "w"))
 
     """
-    rule_counter = Counter()
-    plugins_by_rule = {}
-    rule_info = {}
+    report = build_json_report(scan_report, _collect_rule_files_metadata(rule_files))
+    json.dump(report, out, indent=2)
+    out.write("\n")
 
-    plugins_data = []
-    for plugin_path, scan_result in scan_results:
-        for finding in scan_result.findings:
-            rule_counter[finding.rule.id] += 1
-            plugins_by_rule.setdefault(finding.rule.id, set()).add(plugin_path)
-            rule_info[finding.rule.id] = finding.rule.message
 
-        plugins_data.append(
-            {
-                "plugin_path": str(plugin_path),
-                "summary": {
-                    scan_result_attr: len(getattr(scan_result, scan_result_attr))
-                    for _, scan_result_attr, _ in FINDING_SECTIONS
-                },
-                **{
-                    scan_result_attr: [asdict(f) for f in getattr(scan_result, scan_result_attr)]
-                    for _, scan_result_attr, _ in FINDING_SECTIONS
-                },
-            },
-        )
+def print_error_json(error: Exception, out: TextIO = sys.stdout) -> None:
+    """Print the error of a failed command as JSON.
 
-    rule_stats = [
-        {
-            "rule_id": rule_id,
-            "total_matches": count,
-            "plugins_matched": len(plugins_by_rule[rule_id]),
-            "message": rule_info[rule_id],
-        }
-        for rule_id, count in rule_counter.most_common()
-    ]
+    Args:
+        error (Exception): Error that made the command fail.
+        out (TextIO): Output stream to write to.
 
-    data = {
-        "octoscanner_version": get_version(),
-        "rule_files": [
-            {"path": path, **(asdict(meta) if meta is not None else {})}
-            for path, meta in _collect_rule_files_metadata(rule_files)
-        ],
-        "plugins": plugins_data,
-        "rule_statistics": rule_stats,
-    }
-
-    json.dump(
-        data,
-        out,
-        indent=2,
-        default=lambda obj: obj.value if isinstance(obj, Enum) else str(obj),
-    )
+    """
+    json.dump(build_json_error_report(error), out, indent=2)
     out.write("\n")

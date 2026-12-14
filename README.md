@@ -64,11 +64,94 @@ You can also exclude specific rules during scanning with `--exclude-rule` (e.g.,
 
 #### CI Integration
 
-Octoscanner returns exit code `1` if any scanned plugin has issues, making CI integration straightforward. Use `octoscanner scan` in your workflow, optionally with `--no-color` or `--format json`.
+Use `octoscanner scan` in your workflow, optionally with `--no-color` or `--format json`. Its exit code tells whether the scanned plugins have issues, making CI integration straightforward:
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | The scan completed, and no scanned plugin has issues |
+| `1` | At least one scanned plugin has issues |
+| `2` | The scan failed, e.g. because of invalid arguments or internal errors |
 
 Alternatively, [integrate Semgrep directly into your CI](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs) using Octoscanner's generated rules.
 
 Consider [Opengrep](https://www.opengrep.dev/) as an alternative - in my tests it cuts scan time in half compared to Semgrep, saving CI minutes.
+
+#### JSON output
+
+With `--format json`, the scan prints a single JSON object to stdout:
+
+```json
+{
+  "octoscanner_version": "0.1.0",
+  "errors": [],
+  "warnings": [
+    {
+      "engine": "Semgrep",
+      "type": "PartialParsing",
+      "path": "/path/to/my_plugin/extras/old_script.py",
+      "message": "Syntax error at line /path/to/my_plugin/extras/old_script.py:24: `=` was unexpected"
+    }
+  ],
+  "rule_files": [
+    {
+      "path": "breaking/python_removal.yaml",
+      "octoscanner_version": "0.1.0",
+      "generated_at": "2026-12-12T17:07:18+00:00",
+      "octoprint_versions": ["1.4.0", "1.5.0", "2.0.0"]
+    },
+    {
+      "path": "security/api.yaml",
+      "octoscanner_version": null,
+      "generated_at": null,
+      "octoprint_versions": null
+    }
+  ],
+  "plugins": [
+    {
+      "plugin_path": "/path/to/my_plugin",
+      "summary": {"breaking": 1, "security": 0, "deprecation": 0, "quality": 0},
+      "breaking": [
+        {
+          "rule": {
+            "id": "REM-0442",
+            "type": "breaking",
+            "message": "`octoprint.server.admin_permission` was deprecated since 1.4.0 and has been removed.",
+            "severity": "CRITICAL",
+            "suggestion": "Remove usage of `octoprint.server.admin_permission`.",
+            "since": "2.0.0"
+          },
+          "file_path": "octoprint_my_plugin/__init__.py",
+          "line_number": 18,
+          "end_line_number": 18,
+          "code_snippet": "      17 | import octoprint.plugin\n  >   18 | from octoprint.server import admin_permission\n      19 | "
+        }
+      ],
+      "security": [],
+      "deprecation": [],
+      "quality": []
+    }
+  ],
+  "rule_statistics": [
+    {
+      "rule_id": "REM-0442",
+      "total_matches": 1,
+      "plugins_matched": 1,
+      "message": "`octoprint.server.admin_permission` was deprecated since 1.4.0 and has been removed."
+    }
+  ]
+}
+```
+
+| Key | Content |
+|-----|---------|
+| `octoscanner_version` | Octoscanner version that ran the scan |
+| `errors` | Errors that made the scan fail, each with the `engine` that reported it, its `type`, the `path` it is about and its `message`; the first three are `null` when unknown. Empty when the scan completed |
+| `warnings` | Warnings of the scan, e.g. about files that Semgrep or Opengrep scanned only in part, with the same fields as `errors` |
+| `rule_files` | Rule files used by the scan, with their `path` and, for generated files, the `octoscanner_version`, `generated_at` and `octoprint_versions` that produced them (`null` for hand-written files) |
+| `plugins` | Each scanned plugin, with its `plugin_path`, a `summary` with the number of findings per category, and the findings in `breaking`, `security`, `deprecation` and `quality`. Each finding has the `rule` that reported it (`id`, `type`, `message`, `severity`, `suggestion`, `since`), the `file_path` relative to the plugin folder, the `line_number`, the `end_line_number` and a numbered `code_snippet` |
+| `rule_statistics` | Rules that matched, most matched first, with their `rule_id`, `total_matches`, `plugins_matched` and `message` |
+
+When the scan fails, `rule_files`, `plugins` and `rule_statistics` are empty, and the exit code is `2`.
 
 ### Generate rules
 

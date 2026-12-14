@@ -8,6 +8,8 @@ from pathlib import Path
 from octoscanner import PLUGINS_SRC_DIR
 
 from .commands import cmd_download_octoprint, cmd_download_plugins, cmd_generate, cmd_scan
+from .exit_codes import ExitCode
+from .formatter import print_error_json
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -111,7 +113,12 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     # --- scan sub-command ---
-    scan_parser = sub.add_parser("scan", help="Scan a plugin directory")
+    scan_parser = sub.add_parser(
+        "scan",
+        help="Scan a plugin directory",
+        epilog="exit codes:\n" + "\n".join(f"  {code.value}  {code.description}" for code in ExitCode),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     scan_parser.set_defaults(func=cmd_scan)
     scan_parser.add_argument("plugin_paths", nargs="+", type=Path, help="Path(s) to the plugin folder(s)")
     scan_parser.add_argument(
@@ -167,5 +174,8 @@ def main(argv: list[str] | None = None) -> None:
     try:
         args.func(args)
     except Exception as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        raise SystemExit(1) from exc
+        if getattr(args, "format", None) == "json":
+            print_error_json(exc)
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(ExitCode.ERROR) from exc

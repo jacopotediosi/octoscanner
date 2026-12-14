@@ -3,16 +3,36 @@ from __future__ import annotations
 import json
 import linecache
 import subprocess
-import sys
 from pathlib import Path
 
 from packaging.version import Version
 
 from . import PLUGINS_SRC_DIR
-from .models import Finding, Rule, RuleType, ScanResult
+from .models import Finding, Rule, RuleType, ScanEngineMessage, ScanReport, ScanResult
 
 SNIPPET_CONTEXT_LINES = 1
 """Lines of context around matched lines in code snippets."""
+
+
+class EngineError(RuntimeError):
+    """Failure of the scan engine (e.g., Semgrep/Opengrep).
+
+    Attributes:
+        errors (list[ScanEngineMessage]): Errors that the engine reported, if any.
+        warnings (list[ScanEngineMessage]): Warnings that the engine reported, if any.
+
+    """
+
+    def __init__(
+        self,
+        message: str,
+        errors: list[ScanEngineMessage] | None = None,
+        warnings: list[ScanEngineMessage] | None = None,
+    ) -> None:
+        """Initialize the error."""
+        super().__init__(message + "".join(f"\n  {error}" for error in errors or []))
+        self.errors = errors or []
+        self.warnings = warnings or []
 
 
 def scan(
@@ -21,9 +41,9 @@ def scan(
     extra_args: list[str] | None = None,
     *,
     use_opengrep: bool = False,
-) -> list[tuple[Path, ScanResult]]:
+) -> ScanReport:
     """Scan plugin directories by running Semgrep/Opengrep once and mapping results."""
-    semgrep_results = _run_semgrep(plugin_paths, rule_files, extra_args, use_opengrep=use_opengrep)
+    semgrep_results, warnings = _run_semgrep(plugin_paths, rule_files, extra_args, use_opengrep=use_opengrep)
 
     # Pre-compute plugin_paths_set
     plugin_paths_set = {plugin_path.resolve(): plugin_path for plugin_path in plugin_paths}
@@ -35,17 +55,18 @@ def scan(
         # Walk up parents to find matching plugin path
         plugin_path = _find_plugin_path_by_file_path(semgrep_result_abs_path, plugin_paths_set)
         if plugin_path is None:
-            continue
+            tool_name = "Opengrep" if use_opengrep else "Semgrep"
+            msg = f"{tool_name} reported a finding outside the scanned plugins: {semgrep_result_abs_path}"
+            raise EngineError(msg, warnings=warnings)
         finding = _semgrep_json_to_finding(semgrep_result, plugin_path)
-        if finding is not None:
-            findings_by_plugin_path[plugin_path].append(finding)
+        findings_by_plugin_path[plugin_path].append(finding)
 
     scan_results = []
     for plugin_path in plugin_paths:
         findings = sorted(findings_by_plugin_path[plugin_path], key=lambda f: f.rule.id)
         scan_results.append((plugin_path, ScanResult(findings)))
 
-    return scan_results
+    return ScanReport(results=scan_results, warnings=warnings)
 
 
 # ---------------------------------------------------------------------------
@@ -59,8 +80,8 @@ def _run_semgrep(
     extra_args: list[str] | None = None,
     *,
     use_opengrep: bool = False,
-) -> list[dict]:
-    """Run semgrep/opengrep with the given rule files and return the JSON results list."""
+) -> tuple[list[dict], list[ScanEngineMessage]]:
+    """Run semgrep/opengrep with the given rule files and return the JSON results list, with the engine's warnings."""
     tool_name = "Opengrep" if use_opengrep else "Semgrep"
 
     configs = [arg for rf in rule_files for arg in ("--config", str(rf))]
@@ -100,16 +121,76 @@ def _run_semgrep(
             *targets_str,
         ]
 
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)  # noqa: S603 - no shell, args from the CLI
-    if result.returncode not in (0, 1):
-        print(result.stderr, file=sys.stderr)
-        return []
+    # Run the scan engine
     try:
-        data = json.loads(result.stdout)
+        completed = subprocess.run(cmd, capture_output=True, text=True, check=False)  # noqa: S603 - no shell, args from the CLI
+    except FileNotFoundError as exc:
+        msg = f"{tool_name} is not installed or not on PATH"
+        raise EngineError(msg) from exc
+
+    # Read the JSON report
+    try:
+        report = json.loads(completed.stdout)
     except json.JSONDecodeError:
-        print(f"{tool_name} returned invalid JSON", file=sys.stderr)
-        return []
-    return data.get("results", [])
+        report = None
+    if not (
+        isinstance(report, dict)
+        and isinstance(report.get("results"), list)
+        and isinstance(report.get("errors", []), list)
+    ):
+        details = completed.stderr.strip() or "no error message"
+        msg = f"{tool_name} exited with code {completed.returncode} without a JSON report: {details}"
+        raise EngineError(msg)
+
+    # Split the errors from the warnings
+    errors, warnings = [], []
+    for entry in report.get("errors", []):
+        is_warning = isinstance(entry, dict) and entry.get("level") in ("warn", "info")
+        (warnings if is_warning else errors).append(_scan_engine_message(entry, tool_name))
+
+    # Fail on any error or non-zero exit code
+    if errors or completed.returncode != 0:
+        msg = f"{tool_name} failed with exit code {completed.returncode}"
+        if not errors:
+            msg += f": {completed.stderr.strip() or 'no error message'}"
+        raise EngineError(msg, errors, warnings)
+
+    return report["results"], warnings
+
+
+def _scan_engine_message(entry: object, engine: str) -> ScanEngineMessage:
+    """Build the message of an error or warning reported by the scan engine.
+
+    Args:
+        entry (object): Error or warning, as reported by the scan engine.
+        engine (str): Name of the engine that reported ``entry``, e.g. ``"Semgrep"``.
+
+    Returns:
+        ScanEngineMessage: Kind, file and single-line message of ``entry``.
+
+    """
+    if not isinstance(entry, dict):
+        return ScanEngineMessage(engine=engine, type=None, path=None, message=str(entry))
+
+    # Take the kind, which some entries give as a list starting with it
+    kind = entry.get("type")
+    if isinstance(kind, list):
+        kind = kind[0] if kind else None
+
+    # Take the message, which some entries give only in their long or short form
+    message = entry.get("message") or entry.get("long_msg") or entry.get("short_msg") or ""
+
+    # Take the file, which some entries give only in their spans
+    spans = entry.get("spans")
+    span_file = spans[0].get("file") if isinstance(spans, list) and spans and isinstance(spans[0], dict) else None
+    path = entry.get("path") or span_file
+
+    return ScanEngineMessage(
+        engine=engine,
+        type=str(kind) if kind else None,
+        path=str(path) if path else None,
+        message=" ".join(str(message).split()),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -130,11 +211,9 @@ def _find_plugin_path_by_file_path(file_path: Path, plugin_paths_set: dict[Path,
 def _semgrep_json_to_finding(
     semgrep_result: dict,
     plugin_path: Path,
-) -> Finding | None:
+) -> Finding:
     """Convert a single Semgrep JSON result into a Finding object."""
     rule = _parse_rule(semgrep_result)
-    if rule is None:
-        return None
 
     abs_path = semgrep_result.get("path", "")
     try:
@@ -157,20 +236,31 @@ def _semgrep_json_to_finding(
     )
 
 
-def _parse_rule(item: dict) -> Rule | None:
-    """Build a Rule from a single Semgrep JSON result item."""
+def _parse_rule(item: dict) -> Rule:
+    """Build a Rule from a single Semgrep/Opengrep JSON result item.
+
+    Args:
+        item (dict): Result of the Semgrep/Opengrep JSON output.
+
+    Returns:
+        Rule: Rule that reported ``item``.
+
+    Raises:
+        ValueError: If the metadata of the rule that reported ``item`` is invalid.
+
+    """
     extra = item.get("extra", {})
     meta = extra.get("metadata", {})
-    if "type" not in meta:
-        return None
-
-    try:
-        rule_type = RuleType(meta["type"])
-    except ValueError:
-        return None
-
     check_id = item.get("check_id", "")
     rule_id = check_id.rsplit(".", 1)[-1]
+
+    try:
+        rule_type = RuleType(meta.get("type"))
+    except ValueError as exc:
+        valid_types = ", ".join(rule_type.value for rule_type in RuleType)
+        msg = f"Rule {rule_id} has no valid metadata type: {meta.get('type')!r} is not one of {valid_types}"
+        raise ValueError(msg) from exc
+
     since = Version(str(meta["since"])) if "since" in meta else None
 
     return Rule(

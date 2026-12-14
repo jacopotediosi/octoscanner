@@ -1,11 +1,19 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from packaging.version import Version
+
+
+# ---------------------------------------------------------------------------
+# Rules
+# ---------------------------------------------------------------------------
 
 
 class RuleType(Enum):
@@ -36,6 +44,11 @@ class Rule:
     severity: str
     suggestion: str | None = None
     since: Version | None = None
+
+
+# ---------------------------------------------------------------------------
+# Scan results
+# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -79,3 +92,65 @@ class ScanResult:
     def has_issues(self) -> bool:
         """Whether any finding was reported."""
         return len(self.findings) > 0
+
+
+@dataclass(frozen=True)
+class ScanEngineMessage:
+    """An error or warning that the scan engine (e.g., Semgrep/Opengrep) reports about a scan."""
+
+    engine: str
+    type: str | None
+    path: str | None
+    message: str
+
+    def __str__(self) -> str:
+        """Describe the message on a single line."""
+        message = self.message
+        if self.path and self.path not in message:
+            message = f"{message} ({self.path})"
+        return f"{self.engine}: {self.type}: {message}" if self.type else f"{self.engine}: {message}"
+
+
+@dataclass(frozen=True)
+class RuleStatistic:
+    """How often a rule matched across the scanned plugins."""
+
+    rule_id: str
+    total_matches: int
+    plugins_matched: int
+    message: str
+
+
+@dataclass
+class ScanReport:
+    """Results of a scan on one or more plugins.
+
+    Attributes:
+        results (list[tuple[Path, ScanResult]]): Each scanned plugin, with its findings.
+        warnings (list[ScanEngineMessage]): Warnings of the engine, e.g. about files it scanned only in part.
+
+    """
+
+    results: list[tuple[Path, ScanResult]]
+    warnings: list[ScanEngineMessage] = field(default_factory=list)
+
+    def rule_statistics(self) -> list[RuleStatistic]:
+        """Return how often each rule matched, most matched rules first."""
+        matches = Counter()
+        plugins_by_rule = {}
+        messages = {}
+        for plugin_path, scan_result in self.results:
+            for finding in scan_result.findings:
+                matches[finding.rule.id] += 1
+                plugins_by_rule.setdefault(finding.rule.id, set()).add(plugin_path)
+                messages[finding.rule.id] = finding.rule.message
+
+        return [
+            RuleStatistic(
+                rule_id=rule_id,
+                total_matches=count,
+                plugins_matched=len(plugins_by_rule[rule_id]),
+                message=messages[rule_id],
+            )
+            for rule_id, count in matches.most_common()
+        ]
