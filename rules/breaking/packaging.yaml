@@ -1,0 +1,35 @@
+# Packaging rules for OctoPrint plugins that stop the plugin from installing or working
+
+rules:
+  - id: BRK-PKG-0001
+    message: >
+      `pyproject.toml` does not declare an OctoPrint plugin entry-point. Without
+      `[project.entry-points."octoprint.plugin"]`, OctoPrint cannot discover or
+      load the plugin.
+    languages: [generic]
+    severity: CRITICAL
+    patterns:
+      # The `[project]` table header, so that only migrated plugins are checked
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+      # Leave out files declaring the entry-point group, or leaving the entry points to
+      # `setup.py` through `dynamic`
+      - pattern-not-regex: |-
+          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+          \A (?= .*? ^ [^\#\n]*?                       # a file with, on a line not commented out before it,
+                 (["']) octoprint\.plugin \1           # the group name quoted as TOML requires because of its dot,
+               | .*? ^ \h* dynamic \h* = [^\]]*?       # or with dynamic
+                 ["'] entry-points ["'] )              # entry points,
+          .* \z                                        # matched as a whole
+    paths:
+      include:
+        - pyproject.toml
+    metadata:
+      type: breaking
+      suggestion: |
+        Add the entry-point to `pyproject.toml`:
+        ```toml
+        [project.entry-points."octoprint.plugin"]
+        your_plugin_id = "octoprint_your_plugin"
+        ```

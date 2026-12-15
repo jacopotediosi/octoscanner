@@ -88,35 +88,6 @@ rules:
         requires = ["setuptools>=68"]
         build-backend = "setuptools.build_meta"
         ```
-  - id: QLT-PKG-0005
-    message: >
-      `pyproject.toml` does not declare an OctoPrint plugin entry-point. Without
-      `[project.entry-points."octoprint.plugin"]`, OctoPrint cannot discover or
-      load the plugin.
-    languages: [generic]
-    severity: MEDIUM
-    patterns:
-      # The `[project]` table header, so that only migrated plugins are checked
-      - pattern-regex: |-
-          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
-          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
-      # Leave out files declaring the entry-point group
-      - pattern-not-regex: |-
-          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
-          \A (?= .*? ^ [^\#\n]*?                       # a file with, on a line not commented out before it,
-            (["']) octoprint\.plugin \1 )              # the group name quoted as TOML requires because of its dot,
-          .* \z                                        # matched as a whole
-    paths:
-      include:
-        - pyproject.toml
-    metadata:
-      type: quality
-      suggestion: |
-        Add the entry-point to `pyproject.toml`:
-        ```toml
-        [project.entry-points."octoprint.plugin"]
-        your_plugin_id = "octoprint_your_plugin"
-        ```
   - id: QLT-PKG-0006
     message: >
       `pyproject.toml` does not declare `requires-python`. This field prevents
