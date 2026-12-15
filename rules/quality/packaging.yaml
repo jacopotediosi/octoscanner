@@ -374,3 +374,33 @@ rules:
         plugin_author_email = "john.doe@example.com"
         ```
         To list several authors with their own addresses, migrate the plugin to `pyproject.toml`.
+  - id: QLT-PKG-0012
+    message: >
+      A dependency is pinned to an exact version. This is discouraged, because it increases
+      the risk of conflicts with OctoPrint or other plugins.
+    languages: [generic]
+    severity: MEDIUM
+    pattern-regex: |-
+      (?mx)                                              # m: `^` at each line, x: ignore spaces and `#` comments
+      (?:
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \] \N*+   # in `pyproject.toml`, the `[project]` table
+          (?: \R (?! \h* \[ ) \N*+ )*?                   # with, before the next table,
+          \R \h* (["']?) dependencies \1 \h* = \h* \[    # the `dependencies` list,
+        | ^ (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # or in `setup.py`, on a line, past code and strings but no comment,
+          (?<![\w-]) (["']?) (?: plugin_requires | install_requires ) \2 \h* [=:] \h* \[   # the `plugin_requires` or `install_requires` list,
+        | (?<= ["'] ) \G                                 # or right after a previous finding in the same list
+      )
+      (?> " (?: [^"\\\n] | \\. )* " | ' (?: [^'\\\n] | \\. )* ' | \# \N* | [^\]"'\#] )*?   # past other items and comments,
+      \K [rRuU]? (["'])                                  # an item
+      \h* (?! (?i: octoprint ) (?! [\w.-] ) )            # for a package other than OctoPrint itself,
+      [A-Za-z0-9] [\w.-]* \h* (?: \[ [^\]"'\n]* \] )?    # with a name and optional extras,
+      (?= (?: (?!\3) [^;@\n] )*? (?<! [<>!~=] ) ===? \h* [\w.+!-]++ (?! \* ) )   # whose specifier (not a marker or URL) has an exact `==` or `===` clause,
+      (?: (?!\3) [^\\\n] | \\. )* \3                     # up to its closing quote
+    paths:
+      include:
+        - pyproject.toml
+        - setup.py
+    metadata:
+      type: quality
+      suggestion: >
+        Use a version range instead, e.g. `pkg>=1.2,<2` or `pkg~=1.2`.
