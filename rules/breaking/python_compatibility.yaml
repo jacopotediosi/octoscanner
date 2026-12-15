@@ -1,4 +1,4 @@
-# OctoPrint Python compatibility rules
+# Octoscanner breaking rules: Python compatibility
 
 _octoscanner:
   octoscanner_version: 0.1.0
@@ -20,7 +20,7 @@ _octoscanner:
   - 2.1.0 (dev branch)
 
 rules:
-- id: PY-COM-0003
+- id: BRK-PY-COM-0003
   message: OctoPrint 2.1.0 supports only Python `>=3.11, <3.16`, but the plugin's
     `__plugin_pythoncompat__` excludes all of these versions, so OctoPrint refuses
     to load the plugin. When `__plugin_pythoncompat__` is not set to a string at the

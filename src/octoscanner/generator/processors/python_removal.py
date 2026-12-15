@@ -372,7 +372,7 @@ def _make_rule(
 
     Args:
         rem (Removal): The removal to convert into a rule.
-        rule_id (str): Unique rule identifier (e.g. ``"REM-0001"``).
+        rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SYM-0001"``).
         receivers_map (dict[str, list[str]]): Class -> receiver-variables
             mapping.
         was_deprecated (bool): Whether the symbol was previously deprecated.
@@ -392,13 +392,14 @@ def _make_rule(
         ... )
         >>> rule = _make_rule(
         ...     rem,
-        ...     rule_id="REM-0001",
+        ...     rule_id="BRK-PY-SYM-0001",
         ...     receivers_map={"User": ["User", "_user", "user"]},
         ...     was_deprecated=False,
         ...     dep_since=None,
         ... )
-        >>> rule
-        {'id': 'REM-0001',
+        >>> from pprint import pprint
+        >>> pprint(rule, sort_dicts=False, width=100)
+        {'id': 'BRK-PY-SYM-0001',
          'message': '`octoprint.access.User.getApiKey` has been removed.',
          'languages': ['python'],
          'severity': 'CRITICAL',
@@ -408,7 +409,7 @@ def _make_rule(
          'metadata': {'type': 'breaking',
                       'since': '1.8.0',
                       'suggestion': 'Remove usage of `octoprint.access.User.getApiKey`.',
-                      '_ref': 'User.getApiKey'}}
+                      '_ref': 'octoprint.access.User.getApiKey'}}
 
     """
     # Pick the message parts based on the symbol kind.

@@ -77,20 +77,20 @@ class RuleFileSpec:
 
     Attributes:
         path (str): Relative path under ``RULES_DIR``
-            (e.g. ``"deprecation/python_deprecation.yaml"``).
+            (e.g. ``"deprecation/python_symbols.yaml"``).
         title (str): Human-readable title of the rule file.
         rules_type (str): Rules type (e.g. ``"deprecation"``, ``"breaking"``).
-        id_prefix (str): ID prefix of the rules in the file (e.g. ``"DEP"``,
-            ``"STG-REM"``).
+        id_prefix (str): ID prefix of the rules in the file (e.g. ``"DEP-PY-SYM"``,
+            ``"BRK-PY-STG"``).
         severity (str): Default Semgrep severity for rules in this file
             (e.g. ``"MEDIUM"``, ``"HIGH"``, ``"CRITICAL"``).
 
     Examples:
         >>> spec = RuleFileSpec(
-        ...     path="deprecation/python_deprecation.yaml",
-        ...     title="OctoPrint Python deprecations",
+        ...     path="deprecation/python_symbols.yaml",
+        ...     title="Octoscanner deprecation rules: Python symbols",
         ...     rules_type="deprecation",
-        ...     id_prefix="DEP",
+        ...     id_prefix="DEP-PY-SYM",
         ...     severity="MEDIUM",
         ... )
 
@@ -111,61 +111,61 @@ class RuleFile(Enum):
 
     Examples:
         >>> RuleFile.python_deprecation.value.path
-        'deprecation/python_deprecation.yaml'
+        'deprecation/python_symbols.yaml'
         >>> RuleFile.python_deprecation.value.id_prefix
-        'DEP'
+        'DEP-PY-SYM'
         >>> RuleFile.python_deprecation.value.severity
         'MEDIUM'
 
     """
 
     python_deprecation = RuleFileSpec(
-        path="deprecation/python_deprecation.yaml",
-        title="OctoPrint Python deprecation rules",
+        path="deprecation/python_symbols.yaml",
+        title="Octoscanner deprecation rules: Python symbols",
         rules_type="deprecation",
-        id_prefix="DEP",
+        id_prefix="DEP-PY-SYM",
         severity="MEDIUM",
     )
     python_removal = RuleFileSpec(
-        path="breaking/python_removal.yaml",
-        title="OctoPrint Python removal rules",
+        path="breaking/python_symbols.yaml",
+        title="Octoscanner breaking rules: Python symbols",
         rules_type="breaking",
-        id_prefix="REM",
+        id_prefix="BRK-PY-SYM",
         severity="CRITICAL",
     )
     python_signature_change = RuleFileSpec(
-        path="breaking/python_signature_change.yaml",
-        title="OctoPrint Python signature change rules",
+        path="breaking/python_signatures.yaml",
+        title="Octoscanner breaking rules: Python signatures",
         rules_type="breaking",
-        id_prefix="SIG",
+        id_prefix="BRK-PY-SIG",
         severity="HIGH",
     )
     python_settings_deprecation = RuleFileSpec(
-        path="deprecation/python_settings_deprecation.yaml",
-        title="OctoPrint Python settings deprecation rules",
+        path="deprecation/python_settings.yaml",
+        title="Octoscanner deprecation rules: Python settings",
         rules_type="deprecation",
-        id_prefix="STG-DEP",
+        id_prefix="DEP-PY-STG",
         severity="MEDIUM",
     )
     python_settings_removal = RuleFileSpec(
-        path="breaking/python_settings_removal.yaml",
-        title="OctoPrint Python settings removal rules",
+        path="breaking/python_settings.yaml",
+        title="Octoscanner breaking rules: Python settings",
         rules_type="breaking",
-        id_prefix="STG-REM",
+        id_prefix="BRK-PY-STG",
         severity="CRITICAL",
     )
     python_compatibility = RuleFileSpec(
         path="breaking/python_compatibility.yaml",
-        title="OctoPrint Python compatibility rules",
+        title="Octoscanner breaking rules: Python compatibility",
         rules_type="breaking",
-        id_prefix="PY-COM",
+        id_prefix="BRK-PY-COM",
         severity="CRITICAL",
     )
     python_hooks_removal = RuleFileSpec(
         path="breaking/python_hooks.yaml",
-        title="OctoPrint Python hook removal rules",
+        title="Octoscanner breaking rules: Python hooks",
         rules_type="breaking",
-        id_prefix="PY-HOOK-REM",
+        id_prefix="BRK-PY-HOOK",
         severity="CRITICAL",
     )
 

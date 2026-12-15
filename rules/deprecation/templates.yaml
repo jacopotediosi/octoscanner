@@ -1,4 +1,4 @@
-# OctoPrint template deprecation rules
+# Octoscanner deprecation rules: templates
 
 rules:
   - id: DEP-TPL-0001

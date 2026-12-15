@@ -1,4 +1,4 @@
-# OctoPrint Python hook removal rules
+# Octoscanner breaking rules: Python hooks
 
 _octoscanner:
   octoscanner_version: 0.1.0
@@ -20,7 +20,7 @@ _octoscanner:
   - 2.1.0 (dev branch)
 
 rules:
-- id: PY-HOOK-REM-0001
+- id: BRK-PY-HOOK-0001
   message: OctoPrint 1.2.0 declares the `octoprint.comm.protocol.gcode` hook obsolete
     and refuses to enable plugins that implement it.
   languages:

@@ -1,4 +1,4 @@
-# OctoPrint XSS security rules
+# Octoscanner security rules: XSS
 
 # Shared by every XSS rule below. Matches the values that are provably safe.
 _safe_expression: &safe_expression |-

@@ -1178,7 +1178,7 @@ def _make_rule(
 
     Args:
         breakage (SignatureBreakage): The breakage to convert into a rule.
-        rule_id (str): Unique rule identifier (e.g. ``"SIG-0001"``).
+        rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SIG-0001"``).
         receivers_map (dict[str, list[str]]): Class -> receiver-variables mapping.
 
     Returns:
@@ -1196,12 +1196,12 @@ def _make_rule(
         ... )
         >>> rule = _make_rule(
         ...     breakage,
-        ...     rule_id="SIG-0001",
+        ...     rule_id="BRK-PY-SIG-0001",
         ...     receivers_map={"FileManager": ["FileManager", "_file_manager"]},
         ... )
         >>> from pprint import pprint
         >>> pprint(rule, sort_dicts=False, width=100)
-        {'id': 'SIG-0001',
+        {'id': 'BRK-PY-SIG-0001',
          'message': 'Since OctoPrint 1.11.0, `octoprint.filemanager.FileManager.add_file` (commonly '
                     'accessed by plugins as `self._file_manager.add_file`) no longer accepts the keyword '
                     'argument `links`.',

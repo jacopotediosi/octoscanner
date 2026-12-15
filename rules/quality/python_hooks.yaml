@@ -1,7 +1,7 @@
-# Plugin hook rules for OctoPrint plugins
+# Octoscanner quality rules: Python hooks
 
 rules:
-  - id: QLT-HOOK-0001
+  - id: QLT-PY-HOOK-0001
     message: >
       Plugin does not register the `octoprint.plugin.softwareupdate.check_config` hook,
       so the OctoPrint's Software Update plugin cannot notify users about new releases.

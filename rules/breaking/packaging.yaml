@@ -1,4 +1,4 @@
-# Packaging rules for OctoPrint plugins that stop the plugin from installing or working
+# Octoscanner breaking rules: packaging
 
 rules:
   - id: BRK-PKG-0001

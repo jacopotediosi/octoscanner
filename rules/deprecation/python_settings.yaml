@@ -1,4 +1,4 @@
-# OctoPrint Python settings deprecation rules
+# Octoscanner deprecation rules: Python settings
 
 _octoscanner:
   octoscanner_version: 0.1.0
@@ -20,7 +20,7 @@ _octoscanner:
   - 2.1.0 (dev branch)
 
 rules:
-- id: STG-DEP-0001
+- id: DEP-PY-STG-0001
   message: The `webcam.cacheBuster` settings path is deprecated since OctoPrint 1.9.0
     and only kept reachable via a compatibility overlay. Please use the webcam system
     introduced with 1.9.0, this compatibility layer will be removed in a future release.
@@ -53,7 +53,7 @@ rules:
       introduced with 1.9.0, this compatibility layer will be removed in a future
       release.
     _ref: webcam.cacheBuster
-- id: STG-DEP-0002
+- id: DEP-PY-STG-0002
   message: The `webcam.snapshot` settings path is deprecated since OctoPrint 1.9.0
     and only kept reachable via a compatibility overlay. Please use the webcam system
     introduced with 1.9.0, this compatibility layer will be removed in a future release.
@@ -85,7 +85,7 @@ rules:
       introduced with 1.9.0, this compatibility layer will be removed in a future
       release.
     _ref: webcam.snapshot
-- id: STG-DEP-0003
+- id: DEP-PY-STG-0003
   message: The `webcam.snapshotSslValidation` settings path is deprecated since OctoPrint
     1.9.0 and only kept reachable via a compatibility overlay. Please use the webcam
     system introduced with 1.9.0, this compatibility layer will be removed in a future
@@ -124,7 +124,7 @@ rules:
       system introduced with 1.9.0, this compatibility layer will be removed in a
       future release.
     _ref: webcam.snapshotSslValidation
-- id: STG-DEP-0004
+- id: DEP-PY-STG-0004
   message: The `webcam.snapshotTimeout` settings path is deprecated since OctoPrint
     1.9.0 and only kept reachable via a compatibility overlay. Please use the webcam
     system introduced with 1.9.0, this compatibility layer will be removed in a future
@@ -161,7 +161,7 @@ rules:
       system introduced with 1.9.0, this compatibility layer will be removed in a
       future release.
     _ref: webcam.snapshotTimeout
-- id: STG-DEP-0005
+- id: DEP-PY-STG-0005
   message: The `webcam.stream` settings path is deprecated since OctoPrint 1.9.0 and
     only kept reachable via a compatibility overlay. Please use the webcam system
     introduced with 1.9.0, this compatibility layer will be removed in a future release.
@@ -192,7 +192,7 @@ rules:
     suggestion: Migrate away from `webcam.stream`. Please use the webcam system introduced
       with 1.9.0, this compatibility layer will be removed in a future release.
     _ref: webcam.stream
-- id: STG-DEP-0006
+- id: DEP-PY-STG-0006
   message: The `webcam.streamRatio` settings path is deprecated since OctoPrint 1.9.0
     and only kept reachable via a compatibility overlay. Please use the webcam system
     introduced with 1.9.0, this compatibility layer will be removed in a future release.
@@ -225,7 +225,7 @@ rules:
       introduced with 1.9.0, this compatibility layer will be removed in a future
       release.
     _ref: webcam.streamRatio
-- id: STG-DEP-0007
+- id: DEP-PY-STG-0007
   message: The `webcam.streamTimeout` settings path is deprecated since OctoPrint
     1.9.0 and only kept reachable via a compatibility overlay. Please use the webcam
     system introduced with 1.9.0, this compatibility layer will be removed in a future
@@ -260,7 +260,7 @@ rules:
       introduced with 1.9.0, this compatibility layer will be removed in a future
       release.
     _ref: webcam.streamTimeout
-- id: STG-DEP-0008
+- id: DEP-PY-STG-0008
   message: The `webcam.streamWebrtcIceServers` settings path is deprecated since OctoPrint
     1.9.0 and only kept reachable via a compatibility overlay. Please use the webcam
     system introduced with 1.9.0, this compatibility layer will be removed in a future
@@ -299,7 +299,7 @@ rules:
       webcam system introduced with 1.9.0, this compatibility layer will be removed
       in a future release.
     _ref: webcam.streamWebrtcIceServers
-- id: STG-DEP-0009
+- id: DEP-PY-STG-0009
   message: The `feature.autoUppercaseBlacklist` settings path is deprecated since
     OctoPrint 2.0.0 and only kept reachable via a compatibility overlay. "Blacklist"
     in settings keys has been changed to "blocklist". This compatibility layer will
@@ -338,7 +338,7 @@ rules:
       settings keys has been changed to "blocklist". This compatibility layer will
       be removed in a future release.
     _ref: feature.autoUppercaseBlacklist
-- id: STG-DEP-0010
+- id: DEP-PY-STG-0010
   message: The `serial` settings path is deprecated since OctoPrint 2.0.0 and only
     kept reachable via a compatibility overlay. Serial settings have been moved. Use
     plugins.serial_connector.*, printerConnection.*, or feature.notifySuppressedCommands
@@ -371,7 +371,7 @@ rules:
       printerConnection.*, or feature.notifySuppressedCommands as appropriate. This
       compatibility layer will be removed in a future release.
     _ref: serial
-- id: STG-DEP-0011
+- id: DEP-PY-STG-0011
   message: The `server.pluginBlacklist` settings path is deprecated since OctoPrint
     2.0.0 and only kept reachable via a compatibility overlay. "Blacklist" in settings
     keys has been changed to "blocklist". This compatibility layer will be removed

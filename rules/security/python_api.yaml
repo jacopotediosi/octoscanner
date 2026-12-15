@@ -1,7 +1,7 @@
-# OctoPrint API security rules
+# Octoscanner security rules: Python API
 
 rules:
-  - id: SEC-API-0001
+  - id: SEC-PY-API-0001
     message: >
       Plugin implements `SimpleApiPlugin` but does not override `is_api_protected()`.
       Until OctoPrint 2.1.0, the default implementation returns `False`, allowing
@@ -29,7 +29,7 @@ rules:
         Override `is_api_protected()` to explicitly return `True`. Note that this only
         controls authentication; you should also verify permissions explicitly in
         each API handler (e.g. `Permissions.PLUGIN_MYPLUGIN_ACCESS`).
-  - id: SEC-API-0002
+  - id: SEC-PY-API-0002
     message: >
       Plugin implements `is_api_protected()` but explicitly returns `False`, leaving
       `SimpleApi` endpoints accessible without authentication.
@@ -57,7 +57,7 @@ rules:
       suggestion: >
         Ensure this is intentional. Consider returning `True` and adding explicit
         permission checks in each API handler.
-  - id: SEC-API-0003
+  - id: SEC-PY-API-0003
     message: >
       Plugin implements `is_blueprint_protected()` but explicitly returns `False`,
       leaving the blueprint's dynamic endpoints accessible without authentication.
@@ -85,7 +85,7 @@ rules:
       suggestion: >
         Ensure this is intentional. Consider returning `True` and adding explicit
         permission checks in each endpoint handler (e.g. `Permissions.PLUGIN_MYPLUGIN_ACCESS`).
-  - id: SEC-API-0004
+  - id: SEC-PY-API-0004
     message: >
       Plugin implements `BlueprintPlugin` but does not override
       `is_blueprint_csrf_protected()`. Until OctoPrint 2.0.0, the default
@@ -114,7 +114,7 @@ rules:
         Override `is_blueprint_csrf_protected()` to return `True` and exempt only
         the endpoints that must not use CSRF protection via the
         `@octoprint.plugin.BlueprintPlugin.csrf_exempt()` decorator.
-  - id: SEC-API-0005
+  - id: SEC-PY-API-0005
     message: >
       Plugin implements `is_blueprint_csrf_protected()` but explicitly returns
       `False`, leaving the blueprint's endpoints exposed to CSRF attacks.
@@ -142,7 +142,7 @@ rules:
       suggestion: >
         Return `True` and exempt only the endpoints that genuinely cannot use CSRF
         protection via the `@octoprint.plugin.BlueprintPlugin.csrf_exempt()` decorator.
-  - id: SEC-API-0006
+  - id: SEC-PY-API-0006
     message: >
       Endpoint exempted from CSRF protection via `BlueprintPlugin.csrf_exempt()`.
       Ensure that the exemption is necessary and that the endpoint uses an
@@ -159,7 +159,7 @@ rules:
         Remove the decorator if not strictly required. Otherwise, document why
         the endpoint cannot use CSRF protection and ensure another anti-CSRF
         mechanism is in place.
-  - id: SEC-API-0007
+  - id: SEC-PY-API-0007
     message: >
       HTTP route registered with an OctoPrint-shipped handler that supports an
       `access_validation` kwarg, but no `access_validation` is passed. Routes

@@ -130,7 +130,7 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
 
     Args:
         dep (Deprecation): The deprecation to convert into a rule.
-        rule_id (str): Unique rule identifier (e.g. ``"DEP-0001"``).
+        rule_id (str): Unique rule identifier (e.g. ``"DEP-PY-SYM-0001"``).
         receivers_map (dict[str, list[str]]): Class -> receiver-variables
             mapping.
 
@@ -139,6 +139,8 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
             cannot produce a valid pattern.
 
     Examples:
+        >>> from pprint import pprint
+        >>> from octoscanner.generator.models import SymbolKind
         >>> dep = Deprecation(
         ...     name="getApiKey",
         ...     kind=SymbolKind.FUNCTION,
@@ -148,10 +150,10 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
         ...     module_path="octoprint.access",
         ...     line_number=42,
         ... )
-        >>> rule = _make_rule(dep, rule_id="DEP-0001", receivers_map={"User": ["User", "_user", "user"]})
-        >>> rule
-        {'id': 'DEP-0001',
-         'message': 'Use `octoprint.access.User.apikey`.',
+        >>> rule = _make_rule(dep, rule_id="DEP-PY-SYM-0001", receivers_map={"User": ["User", "_user", "user"]})
+        >>> pprint(rule, sort_dicts=False, width=100)
+        {'id': 'DEP-PY-SYM-0001',
+         'message': 'Use apikey.',
          'languages': ['python'],
          'severity': 'MEDIUM',
          'pattern-either': [{'pattern': 'User.getApiKey'},
@@ -160,7 +162,7 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
          'metadata': {'type': 'deprecation',
                       'since': '1.8.0',
                       'suggestion': 'Use `octoprint.access.User.apikey` instead.',
-                      '_ref': 'User.getApiKey'}}
+                      '_ref': 'octoprint.access.User.getApiKey'}}
 
     """
     # Fully qualify symbol names in message (e.g. "use foo instead" -> "use `module.Class.foo` instead")

@@ -18,7 +18,7 @@ def make_rule(rule_id: str, hook: str, since: str, *, obsolete: bool) -> dict:
     """Create a Semgrep rule for a plugin hook that an OctoPrint version no longer supports.
 
     Args:
-        rule_id (str): Unique rule ID (e.g. ``"PY-HOOK-REM-0001"``).
+        rule_id (str): Unique rule ID (e.g. ``"BRK-PY-HOOK-0001"``).
         hook (str): Name of the plugin hook.
         since (str): OctoPrint version that stopped supporting the plugin hook.
         obsolete (bool): Whether OctoPrint declares the plugin hook

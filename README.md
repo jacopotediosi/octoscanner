@@ -53,14 +53,14 @@ octoscanner scan /path/to/my_plugin
 octoscanner scan /path/to/plugin1 /path/to/plugin2
 
 # Filter by rule category or specific rule file
-octoscanner scan /path/to/my_plugin -r deprecation -r breaking/python_removal.yaml
+octoscanner scan /path/to/my_plugin -r deprecation -r breaking/python_symbols.yaml
 ```
 
 #### Ignore false positives
 
-Add [markers](https://semgrep.dev/docs/ignoring-files-folders-code#ignore-code-through-nosemgrep) (e.g., `# nosemgrep: REM-0001`, `// nosemgrep`) in your plugin code to skip specific lines or blocks.
+Add [markers](https://semgrep.dev/docs/ignoring-files-folders-code#ignore-code-through-nosemgrep) (e.g., `# nosemgrep: BRK-PY-SYM-0001`, `// nosemgrep`) in your plugin code to skip specific lines or blocks.
 
-You can also exclude specific rules during scanning with `--exclude-rule` (e.g., `octoscanner scan /path/to/my_plugin --exclude-rule REM-0001 --exclude-rule DEP-0002`).
+You can also exclude specific rules during scanning with `--exclude-rule` (e.g., `octoscanner scan /path/to/my_plugin --exclude-rule BRK-PY-SYM-0001 --exclude-rule DEP-PY-SYM-0002`).
 
 #### CI Integration
 
@@ -94,13 +94,13 @@ With `--format json`, the scan prints a single JSON object to stdout:
   ],
   "rule_files": [
     {
-      "path": "breaking/python_removal.yaml",
+      "path": "breaking/python_symbols.yaml",
       "octoscanner_version": "0.1.0",
       "generated_at": "2026-12-12T17:07:18+00:00",
       "octoprint_versions": ["1.4.0", "1.5.0", "2.0.0"]
     },
     {
-      "path": "security/api.yaml",
+      "path": "security/python_api.yaml",
       "octoscanner_version": null,
       "generated_at": null,
       "octoprint_versions": null
@@ -113,7 +113,7 @@ With `--format json`, the scan prints a single JSON object to stdout:
       "breaking": [
         {
           "rule": {
-            "id": "REM-0442",
+            "id": "BRK-PY-SYM-0442",
             "type": "breaking",
             "message": "`octoprint.server.admin_permission` was deprecated since 1.4.0 and has been removed.",
             "severity": "CRITICAL",
@@ -133,7 +133,7 @@ With `--format json`, the scan prints a single JSON object to stdout:
   ],
   "rule_statistics": [
     {
-      "rule_id": "REM-0442",
+      "rule_id": "BRK-PY-SYM-0442",
       "total_matches": 1,
       "plugins_matched": 1,
       "message": "`octoprint.server.admin_permission` was deprecated since 1.4.0 and has been removed."

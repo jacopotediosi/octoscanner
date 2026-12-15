@@ -1,4 +1,4 @@
-# OctoPrint Python deprecation rules
+# Octoscanner deprecation rules: Python symbols
 
 _octoscanner:
   octoscanner_version: 0.1.0
@@ -20,7 +20,7 @@ _octoscanner:
   - 2.1.0 (dev branch)
 
 rules:
-- id: DEP-0023
+- id: DEP-PY-SYM-0023
   message: '`octoprint.plugin.PluginSettings.getInt` (commonly accessed by plugins
     as `self._settings.getInt`) has been renamed to get_int.'
   languages:
@@ -35,7 +35,7 @@ rules:
     suggestion: Use `octoprint.plugin.PluginSettings.get_int` (commonly accessed by
       plugins as `self._settings.get_int`) instead.
     _ref: octoprint.plugin.PluginSettings.getInt
-- id: DEP-0024
+- id: DEP-PY-SYM-0024
   message: '`octoprint.plugin.PluginSettings.getFloat` (commonly accessed by plugins
     as `self._settings.getFloat`) has been renamed to get_float.'
   languages:
@@ -50,7 +50,7 @@ rules:
     suggestion: Use `octoprint.plugin.PluginSettings.get_float` (commonly accessed
       by plugins as `self._settings.get_float`) instead.
     _ref: octoprint.plugin.PluginSettings.getFloat
-- id: DEP-0025
+- id: DEP-PY-SYM-0025
   message: '`octoprint.plugin.PluginSettings.getBoolean` (commonly accessed by plugins
     as `self._settings.getBoolean`) has been renamed to get_boolean.'
   languages:
@@ -65,7 +65,7 @@ rules:
     suggestion: Use `octoprint.plugin.PluginSettings.get_boolean` (commonly accessed
       by plugins as `self._settings.get_boolean`) instead.
     _ref: octoprint.plugin.PluginSettings.getBoolean
-- id: DEP-0026
+- id: DEP-PY-SYM-0026
   message: '`octoprint.plugin.PluginSettings.setInt` (commonly accessed by plugins
     as `self._settings.setInt`) has been renamed to set_int.'
   languages:
@@ -80,7 +80,7 @@ rules:
     suggestion: Use `octoprint.plugin.PluginSettings.set_int` (commonly accessed by
       plugins as `self._settings.set_int`) instead.
     _ref: octoprint.plugin.PluginSettings.setInt
-- id: DEP-0027
+- id: DEP-PY-SYM-0027
   message: '`octoprint.plugin.PluginSettings.setFloat` (commonly accessed by plugins
     as `self._settings.setFloat`) has been renamed to set_float.'
   languages:
@@ -95,7 +95,7 @@ rules:
     suggestion: Use `octoprint.plugin.PluginSettings.set_float` (commonly accessed
       by plugins as `self._settings.set_float`) instead.
     _ref: octoprint.plugin.PluginSettings.setFloat
-- id: DEP-0028
+- id: DEP-PY-SYM-0028
   message: '`octoprint.plugin.PluginSettings.setBoolean` (commonly accessed by plugins
     as `self._settings.setBoolean`) has been renamed to set_boolean.'
   languages:
@@ -110,7 +110,7 @@ rules:
     suggestion: Use `octoprint.plugin.PluginSettings.set_boolean` (commonly accessed
       by plugins as `self._settings.set_boolean`) instead.
     _ref: octoprint.plugin.PluginSettings.setBoolean
-- id: DEP-0047
+- id: DEP-PY-SYM-0047
   message: '`octoprint.util.thaw_immutabledict` has been renamed back to thaw_frozendict.'
   languages:
   - python
@@ -123,7 +123,7 @@ rules:
     since: 1.8.0
     suggestion: Remove usage of `octoprint.util.thaw_immutabledict`.
     _ref: octoprint.util.thaw_immutabledict
-- id: DEP-0049
+- id: DEP-PY-SYM-0049
   message: '`octoprint.server.util.flask.get_remote_address` is no longer required
     and deprecated, you can just use flask.request.remote_addr instead.'
   languages:
@@ -137,7 +137,7 @@ rules:
     since: 1.10.0
     suggestion: Use `flask.request.remote_addr` instead.
     _ref: octoprint.server.util.flask.get_remote_address
-- id: DEP-0050
+- id: DEP-PY-SYM-0050
   message: '`octoprint.filemanager.FileManager.list_files` (commonly accessed by plugins
     as `self._file_manager.list_files`) has been deprecated in favor of list_storage_entries.'
   languages:
@@ -153,7 +153,7 @@ rules:
     suggestion: Use `octoprint.filemanager.FileManager.list_storage_entries` (commonly
       accessed by plugins as `self._file_manager.list_storage_entries`) instead.
     _ref: octoprint.filemanager.FileManager.list_files
-- id: DEP-0051
+- id: DEP-PY-SYM-0051
   message: '`octoprint.filemanager.FileManager.get_file` (commonly accessed by plugins
     as `self._file_manager.get_file`) has been deprecated in favor of get_storage_entry.'
   languages:
@@ -169,7 +169,7 @@ rules:
     suggestion: Use `octoprint.filemanager.FileManager.get_storage_entry` (commonly
       accessed by plugins as `self._file_manager.get_storage_entry`) instead.
     _ref: octoprint.filemanager.FileManager.get_file
-- id: DEP-0052
+- id: DEP-PY-SYM-0052
   message: '`octoprint.filemanager.FileManager.add_link` (commonly accessed by plugins
     as `self._file_manager.add_link`) has been deprecated and will be removed in a
     future version.'
@@ -186,7 +186,7 @@ rules:
     suggestion: Remove usage of `octoprint.filemanager.FileManager.add_link` (commonly
       accessed by plugins as `self._file_manager.add_link`).
     _ref: octoprint.filemanager.FileManager.add_link
-- id: DEP-0053
+- id: DEP-PY-SYM-0053
   message: '`octoprint.filemanager.FileManager.remove_link` (commonly accessed by
     plugins as `self._file_manager.remove_link`) has been deprecated and will be removed
     in a future version.'
@@ -203,7 +203,7 @@ rules:
     suggestion: Remove usage of `octoprint.filemanager.FileManager.remove_link` (commonly
       accessed by plugins as `self._file_manager.remove_link`).
     _ref: octoprint.filemanager.FileManager.remove_link
-- id: DEP-0054
+- id: DEP-PY-SYM-0054
   message: '`octoprint.filemanager.storage.common.StorageInterface.last_modified`
     has been deprecated in favor of get_lastmodified.'
   languages:
@@ -216,7 +216,7 @@ rules:
     suggestion: Use `octoprint.filemanager.storage.common.StorageInterface.get_lastmodified`
       instead.
     _ref: octoprint.filemanager.storage.common.StorageInterface.last_modified
-- id: DEP-0055
+- id: DEP-PY-SYM-0055
   message: '`octoprint.filemanager.storage.common.StorageInterface.get_file` has been
     deprecated in favor of get_storage_entry.'
   languages:
@@ -229,7 +229,7 @@ rules:
     suggestion: Use `octoprint.filemanager.storage.common.StorageInterface.get_storage_entry`
       instead.
     _ref: octoprint.filemanager.storage.common.StorageInterface.get_file
-- id: DEP-0056
+- id: DEP-PY-SYM-0056
   message: '`octoprint.filemanager.storage.common.StorageInterface.list_files` has
     been deprecated in favor of list_storage_entries.'
   languages:
@@ -242,7 +242,7 @@ rules:
     suggestion: Use `octoprint.filemanager.storage.common.StorageInterface.list_storage_entries`
       instead.
     _ref: octoprint.filemanager.storage.common.StorageInterface.list_files
-- id: DEP-0057
+- id: DEP-PY-SYM-0057
   message: '`octoprint.filemanager.storage.common.StorageInterface.add_link` has been
     deprecated and will be removed in a future version.'
   languages:
@@ -254,7 +254,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.common.StorageInterface.add_link`.
     _ref: octoprint.filemanager.storage.common.StorageInterface.add_link
-- id: DEP-0058
+- id: DEP-PY-SYM-0058
   message: '`octoprint.filemanager.storage.common.StorageInterface.remove_link` has
     been deprecated and will be removed in a future version.'
   languages:
@@ -266,7 +266,7 @@ rules:
     since: 2.0.0
     suggestion: Remove usage of `octoprint.filemanager.storage.common.StorageInterface.remove_link`.
     _ref: octoprint.filemanager.storage.common.StorageInterface.remove_link
-- id: DEP-0059
+- id: DEP-PY-SYM-0059
   message: '`octoprint.plugin.core.PluginInfo.blacklisted` (commonly accessed by plugins
     as `self._plugin_info.blacklisted`) is deprecated in favor of blocklisted.'
   languages:
@@ -283,7 +283,7 @@ rules:
     suggestion: Use `octoprint.plugin.core.PluginInfo.blocklisted` (commonly accessed
       by plugins as `self._plugin_info.blocklisted`) instead.
     _ref: octoprint.plugin.core.PluginInfo.blacklisted
-- id: DEP-0060
+- id: DEP-PY-SYM-0060
   message: '`octoprint.printer.PrinterMixin.get_connection_options` (commonly accessed
     by plugins as `self._printer.get_connection_options`) has been deprecated and
     will be removed in a future version. Please use ConnectedPrinter.all() in combination
@@ -303,7 +303,7 @@ rules:
     since: 2.0.0
     suggestion: Use `ConnectedPrinter.all()` instead.
     _ref: octoprint.printer.PrinterMixin.get_connection_options
-- id: DEP-0061
+- id: DEP-PY-SYM-0061
   message: '`octoprint.printer.PrinterMixin.select_file` (commonly accessed by plugins
     as `self._printer.select_file`) has been deprecated and will be removed in a future
     version. Please use set_job instead.'
@@ -323,7 +323,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.set_job` (commonly accessed by
       plugins as `self._printer.set_job`) instead.
     _ref: octoprint.printer.PrinterMixin.select_file
-- id: DEP-0062
+- id: DEP-PY-SYM-0062
   message: '`octoprint.printer.PrinterMixin.unselect_file` (commonly accessed by plugins
     as `self._printer.unselect_file`) has been deprecated and will be removed in a
     future version. Please use set_job instead.'
@@ -343,7 +343,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.set_job` (commonly accessed by
       plugins as `self._printer.set_job`) instead.
     _ref: octoprint.printer.PrinterMixin.unselect_file
-- id: DEP-0063
+- id: DEP-PY-SYM-0063
   message: '`octoprint.printer.PrinterMixin.fake_ack` (commonly accessed by plugins
     as `self._printer.fake_ack`) has been renamed to repair_communication. This compatibility
     layer will be removed in a future version. Please use repair_communication instead.'
@@ -363,7 +363,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.repair_communication` (commonly
       accessed by plugins as `self._printer.repair_communication`) instead.
     _ref: octoprint.printer.PrinterMixin.fake_ack
-- id: DEP-0064
+- id: DEP-PY-SYM-0064
   message: '`octoprint.printer.PrinterMixin.get_transport` (commonly accessed by plugins
     as `self._printer.get_transport`) is non-functional. There is currently no alternative
     implementation. This compatibility layer will be removed in a future version.'
@@ -383,7 +383,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.PrinterMixin.get_transport` (commonly
       accessed by plugins as `self._printer.get_transport`).
     _ref: octoprint.printer.PrinterMixin.get_transport
-- id: DEP-0065
+- id: DEP-PY-SYM-0065
   message: '`octoprint.printer.PrinterMixin._comm` (commonly accessed by plugins as
     `self._printer._comm`) is no longer available here after some heavy refactoring,
     and was private to begin with. It should never have been used by third parties.
@@ -404,7 +404,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.PrinterMixin._comm` (commonly accessed
       by plugins as `self._printer._comm`).
     _ref: octoprint.printer.PrinterMixin._comm
-- id: DEP-0066
+- id: DEP-PY-SYM-0066
   message: '`octoprint.printer.PrinterMixin.get_current_connection` (commonly accessed
     by plugins as `self._printer.get_current_connection`) has been replaced by connection_state.
     This compatibility layer will be removed in a future version.'
@@ -424,7 +424,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.connection_state` (commonly accessed
       by plugins as `self._printer.connection_state`) instead.
     _ref: octoprint.printer.PrinterMixin.get_current_connection
-- id: DEP-0067
+- id: DEP-PY-SYM-0067
   message: '`octoprint.printer.PrinterMixin.is_sd_ready` (commonly accessed by plugins
     as `self._printer.is_sd_ready`) has been deprecated and will be removed in a future
     version. Please use is_storage_mounted instead.'
@@ -444,7 +444,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.is_storage_mounted` (commonly
       accessed by plugins as `self._printer.is_storage_mounted`) instead.
     _ref: octoprint.printer.PrinterMixin.is_sd_ready
-- id: DEP-0068
+- id: DEP-PY-SYM-0068
   message: '`octoprint.printer.PrinterMixin.init_sd_card` (commonly accessed by plugins
     as `self._printer.init_sd_card`) has been deprecated and will be removed in a
     future version. Please use mount_storage instead.'
@@ -464,7 +464,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.mount_storage` (commonly accessed
       by plugins as `self._printer.mount_storage`) instead.
     _ref: octoprint.printer.PrinterMixin.init_sd_card
-- id: DEP-0069
+- id: DEP-PY-SYM-0069
   message: '`octoprint.printer.PrinterMixin.release_sd_card` (commonly accessed by
     plugins as `self._printer.release_sd_card`) has been deprecated and will be removed
     in a future version. Please use unmount_storage instead.'
@@ -484,7 +484,7 @@ rules:
     suggestion: Use `octoprint.printer.PrinterMixin.unmount_storage` (commonly accessed
       by plugins as `self._printer.unmount_storage`) instead.
     _ref: octoprint.printer.PrinterMixin.release_sd_card
-- id: DEP-0070
+- id: DEP-PY-SYM-0070
   message: '`octoprint.printer.PrinterMixin.can_modify_file` (commonly accessed by
     plugins as `self._printer.can_modify_file`) has been deprecated and will be removed
     in 3.0.0. Please directly compare the job parameters and printing state instead.'
@@ -504,7 +504,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.PrinterMixin.can_modify_file` (commonly
       accessed by plugins as `self._printer.can_modify_file`).
     _ref: octoprint.printer.PrinterMixin.can_modify_file
-- id: DEP-0071
+- id: DEP-PY-SYM-0071
   message: '`octoprint.printer.PrinterMixin.is_current_file` (commonly accessed by
     plugins as `self._printer.is_current_file`) has been deprecated and will be removed
     in 3.0.0. Please directly compare the job parameters instead.'
@@ -524,7 +524,7 @@ rules:
     suggestion: Remove usage of `octoprint.printer.PrinterMixin.is_current_file` (commonly
       accessed by plugins as `self._printer.is_current_file`).
     _ref: octoprint.printer.PrinterMixin.is_current_file
-- id: DEP-0072
+- id: DEP-PY-SYM-0072
   message: '`octoprint.printer.standard.Printer.get_sd_files` (commonly accessed by
     plugins as `self._printer.get_sd_files`) has been deprecated and will be removed
     in a future version. Please use the PrinterStorage instead.'
@@ -544,7 +544,7 @@ rules:
     suggestion: Use `octoprint.printer.standard.Printer.PrinterStorage` (commonly
       accessed by plugins as `self._printer.PrinterStorage`) instead.
     _ref: octoprint.printer.standard.Printer.get_sd_files
-- id: DEP-0073
+- id: DEP-PY-SYM-0073
   message: '`octoprint.printer.standard.Printer.add_sd_file` (commonly accessed by
     plugins as `self._printer.add_sd_file`) has been deprecated and will be removed
     in a future version. Please use the PrinterStorage instead.'
@@ -564,7 +564,7 @@ rules:
     suggestion: Use `octoprint.printer.standard.Printer.PrinterStorage` (commonly
       accessed by plugins as `self._printer.PrinterStorage`) instead.
     _ref: octoprint.printer.standard.Printer.add_sd_file
-- id: DEP-0074
+- id: DEP-PY-SYM-0074
   message: '`octoprint.printer.standard.Printer.delete_sd_file` (commonly accessed
     by plugins as `self._printer.delete_sd_file`) has been deprecated and will be
     removed in a future version. Please use the PrinterStorage instead.'
@@ -584,7 +584,7 @@ rules:
     suggestion: Use `octoprint.printer.standard.Printer.PrinterStorage` (commonly
       accessed by plugins as `self._printer.PrinterStorage`) instead.
     _ref: octoprint.printer.standard.Printer.delete_sd_file
-- id: DEP-0075
+- id: DEP-PY-SYM-0075
   message: '`octoprint.printer.standard.Printer.refresh_sd_files` (commonly accessed
     by plugins as `self._printer.refresh_sd_files`) has been deprecated and will be
     removed in a future version. Please use the PrinterStorage instead.'
@@ -604,7 +604,7 @@ rules:
     suggestion: Use `octoprint.printer.standard.Printer.PrinterStorage` (commonly
       accessed by plugins as `self._printer.PrinterStorage`) instead.
     _ref: octoprint.printer.standard.Printer.refresh_sd_files
-- id: DEP-0076
+- id: DEP-PY-SYM-0076
   message: '`octoprint.util.comm` has been moved into the bundled plugin ''serial_connector''
     and direct access should be considered deprecated.'
   languages:

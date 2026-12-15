@@ -241,7 +241,7 @@ def make_rule(
     Args:
         removed_path (tuple[str, ...]): The settings path being targeted.
         since (str): OctoPrint version where the change occurred.
-        rule_id (str): Unique rule ID (e.g. ``"STG-REM-0001"`` or ``"STG-DEP-0001"``).
+        rule_id (str): Unique rule ID (e.g. ``"BRK-PY-STG-0001"`` or ``"DEP-PY-STG-0001"``).
         methods_kind (str): One of ``"all"``, ``"get"``, ``"set"``. Selects
             which subset of accessor methods the rule's pattern matches.
         target_file (RuleFile): Rule file the rule belongs to.

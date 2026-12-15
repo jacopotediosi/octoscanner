@@ -72,7 +72,7 @@ def _clean_superseded_deprecations(
     Examples:
         >>> cleaned_rules, removed_pairs = _clean_superseded_deprecations(dep_rules, rem_rules)
         >>> removed_pairs
-        [('DEP-0003', 'REM-0015')]
+        [('DEP-PY-SYM-0003', 'BRK-PY-SYM-0015')]
 
     """
     cleaned_rules, removed_pairs = [], []
@@ -126,7 +126,7 @@ def _clean_stale_deprecations(
     Examples:
         >>> kept, stale_ids = _clean_stale_deprecations(dep_rules, latest_deps)
         >>> stale_ids
-        ['DEP-0007', 'DEP-0019']
+        ['DEP-PY-SYM-0007', 'DEP-PY-SYM-0019']
 
     """
     kept_rules, removed_ids = [], []
@@ -364,7 +364,7 @@ def _clean_superseded_python_compatibility(
     Examples:
         >>> cleaned_rules, removed_pairs = _clean_superseded_python_compatibility(rules)
         >>> removed_pairs
-        [('PY-COM-0001', 'PY-COM-0003'), ('PY-COM-0002', 'PY-COM-0003')]
+        [('BRK-PY-COM-0001', 'BRK-PY-COM-0003'), ('BRK-PY-COM-0002', 'BRK-PY-COM-0003')]
 
     """
     if not compatibility_rules:

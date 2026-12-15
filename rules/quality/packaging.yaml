@@ -1,4 +1,4 @@
-# Packaging rules for OctoPrint plugins
+# Octoscanner quality rules: packaging
 
 rules:
   - id: QLT-PKG-0001

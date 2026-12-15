@@ -40,7 +40,7 @@ def _is_ignored_ref(ref: str, rule_file: RuleFile) -> bool:
 
     Patterns are keyed by a path relative to the rules directory: a directory
     key (e.g. ``breaking``) covers every rule file below it, a file key
-    (e.g. ``breaking/python_removal.yaml``) covers that file alone.
+    (e.g. ``breaking/python_symbols.yaml``) covers that file alone.
 
     Supports wildcards:
       - ``*`` matches any single path component

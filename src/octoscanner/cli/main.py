@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> None:
         metavar="PATH",
         help=(
             "Scan only with these rules. Accepts subdirectories or YAML files under the rules directory "
-            "(e.g. -r breaking -r deprecation/python_deprecation.yaml)"
+            "(e.g. -r breaking -r deprecation/python_symbols.yaml)"
         ),
     )
     scan_parser.add_argument(
@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
         action="append",
         default=[],
         metavar="RULE_ID",
-        help="Skip this rule ID (e.g. --exclude-rule DEP-0001 --exclude-rule REM-0001)",
+        help="Skip this rule ID (e.g. --exclude-rule DEP-PY-SYM-0001 --exclude-rule BRK-PY-SYM-0001)",
     )
     scan_parser.add_argument(
         "--use-opengrep",

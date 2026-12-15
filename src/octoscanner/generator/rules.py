@@ -316,7 +316,7 @@ def build_rule(
     etc.).
 
     Args:
-        rule_id (str): Unique rule identifier (e.g. ``"DEP-0001"``).
+        rule_id (str): Unique rule identifier (e.g. ``"DEP-PY-SYM-0001"``).
         ref (str): Ref identifying what the rule targets. Stored under
             ``metadata._ref``.
         message (str): Human-readable message for the Semgrep finding.
@@ -334,7 +334,7 @@ def build_rule(
 
     Examples:
         >>> build_rule(
-        ...     rule_id="DEP-0001",
+        ...     rule_id="DEP-PY-SYM-0001",
         ...     ref="octoprint.util.foo",
         ...     message="Deprecated API.",
         ...     pattern_body={"pattern": "octoprint.util.foo"},
@@ -342,7 +342,7 @@ def build_rule(
         ...     severity="MEDIUM",
         ...     languages=["python"],
         ... )
-        {'id': 'DEP-0001',
+        {'id': 'DEP-PY-SYM-0001',
          'message': 'Deprecated API.',
          'languages': ['python'],
          'severity': 'MEDIUM',
@@ -351,7 +351,7 @@ def build_rule(
                       'since': '1.8.0',
                       '_ref': 'octoprint.util.foo'}}
         >>> build_rule(
-        ...     rule_id="REM-0007",
+        ...     rule_id="BRK-PY-SYM-0007",
         ...     ref="octoprint.access.User.getApiKey",
         ...     message="Removed in 2.0.0.",
         ...     pattern_body={"pattern-either": [
@@ -362,7 +362,7 @@ def build_rule(
         ...     severity="CRITICAL",
         ...     languages=["python"],
         ... )
-        {'id': 'REM-0007',
+        {'id': 'BRK-PY-SYM-0007',
          'message': 'Removed in 2.0.0.',
          'languages': ['python'],
          'severity': 'CRITICAL',
@@ -405,7 +405,7 @@ def build_python_symbol_rule(
     Returns ``None`` if the symbol cannot produce a valid pattern.
 
     Args:
-        rule_id (str): Unique rule identifier (e.g. ``"DEP-0001"``).
+        rule_id (str): Unique rule identifier (e.g. ``"DEP-PY-SYM-0001"``).
         name (str): Symbol name (e.g. ``"getApiKey"``) or dotted module path
             for module-level symbols.
         kind (SymbolKind): Symbol kind - see :class:`.SymbolKind`.
@@ -426,7 +426,7 @@ def build_python_symbol_rule(
     Examples:
         >>> receivers = get_receivers_map({"UserManager": []})
         >>> rule = build_python_symbol_rule(
-        ...     rule_id="DEP-0001",
+        ...     rule_id="DEP-PY-SYM-0001",
         ...     name="getApiKey",
         ...     kind=SymbolKind.FUNCTION,
         ...     class_name="UserManager",
@@ -437,7 +437,7 @@ def build_python_symbol_rule(
         ...     severity="MEDIUM",
         ... )
         >>> rule
-        {'id': 'DEP-0001',
+        {'id': 'DEP-PY-SYM-0001',
          'message': 'Deprecated.',
          'languages': ['python'],
          'severity': 'MEDIUM',
@@ -469,7 +469,7 @@ def next_rule_id(existing_rules: list[dict], prefix: str) -> int:
 
     Args:
         existing_rules (list[dict]): Existing rules to scan for the highest ID.
-        prefix (str): Rule ID prefix (e.g. ``"DEP"``, ``"REM"``).
+        prefix (str): Rule ID prefix (e.g. ``"DEP-PY-SYM"``, ``"BRK-PY-SYM"``).
 
     Returns:
         int: The next available numeric ID.
@@ -513,7 +513,7 @@ def load_rule_file(rule_file: RuleFile) -> list[dict]:
 
     Examples:
         >>> load_rule_file(RuleFile.python_deprecation)
-        [{'id': 'DEP-0001', 'message': '...', ...}, ...]
+        [{'id': 'DEP-PY-SYM-0001', 'message': '...', ...}, ...]
 
     """
     path = RULES_DIR / rule_file.value.path
@@ -538,7 +538,7 @@ def read_rule_file_metadata(yaml_path: Path) -> RuleFileMetadata | None:
             has no readable metadata.
 
     Examples:
-        >>> read_rule_file_metadata(Path("rules/deprecation/python_deprecation.yaml"))
+        >>> read_rule_file_metadata(Path("rules/deprecation/python_symbols.yaml"))
         RuleFileMetadata(octoscanner_version='0.1.0',
                          generated_at='2026-04-30T12:00:00+00:00',
                          octoprint_versions=['1.11.7', '2.0.0 (dev branch)'])
@@ -580,7 +580,7 @@ def write_rule_file(
     Examples:
         >>> write_rule_file(
         ...     RuleFile.python_deprecation,
-        ...     [{"id": "DEP-0001", "message": "...", "pattern": "..."}],
+        ...     [{"id": "DEP-PY-SYM-0001", "message": "...", "pattern": "..."}],
         ...     RuleFileMetadata(
         ...         octoscanner_version="0.1.0",
         ...         generated_at="2026-04-30T12:00:00+00:00",

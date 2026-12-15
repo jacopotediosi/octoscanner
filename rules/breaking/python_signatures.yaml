@@ -1,4 +1,4 @@
-# OctoPrint Python signature change rules
+# Octoscanner breaking rules: Python signatures
 
 _octoscanner:
   octoscanner_version: 0.1.0
@@ -20,7 +20,7 @@ _octoscanner:
   - 2.1.0 (dev branch)
 
 rules:
-- id: SIG-0001
+- id: BRK-PY-SIG-0001
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_core_assets`
     no longer accepts the keyword argument `enable_gcodeviewer`.
   languages:
@@ -36,7 +36,7 @@ rules:
     _kind: keyword_rejected
     _parameter: enable_gcodeviewer
     _ref: octoprint.server.util.flask.collect_core_assets
-- id: SIG-0002
+- id: BRK-PY-SIG-0002
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_core_assets`
     no longer accepts more than 1 positional argument.
   languages:
@@ -55,7 +55,7 @@ rules:
     _parameter: preferred_stylesheet
     _position: 1
     _ref: octoprint.server.util.flask.collect_core_assets
-- id: SIG-0003
+- id: BRK-PY-SIG-0003
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_plugin_assets`
     no longer accepts the keyword argument `enable_gcodeviewer`.
   languages:
@@ -71,7 +71,7 @@ rules:
     _kind: keyword_rejected
     _parameter: enable_gcodeviewer
     _ref: octoprint.server.util.flask.collect_plugin_assets
-- id: SIG-0004
+- id: BRK-PY-SIG-0004
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_plugin_assets`
     no longer accepts more than 1 positional argument.
   languages:
@@ -90,7 +90,7 @@ rules:
     _parameter: preferred_stylesheet
     _position: 1
     _ref: octoprint.server.util.flask.collect_plugin_assets
-- id: SIG-0005
+- id: BRK-PY-SIG-0005
   message: Since OctoPrint 1.5.0, `octoprint.plugin.core.PluginManager.is_plugin_marked`
     (commonly accessed by plugins as `self._plugin_manager.is_plugin_marked`) no longer
     accepts the keyword argument `key`.
@@ -111,7 +111,7 @@ rules:
     _kind: keyword_rejected
     _parameter: key
     _ref: octoprint.plugin.core.PluginManager.is_plugin_marked
-- id: SIG-0006
+- id: BRK-PY-SIG-0006
   message: Since OctoPrint 1.5.0, `octoprint.plugins.virtual_printer.virtual.VirtualPrinter`
     constructor requires the argument `data_folder`.
   languages:
@@ -132,7 +132,7 @@ rules:
     _parameter: data_folder
     _position: 2
     _ref: octoprint.plugins.virtual_printer.virtual.VirtualPrinter
-- id: SIG-0007
+- id: BRK-PY-SIG-0007
   message: Since OctoPrint 1.5.0, `octoprint.plugins.virtual_printer.virtual.VirtualPrinter`
     constructor requires the argument `settings`.
   languages:
@@ -153,7 +153,7 @@ rules:
     _parameter: settings
     _position: 0
     _ref: octoprint.plugins.virtual_printer.virtual.VirtualPrinter
-- id: SIG-0008
+- id: BRK-PY-SIG-0008
   message: Since OctoPrint 1.5.0, `octoprint.vendor.sockjs.tornado.stats.StatsCollector`
     constructor no longer accepts the keyword argument `io_loop`.
   languages:
@@ -168,7 +168,7 @@ rules:
     _kind: keyword_rejected
     _parameter: io_loop
     _ref: octoprint.vendor.sockjs.tornado.stats.StatsCollector
-- id: SIG-0009
+- id: BRK-PY-SIG-0009
   message: Since OctoPrint 1.5.0, `octoprint.vendor.sockjs.tornado.stats.StatsCollector`
     constructor no longer accepts positional arguments.
   languages:
@@ -187,7 +187,7 @@ rules:
     _parameter: io_loop
     _position: 0
     _ref: octoprint.vendor.sockjs.tornado.stats.StatsCollector
-- id: SIG-0015
+- id: BRK-PY-SIG-0015
   message: Since OctoPrint 1.7.0, `octoprint.settings.Settings.getBaseFolder` no longer
     accepts the keyword argument `log_error`.
   languages:
@@ -202,7 +202,7 @@ rules:
     _kind: keyword_rejected
     _parameter: log_error
     _ref: octoprint.settings.Settings.getBaseFolder
-- id: SIG-0016
+- id: BRK-PY-SIG-0016
   message: Since OctoPrint 1.7.0, `octoprint.settings.Settings.getBaseFolder` no longer
     accepts more than 5 positional arguments.
   languages:
@@ -221,7 +221,7 @@ rules:
     _parameter: deep_check_writable
     _position: 5
     _ref: octoprint.settings.Settings.getBaseFolder
-- id: SIG-0017
+- id: BRK-PY-SIG-0017
   message: Since OctoPrint 1.8.0, `octoprint.cli.systeminfo.get_systeminfo` requires
     the argument `settings`.
   languages:
@@ -242,7 +242,7 @@ rules:
     _parameter: settings
     _position: 2
     _ref: octoprint.cli.systeminfo.get_systeminfo
-- id: SIG-0018
+- id: BRK-PY-SIG-0018
   message: Since OctoPrint 1.8.0, `octoprint.util.version.is_prerelease` no longer
     accepts the keyword argument `version_string`.
   languages:
@@ -257,7 +257,7 @@ rules:
     _kind: keyword_rejected
     _parameter: version_string
     _ref: octoprint.util.version.is_prerelease
-- id: SIG-0019
+- id: BRK-PY-SIG-0019
   message: Since OctoPrint 1.9.0, `octoprint.access.users.User.check_password` no
     longer accepts the keyword argument `passwordHash`.
   languages:
@@ -274,7 +274,7 @@ rules:
     _kind: keyword_rejected
     _parameter: passwordHash
     _ref: octoprint.access.users.User.check_password
-- id: SIG-0020
+- id: BRK-PY-SIG-0020
   message: Since OctoPrint 1.9.0, `octoprint.access.users.UserManager.create_password_hash`
     (commonly accessed by plugins as `self._user_manager.create_password_hash`) silently
     ignores the keyword argument `salt`.
@@ -294,7 +294,7 @@ rules:
     _kind: keyword_ignored
     _parameter: salt
     _ref: octoprint.access.users.UserManager.create_password_hash
-- id: SIG-0021
+- id: BRK-PY-SIG-0021
   message: Since OctoPrint 1.9.0, `octoprint.access.users.UserManager.create_password_hash`
     (commonly accessed by plugins as `self._user_manager.create_password_hash`) silently
     ignores the keyword argument `settings`.
@@ -314,7 +314,7 @@ rules:
     _kind: keyword_ignored
     _parameter: settings
     _ref: octoprint.access.users.UserManager.create_password_hash
-- id: SIG-0022
+- id: BRK-PY-SIG-0022
   message: Since OctoPrint 1.9.0, `octoprint.access.users.UserManager.create_password_hash`
     (commonly accessed by plugins as `self._user_manager.create_password_hash`) silently
     ignores positional argument 2, which set `salt` in earlier versions.
@@ -338,7 +338,7 @@ rules:
     _parameter: salt
     _position: 1
     _ref: octoprint.access.users.UserManager.create_password_hash
-- id: SIG-0023
+- id: BRK-PY-SIG-0023
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.add_file` (commonly
     accessed by plugins as `self._file_manager.add_file`) requires the argument `location`.
   languages:
@@ -362,7 +362,7 @@ rules:
     _parameter: location
     _position: 0
     _ref: octoprint.filemanager.FileManager.add_file
-- id: SIG-0024
+- id: BRK-PY-SIG-0024
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.add_folder`
     (commonly accessed by plugins as `self._file_manager.add_folder`) no longer accepts
     the keyword argument `destination`.
@@ -383,7 +383,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.add_folder
-- id: SIG-0025
+- id: BRK-PY-SIG-0025
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.add_link` (commonly
     accessed by plugins as `self._file_manager.add_link`) no longer accepts the keyword
     argument `destination`.
@@ -403,7 +403,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.add_link
-- id: SIG-0026
+- id: BRK-PY-SIG-0026
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.canonicalize`
     (commonly accessed by plugins as `self._file_manager.canonicalize`) no longer
     accepts the keyword argument `destination`.
@@ -424,7 +424,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.canonicalize
-- id: SIG-0027
+- id: BRK-PY-SIG-0027
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.copy_file` (commonly
     accessed by plugins as `self._file_manager.copy_file`) no longer accepts the keyword
     argument `dst`.
@@ -443,7 +443,7 @@ rules:
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.copy_file
-- id: SIG-0028
+- id: BRK-PY-SIG-0028
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.copy_folder`
     (commonly accessed by plugins as `self._file_manager.copy_folder`) no longer accepts
     the keyword argument `dst`.
@@ -463,7 +463,7 @@ rules:
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.copy_folder
-- id: SIG-0029
+- id: BRK-PY-SIG-0029
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.get_additional_metadata`
     (commonly accessed by plugins as `self._file_manager.get_additional_metadata`)
     no longer accepts the keyword argument `destination`.
@@ -484,7 +484,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.get_additional_metadata
-- id: SIG-0030
+- id: BRK-PY-SIG-0030
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.get_metadata`
     (commonly accessed by plugins as `self._file_manager.get_metadata`) no longer
     accepts the keyword argument `destination`.
@@ -505,7 +505,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.get_metadata
-- id: SIG-0031
+- id: BRK-PY-SIG-0031
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.has_analysis`
     (commonly accessed by plugins as `self._file_manager.has_analysis`) no longer
     accepts the keyword argument `destination`.
@@ -526,7 +526,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.has_analysis
-- id: SIG-0032
+- id: BRK-PY-SIG-0032
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.join_path` (commonly
     accessed by plugins as `self._file_manager.join_path`) no longer accepts the keyword
     argument `destination`.
@@ -546,7 +546,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.join_path
-- id: SIG-0033
+- id: BRK-PY-SIG-0033
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.last_modified`
     (commonly accessed by plugins as `self._file_manager.last_modified`) no longer
     accepts the keyword argument `destination`.
@@ -567,7 +567,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.last_modified
-- id: SIG-0034
+- id: BRK-PY-SIG-0034
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.list_files`
     (commonly accessed by plugins as `self._file_manager.list_files`) no longer accepts
     the keyword argument `destinations`.
@@ -588,7 +588,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destinations
     _ref: octoprint.filemanager.FileManager.list_files
-- id: SIG-0035
+- id: BRK-PY-SIG-0035
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.log_print` (commonly
     accessed by plugins as `self._file_manager.log_print`) no longer accepts the keyword
     argument `destination`.
@@ -608,7 +608,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.log_print
-- id: SIG-0036
+- id: BRK-PY-SIG-0036
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.move_file` (commonly
     accessed by plugins as `self._file_manager.move_file`) no longer accepts the keyword
     argument `dst`.
@@ -627,7 +627,7 @@ rules:
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.move_file
-- id: SIG-0037
+- id: BRK-PY-SIG-0037
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.move_folder`
     (commonly accessed by plugins as `self._file_manager.move_folder`) no longer accepts
     the keyword argument `dst`.
@@ -647,7 +647,7 @@ rules:
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.move_folder
-- id: SIG-0038
+- id: BRK-PY-SIG-0038
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.path_in_storage`
     (commonly accessed by plugins as `self._file_manager.path_in_storage`) no longer
     accepts the keyword argument `destination`.
@@ -668,7 +668,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.path_in_storage
-- id: SIG-0039
+- id: BRK-PY-SIG-0039
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.path_on_disk`
     (commonly accessed by plugins as `self._file_manager.path_on_disk`) no longer
     accepts the keyword argument `destination`.
@@ -689,7 +689,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.path_on_disk
-- id: SIG-0040
+- id: BRK-PY-SIG-0040
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.remove_additional_metadata`
     (commonly accessed by plugins as `self._file_manager.remove_additional_metadata`)
     no longer accepts the keyword argument `destination`.
@@ -710,7 +710,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_additional_metadata
-- id: SIG-0041
+- id: BRK-PY-SIG-0041
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.remove_file`
     (commonly accessed by plugins as `self._file_manager.remove_file`) no longer accepts
     the keyword argument `destination`.
@@ -731,7 +731,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_file
-- id: SIG-0042
+- id: BRK-PY-SIG-0042
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.remove_folder`
     (commonly accessed by plugins as `self._file_manager.remove_folder`) no longer
     accepts the keyword argument `destination`.
@@ -752,7 +752,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_folder
-- id: SIG-0043
+- id: BRK-PY-SIG-0043
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.remove_link`
     (commonly accessed by plugins as `self._file_manager.remove_link`) no longer accepts
     the keyword argument `destination`.
@@ -773,7 +773,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_link
-- id: SIG-0044
+- id: BRK-PY-SIG-0044
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.sanitize` (commonly
     accessed by plugins as `self._file_manager.sanitize`) no longer accepts the keyword
     argument `destination`.
@@ -793,7 +793,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.sanitize
-- id: SIG-0045
+- id: BRK-PY-SIG-0045
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.sanitize_name`
     (commonly accessed by plugins as `self._file_manager.sanitize_name`) no longer
     accepts the keyword argument `destination`.
@@ -814,7 +814,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.sanitize_name
-- id: SIG-0046
+- id: BRK-PY-SIG-0046
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.sanitize_path`
     (commonly accessed by plugins as `self._file_manager.sanitize_path`) no longer
     accepts the keyword argument `destination`.
@@ -835,7 +835,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.sanitize_path
-- id: SIG-0047
+- id: BRK-PY-SIG-0047
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.save_recovery_data`
     (commonly accessed by plugins as `self._file_manager.save_recovery_data`) no longer
     accepts the keyword argument `origin`.
@@ -856,7 +856,7 @@ rules:
     _kind: keyword_rejected
     _parameter: origin
     _ref: octoprint.filemanager.FileManager.save_recovery_data
-- id: SIG-0048
+- id: BRK-PY-SIG-0048
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.set_additional_metadata`
     (commonly accessed by plugins as `self._file_manager.set_additional_metadata`)
     no longer accepts the keyword argument `destination`.
@@ -877,7 +877,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.set_additional_metadata
-- id: SIG-0049
+- id: BRK-PY-SIG-0049
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.split_path`
     (commonly accessed by plugins as `self._file_manager.split_path`) no longer accepts
     the keyword argument `destination`.
@@ -898,7 +898,7 @@ rules:
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.split_path
-- id: SIG-0051
+- id: BRK-PY-SIG-0051
   message: Since OctoPrint 1.11.0, `octoprint.settings.InvalidYaml` constructor no
     longer accepts the keyword argument `column`.
   languages:
@@ -913,7 +913,7 @@ rules:
     _kind: keyword_rejected
     _parameter: column
     _ref: octoprint.settings.InvalidYaml
-- id: SIG-0052
+- id: BRK-PY-SIG-0052
   message: Since OctoPrint 1.11.0, `octoprint.settings.InvalidYaml` constructor no
     longer accepts the keyword argument `details`.
   languages:
@@ -928,7 +928,7 @@ rules:
     _kind: keyword_rejected
     _parameter: details
     _ref: octoprint.settings.InvalidYaml
-- id: SIG-0053
+- id: BRK-PY-SIG-0053
   message: Since OctoPrint 1.11.0, `octoprint.settings.InvalidYaml` constructor no
     longer accepts the keyword argument `line`.
   languages:
@@ -943,7 +943,7 @@ rules:
     _kind: keyword_rejected
     _parameter: line
     _ref: octoprint.settings.InvalidYaml
-- id: SIG-0054
+- id: BRK-PY-SIG-0054
   message: Since OctoPrint 1.11.0, `octoprint.settings.InvalidYaml` constructor no
     longer accepts more than 2 positional arguments.
   languages:
@@ -962,7 +962,7 @@ rules:
     _parameter: column
     _position: 2
     _ref: octoprint.settings.InvalidYaml
-- id: SIG-0055
+- id: BRK-PY-SIG-0055
   message: Since OctoPrint 1.11.8, `octoprint.plugins.appkeys.PendingDecision` constructor
     requires the argument `remote_address`.
   languages:
@@ -983,7 +983,7 @@ rules:
     _parameter: remote_address
     _position: 4
     _ref: octoprint.plugins.appkeys.PendingDecision
-- id: SIG-0056
+- id: BRK-PY-SIG-0056
   message: Since OctoPrint 1.11.8, `octoprint.util.parse_mime_type` no longer accepts
     the keyword argument `mime`.
   languages:
@@ -998,7 +998,7 @@ rules:
     _kind: keyword_rejected
     _parameter: mime
     _ref: octoprint.util.parse_mime_type
-- id: SIG-0057
+- id: BRK-PY-SIG-0057
   message: Since OctoPrint 2.0.0, `octoprint.cli.server.run_server` no longer accepts
     the keyword argument `ignore_blacklist`.
   languages:
@@ -1013,7 +1013,7 @@ rules:
     _kind: keyword_rejected
     _parameter: ignore_blacklist
     _ref: octoprint.cli.server.run_server
-- id: SIG-0058
+- id: BRK-PY-SIG-0058
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.add_file` (commonly
     accessed by plugins as `self._file_manager.add_file`) silently ignores the keyword
     argument `links`.
@@ -1032,7 +1032,7 @@ rules:
     _kind: keyword_ignored
     _parameter: links
     _ref: octoprint.filemanager.FileManager.add_file
-- id: SIG-0059
+- id: BRK-PY-SIG-0059
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.add_folder` (commonly
     accessed by plugins as `self._file_manager.add_folder`) no longer accepts the
     keyword argument `location`.
@@ -1053,7 +1053,7 @@ rules:
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.add_folder
-- id: SIG-0060
+- id: BRK-PY-SIG-0060
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.copy_file` (commonly
     accessed by plugins as `self._file_manager.copy_file`) no longer accepts the keyword
     argument `location`.
@@ -1072,7 +1072,7 @@ rules:
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.copy_file
-- id: SIG-0061
+- id: BRK-PY-SIG-0061
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.copy_folder`
     (commonly accessed by plugins as `self._file_manager.copy_folder`) no longer accepts
     the keyword argument `location`.
@@ -1093,7 +1093,7 @@ rules:
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.copy_folder
-- id: SIG-0062
+- id: BRK-PY-SIG-0062
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.move_file` (commonly
     accessed by plugins as `self._file_manager.move_file`) no longer accepts the keyword
     argument `location`.
@@ -1112,7 +1112,7 @@ rules:
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.move_file
-- id: SIG-0063
+- id: BRK-PY-SIG-0063
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.move_folder`
     (commonly accessed by plugins as `self._file_manager.move_folder`) no longer accepts
     the keyword argument `location`.
@@ -1133,7 +1133,7 @@ rules:
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.move_folder
-- id: SIG-0064
+- id: BRK-PY-SIG-0064
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.remove_folder`
     (commonly accessed by plugins as `self._file_manager.remove_folder`) no longer
     accepts the keyword argument `location`.
@@ -1154,7 +1154,7 @@ rules:
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.remove_folder
-- id: SIG-0065
+- id: BRK-PY-SIG-0065
   message: Since OctoPrint 2.0.0, `octoprint.filemanager.FileManager.remove_storage`
     (commonly accessed by plugins as `self._file_manager.remove_storage`) no longer
     accepts the keyword argument `type`.
@@ -1175,7 +1175,7 @@ rules:
     _kind: keyword_rejected
     _parameter: type
     _ref: octoprint.filemanager.FileManager.remove_storage
-- id: SIG-0066
+- id: BRK-PY-SIG-0066
   message: Since OctoPrint 2.0.0, `octoprint.init_platform` no longer accepts the
     keyword argument `ignore_blacklist`.
   languages:
@@ -1189,7 +1189,7 @@ rules:
     _kind: keyword_rejected
     _parameter: ignore_blacklist
     _ref: octoprint.init_platform
-- id: SIG-0067
+- id: BRK-PY-SIG-0067
   message: Since OctoPrint 2.0.0, `octoprint.init_pluginsystem` no longer accepts
     the keyword argument `ignore_blacklist`.
   languages:
@@ -1204,7 +1204,7 @@ rules:
     _kind: keyword_rejected
     _parameter: ignore_blacklist
     _ref: octoprint.init_pluginsystem
-- id: SIG-0068
+- id: BRK-PY-SIG-0068
   message: Since OctoPrint 2.0.0, `octoprint.plugin.core.PluginManager` constructor
     no longer accepts the keyword argument `plugin_blacklist`.
   languages:
@@ -1223,7 +1223,7 @@ rules:
     _kind: keyword_rejected
     _parameter: plugin_blacklist
     _ref: octoprint.plugin.core.PluginManager
-- id: SIG-0069
+- id: BRK-PY-SIG-0069
   message: Since OctoPrint 2.0.0, `octoprint.plugin.core.is_sub_path_of` no longer
     accepts the keyword argument `parent`.
   languages:
@@ -1238,7 +1238,7 @@ rules:
     _kind: keyword_rejected
     _parameter: parent
     _ref: octoprint.plugin.core.is_sub_path_of
-- id: SIG-0070
+- id: BRK-PY-SIG-0070
   message: Since OctoPrint 2.0.0, `octoprint.plugin.plugin_manager` no longer accepts
     the keyword argument `plugin_blacklist`.
   languages:
@@ -1253,7 +1253,7 @@ rules:
     _kind: keyword_rejected
     _parameter: plugin_blacklist
     _ref: octoprint.plugin.plugin_manager
-- id: SIG-0071
+- id: BRK-PY-SIG-0071
   message: Since OctoPrint 2.0.0, `octoprint.server.api.files.gcodeFileCommand` no
     longer accepts the keyword argument `filename`.
   languages:
@@ -1268,7 +1268,7 @@ rules:
     _kind: keyword_rejected
     _parameter: filename
     _ref: octoprint.server.api.files.gcodeFileCommand
-- id: SIG-0072
+- id: BRK-PY-SIG-0072
   message: Since OctoPrint 2.0.0, `octoprint.server.api.files.gcodeFileCommand` no
     longer accepts the keyword argument `target`.
   languages:
@@ -1283,7 +1283,7 @@ rules:
     _kind: keyword_rejected
     _parameter: target
     _ref: octoprint.server.api.files.gcodeFileCommand
-- id: SIG-0073
+- id: BRK-PY-SIG-0073
   message: Since OctoPrint 2.0.0, `octoprint.server.load_user` no longer accepts the
     keyword argument `id`.
   languages:
@@ -1297,7 +1297,7 @@ rules:
     _kind: keyword_rejected
     _parameter: id
     _ref: octoprint.server.load_user
-- id: SIG-0074
+- id: BRK-PY-SIG-0074
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.MachineCom` constructor requires
     the argument `printer_profile`.
   languages:
@@ -1318,7 +1318,7 @@ rules:
     _parameter: printer_profile
     _position: 0
     _ref: octoprint.util.comm.MachineCom
-- id: SIG-0075
+- id: BRK-PY-SIG-0075
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.MachineCom` constructor no
     longer accepts the keyword argument `callbackObject`.
   languages:
@@ -1333,7 +1333,7 @@ rules:
     _kind: keyword_rejected
     _parameter: callbackObject
     _ref: octoprint.util.comm.MachineCom
-- id: SIG-0076
+- id: BRK-PY-SIG-0076
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.MachineCom` constructor no
     longer accepts the keyword argument `printerProfileManager`.
   languages:
@@ -1348,7 +1348,7 @@ rules:
     _kind: keyword_rejected
     _parameter: printerProfileManager
     _ref: octoprint.util.comm.MachineCom
-- id: SIG-0077
+- id: BRK-PY-SIG-0077
   message: Since OctoPrint 2.0.0, `octoprint.util.get_bom` no longer accepts the keyword
     argument `filename`.
   languages:
@@ -1362,7 +1362,7 @@ rules:
     _kind: keyword_rejected
     _parameter: filename
     _ref: octoprint.util.get_bom
-- id: SIG-0078
+- id: BRK-PY-SIG-0078
   message: Since OctoPrint 2.0.0, `octoprint.util.version.get_comparable_version`
     no longer accepts arbitrary keyword arguments.
   languages:
@@ -1380,7 +1380,7 @@ rules:
       to match its new signature.
     _kind: unknown_keywords_rejected
     _ref: octoprint.util.version.get_comparable_version
-- id: SIG-0079
+- id: BRK-PY-SIG-0079
   message: Since OctoPrint 2.0.0, `octoprint.util.version.is_python_compatible` no
     longer accepts arbitrary keyword arguments.
   languages:
@@ -1398,7 +1398,7 @@ rules:
       match its new signature.
     _kind: unknown_keywords_rejected
     _ref: octoprint.util.version.is_python_compatible
-- id: SIG-0080
+- id: BRK-PY-SIG-0080
   message: 'Since OctoPrint 2.0.0, `octoprint.access.users.User.is_active` is no longer
     callable: it returns a plain value, so `is_active()` raises `TypeError`.'
   languages:
@@ -1413,7 +1413,7 @@ rules:
     suggestion: Read `is_active` as an attribute instead of calling `is_active()`.
     _kind: call_form_removed
     _ref: octoprint.access.users.User.is_active
-- id: SIG-0082
+- id: BRK-PY-SIG-0082
   message: 'Since OctoPrint 2.0.0, `octoprint.access.users.User.is_anonymous` is no
     longer callable: it returns a plain value, so `is_anonymous()` raises `TypeError`.'
   languages:
@@ -1428,7 +1428,7 @@ rules:
     suggestion: Read `is_anonymous` as an attribute instead of calling `is_anonymous()`.
     _kind: call_form_removed
     _ref: octoprint.access.users.User.is_anonymous
-- id: SIG-0083
+- id: BRK-PY-SIG-0083
   message: 'Since OctoPrint 2.0.0, `octoprint.access.users.User.is_authenticated`
     is no longer callable: it returns a plain value, so `is_authenticated()` raises
     `TypeError`.'
@@ -1444,7 +1444,7 @@ rules:
     suggestion: Read `is_authenticated` as an attribute instead of calling `is_authenticated()`.
     _kind: call_form_removed
     _ref: octoprint.access.users.User.is_authenticated
-- id: SIG-0085
+- id: BRK-PY-SIG-0085
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.PrintingGcodeFileInformation`
     constructor no longer accepts the keyword argument `filename`.
   languages:
@@ -1459,7 +1459,7 @@ rules:
     _kind: keyword_rejected
     _parameter: filename
     _ref: octoprint.util.comm.PrintingGcodeFileInformation
-- id: SIG-0086
+- id: BRK-PY-SIG-0086
   message: Since OctoPrint 2.0.0, `octoprint.printer.standard.Printer` constructor
     no longer accepts the keyword argument `analysisQueue`.
   languages:
@@ -1480,7 +1480,7 @@ rules:
     _kind: keyword_rejected
     _parameter: analysisQueue
     _ref: octoprint.printer.standard.Printer
-- id: SIG-0087
+- id: BRK-PY-SIG-0087
   message: Since OctoPrint 2.0.0, `octoprint.printer.standard.Printer` constructor
     no longer accepts the keyword argument `fileManager`.
   languages:
@@ -1501,7 +1501,7 @@ rules:
     _kind: keyword_rejected
     _parameter: fileManager
     _ref: octoprint.printer.standard.Printer
-- id: SIG-0088
+- id: BRK-PY-SIG-0088
   message: Since OctoPrint 2.0.0, `octoprint.printer.standard.Printer` constructor
     no longer accepts the keyword argument `printerProfileManager`.
   languages:
@@ -1522,7 +1522,7 @@ rules:
     _kind: keyword_rejected
     _parameter: printerProfileManager
     _ref: octoprint.printer.standard.Printer
-- id: SIG-0089
+- id: BRK-PY-SIG-0089
   message: Since OctoPrint 2.0.0, `octoprint.printer.standard.Printer.commands` (commonly
     accessed by plugins as `self._printer.commands`) silently ignores the keyword
     argument `commands`.
@@ -1544,7 +1544,7 @@ rules:
     _kind: keyword_ignored
     _parameter: commands
     _ref: octoprint.printer.standard.Printer.commands
-- id: SIG-0090
+- id: BRK-PY-SIG-0090
   message: 'Since OctoPrint 2.0.0, positional argument 1 of `octoprint.printer.standard.Printer.connect`
     (commonly accessed by plugins as `self._printer.connect`) is `connector` instead
     of `port`: calls written for earlier versions pass their `port` value as `connector`.'
@@ -1570,7 +1570,7 @@ rules:
     _parameter: port
     _position: 0
     _ref: octoprint.printer.standard.Printer.connect
-- id: SIG-0091
+- id: BRK-PY-SIG-0091
   message: Since OctoPrint 2.0.0, `octoprint.printer.standard.Printer.delete_sd_file`
     (commonly accessed by plugins as `self._printer.delete_sd_file`) silently ignores
     the keyword argument `tags`.
@@ -1593,7 +1593,7 @@ rules:
     _kind: keyword_ignored
     _parameter: tags
     _ref: octoprint.printer.standard.Printer.delete_sd_file
-- id: SIG-0092
+- id: BRK-PY-SIG-0092
   message: Since OctoPrint 2.0.0, `octoprint.printer.standard.Printer.refresh_sd_files`
     (commonly accessed by plugins as `self._printer.refresh_sd_files`) silently ignores
     the keyword argument `tags`.
@@ -1616,7 +1616,7 @@ rules:
     _kind: keyword_ignored
     _parameter: tags
     _ref: octoprint.printer.standard.Printer.refresh_sd_files
-- id: SIG-0093
+- id: BRK-PY-SIG-0093
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.StreamingGcodeFileInformation`
     constructor no longer accepts the keyword argument `localFilename`.
   languages:
@@ -1631,7 +1631,7 @@ rules:
     _kind: keyword_rejected
     _parameter: localFilename
     _ref: octoprint.util.comm.StreamingGcodeFileInformation
-- id: SIG-0094
+- id: BRK-PY-SIG-0094
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.StreamingGcodeFileInformation`
     constructor no longer accepts the keyword argument `path`.
   languages:
@@ -1646,7 +1646,7 @@ rules:
     _kind: keyword_rejected
     _parameter: path
     _ref: octoprint.util.comm.StreamingGcodeFileInformation
-- id: SIG-0095
+- id: BRK-PY-SIG-0095
   message: Since OctoPrint 2.0.0, `octoprint.util.comm.StreamingGcodeFileInformation`
     constructor no longer accepts the keyword argument `remoteFilename`.
   languages:
@@ -1661,7 +1661,7 @@ rules:
     _kind: keyword_rejected
     _parameter: remoteFilename
     _ref: octoprint.util.comm.StreamingGcodeFileInformation
-- id: SIG-0103
+- id: BRK-PY-SIG-0103
   message: Since OctoPrint 1.6.0, `octoprint.server.util.sockjs.PrinterStateConnection`
     constructor requires the argument `connectivityChecker`.
   languages:
@@ -1682,7 +1682,7 @@ rules:
     _parameter: connectivityChecker
     _position: 7
     _ref: octoprint.server.util.sockjs.PrinterStateConnection
-- id: SIG-0104
+- id: BRK-PY-SIG-0104
   message: Since OctoPrint 1.6.0, `octoprint.server.util.sockjs.PrinterStateConnection`
     constructor requires the argument `session`.
   languages:
@@ -1704,7 +1704,7 @@ rules:
     _parameter: session
     _position: 8
     _ref: octoprint.server.util.sockjs.PrinterStateConnection
-- id: SIG-0106
+- id: BRK-PY-SIG-0106
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.copy_file` (commonly
     accessed by plugins as `self._file_manager.copy_file`) requires the argument `destination`.
   languages:
@@ -1728,7 +1728,7 @@ rules:
     _parameter: destination
     _position: 2
     _ref: octoprint.filemanager.FileManager.copy_file
-- id: SIG-0107
+- id: BRK-PY-SIG-0107
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.copy_file` (commonly
     accessed by plugins as `self._file_manager.copy_file`) requires the argument `storage`.
   languages:
@@ -1752,7 +1752,7 @@ rules:
     _parameter: storage
     _position: 0
     _ref: octoprint.filemanager.FileManager.copy_file
-- id: SIG-0108
+- id: BRK-PY-SIG-0108
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.copy_folder`
     (commonly accessed by plugins as `self._file_manager.copy_folder`) requires the
     argument `destination`.
@@ -1778,7 +1778,7 @@ rules:
     _parameter: destination
     _position: 2
     _ref: octoprint.filemanager.FileManager.copy_folder
-- id: SIG-0109
+- id: BRK-PY-SIG-0109
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.copy_folder`
     (commonly accessed by plugins as `self._file_manager.copy_folder`) requires the
     argument `storage`.
@@ -1804,7 +1804,7 @@ rules:
     _parameter: storage
     _position: 0
     _ref: octoprint.filemanager.FileManager.copy_folder
-- id: SIG-0110
+- id: BRK-PY-SIG-0110
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.move_file` (commonly
     accessed by plugins as `self._file_manager.move_file`) requires the argument `destination`.
   languages:
@@ -1828,7 +1828,7 @@ rules:
     _parameter: destination
     _position: 2
     _ref: octoprint.filemanager.FileManager.move_file
-- id: SIG-0111
+- id: BRK-PY-SIG-0111
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.move_file` (commonly
     accessed by plugins as `self._file_manager.move_file`) requires the argument `storage`.
   languages:
@@ -1852,7 +1852,7 @@ rules:
     _parameter: storage
     _position: 0
     _ref: octoprint.filemanager.FileManager.move_file
-- id: SIG-0112
+- id: BRK-PY-SIG-0112
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.move_folder`
     (commonly accessed by plugins as `self._file_manager.move_folder`) requires the
     argument `destination`.
@@ -1878,7 +1878,7 @@ rules:
     _parameter: destination
     _position: 2
     _ref: octoprint.filemanager.FileManager.move_folder
-- id: SIG-0113
+- id: BRK-PY-SIG-0113
   message: Since OctoPrint 1.10.0, `octoprint.filemanager.FileManager.move_folder`
     (commonly accessed by plugins as `self._file_manager.move_folder`) requires the
     argument `storage`.
@@ -1904,7 +1904,7 @@ rules:
     _parameter: storage
     _position: 0
     _ref: octoprint.filemanager.FileManager.move_folder
-- id: SIG-0114
+- id: BRK-PY-SIG-0114
   message: Since OctoPrint 1.10.0, `octoprint.plugins.virtual_printer.virtual.VirtualPrinter`
     constructor requires the argument `printer_profile_manager`.
   languages:
@@ -1925,7 +1925,7 @@ rules:
     _parameter: printer_profile_manager
     _position: 1
     _ref: octoprint.plugins.virtual_printer.virtual.VirtualPrinter
-- id: SIG-0115
+- id: BRK-PY-SIG-0115
   message: Since OctoPrint 1.11.0, `octoprint.server.util.get_user_for_authorization_header`
     requires the argument `request`.
   languages:

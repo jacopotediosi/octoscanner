@@ -164,7 +164,7 @@ def make_rule(rule_id: str, since: str, python_requires: str, default_pythoncomp
     """Create a Semgrep rule for plugins that an OctoPrint version refuses to load on any Python it supports.
 
     Args:
-        rule_id (str): Unique rule ID (e.g. ``"PY-COM-0001"``).
+        rule_id (str): Unique rule ID (e.g. ``"BRK-PY-COM-0001"``).
         since (str): OctoPrint version that requires the Python versions of ``python_requires``.
         python_requires (str): Python versions required by OctoPrint, as a PEP 440 specifier.
         default_pythoncompat (str): Python versions OctoPrint assumes

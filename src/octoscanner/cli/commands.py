@@ -119,7 +119,7 @@ def _resolve_rules(rules: list[str] | None) -> list[Path]:
 
     Each selector can be either a subdirectory name (e.g. ``"breaking"``) or a
     relative path to a subdirectory or YAML file under `RULES_DIR` (e.g.
-    ``"breaking/python_removal.yaml"``).
+    ``"breaking/python_symbols.yaml"``).
 
     Args:
         rules: List of rule selectors, or ``None`` to select all rules.
@@ -133,16 +133,16 @@ def _resolve_rules(rules: list[str] | None) -> list[Path]:
 
     Examples:
         >>> _resolve_rules(None)  # all rules
-        [Path('rules')]
+        [PosixPath('rules')]
 
         >>> _resolve_rules(["breaking"])  # rules/breaking/ directory
-        [Path('rules/breaking')]
+        [PosixPath('.../rules/breaking')]
 
-        >>> _resolve_rules(["breaking/python_removal.yaml"])  # single file
-        [Path('rules/breaking/python_removal.yaml')]
+        >>> _resolve_rules(["breaking/python_symbols.yaml"])  # single file
+        [PosixPath('.../rules/breaking/python_symbols.yaml')]
 
-        >>> _resolve_rules(["breaking", "deprecation/python_deprecation.yaml"])  # mixed
-        [Path('rules/breaking'), Path('rules/deprecation/python_deprecation.yaml')]
+        >>> _resolve_rules(["breaking", "deprecation/python_symbols.yaml"])  # mixed
+        [PosixPath('.../rules/breaking'), PosixPath('.../rules/deprecation/python_symbols.yaml')]
 
     """
     if not RULES_DIR.is_dir():
