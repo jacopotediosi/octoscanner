@@ -81,3 +81,71 @@ rules:
 
         setuptools.setup(license="AGPL-3.0-or-later")
         ```
+  - id: BRK-PKG-0003
+    message: >
+      A version specifier lacks the comma between its clauses, e.g. `>=1.0<2.0` instead of
+      `>=1.0,<2.0`. setuptools and pip reject it, so the plugin can't be built and installed.
+    languages: [generic]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # In `pyproject.toml` or `setup.py`: a string holding a requirement, or just a
+          # version specifier (e.g. `requires-python`, `python_requires`)
+          - pattern-regex: |-
+              (?mx)                                    # m: `^` at each line, x: ignore spaces and `#` comments
+              (?: ^ | \G )                             # at line start (or after a previous finding on the line),
+              (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # past code and strings but no comment,
+              \K [rRuU]? (["'])                        # a string
+              \h* (?: [A-Za-z0-9] [\w.-]* \h* (?: \[ [^\]"'\n]* \] \h* )? \(? \h* )?   # with an optional project name, extras and parenthesis,
+              (?: (?: === \h* [^\s,;)"'\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ ) \h* , \h* )*   # then version clauses separated by commas,
+              (?: === \h* [^\s,;)"'\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ ) \h*   # a version clause
+              (?: === \h* [^\s,;)"'\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ )   # directly followed by another one, without a comma,
+              (?: \h* (?: , \h* )? (?: === \h* [^\s,;)"'\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ ) )*   # then any other clauses,
+              (?: \h* , )? \h* \)?                     # an optional trailing comma and parenthesis,
+              (?: \h* ; (?: (?!\1) [^\n] )* | \h+ \# (?: (?!\1) [^\n] )* )?   # an optional environment marker or comment,
+              \h* \1                                   # up to the closing quote
+          # In `setup.cfg`: an unquoted requirement or version specifier of the `[options]`
+          # or `[options.extras_require]` section, on a key line or a continuation line
+          - pattern-regex: |-
+              (?mx)                                    # m: `^` and `$` at each line, x: ignore spaces and `#` comments
+              (?:
+                  ^ \[ (?: options | options\.extras_require ) \] \N*   # the section header,
+                | (?<= \N ) \G                         # or the end of a previous finding in the section,
+              )
+              (?> \R (?! \[ ) \N*+ )*?                 # then, before the next section,
+              \R (?: [\w.-]+ \h* [=:] )? \h* \K        # on a line, after its key if any,
+              (?: [A-Za-z0-9] [\w.-]* \h* (?: \[ [^\]\n]* \] \h* )? \(? \h* )?   # an optional project name, extras and parenthesis,
+              (?: (?: === \h* [^\s,;)\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ ) \h* , \h* )*   # then version clauses separated by commas,
+              (?: === \h* [^\s,;)\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ ) \h*   # a version clause
+              (?: === \h* [^\s,;)\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ )   # directly followed by another one, without a comma,
+              (?: \h* (?: , \h* )? (?: === \h* [^\s,;)\#]*+ | (?: ==(?!=) | [!~<>]= | [<>] ) \h* v? (?: [0-9]+ ! )? [0-9] [\w.*+-]*+ ) )*   # then any other clauses,
+              (?: \h* , )? \h* \)?                     # an optional trailing comma and parenthesis,
+              (?: \h* ; \N* | \h+ \# \N* )?            # an optional environment marker or comment,
+              \h* \r? $                                # up to the end of the line
+      # Leave out every table of `pyproject.toml` and section of `setup.cfg` other than
+      # `[project...]`, `[build-system]`, `[options]` and `[options.extras_require]`
+      - pattern-not-regex: |-
+          (?mx)                                        # m: `^` and `$` at each line, x: ignore spaces and `#` comments
+          ^ \[ \[? \h*                                 # a table or section header
+          (?! (?: project | "project" | 'project' ) \h* [\].]
+            | (?: build-system | "build-system" | 'build-system' ) \h* \]
+            | options \] | options\.extras_require \] )   # other than the scanned ones,
+          (?= [\w"'] ) (?: [\w.\-: ] | " [^"\n<>=,]* " | ' [^'\n<>=,]* ' )++ \] \]? \h* (?: \# \N* )? \r? $   # (quoted parts can't hold a requirement)
+          (?: \R (?! \[ \[? \h* (?= [\w"'] ) (?: [\w.\-: ] | " [^"\n<>=,]* " | ' [^'\n<>=,]* ' )++ \] \]? \h* (?: \# \N* )? \r? $ ) \N* )*   # with its lines, up to the next header
+      # Leave out `tests_require`
+      - pattern-not-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          (?<! [\w-] ) ["']? tests_require ["']? \h* [=:] \h*   # in `setup.py`, the `tests_require` argument or key with
+          (?: \[ (?> " (?: [^"\\\n] | \\. )* " | ' (?: [^'\\\n] | \\. )* ' | \# \N* | [^\]"'\#] )* \]   # a list (with any comments),
+            | " (?: [^"\\\n] | \\. )* " | ' (?: [^'\\\n] | \\. )* ' )   # or a single string,
+          | ^ tests_require \h* [=:] \N*               # or in `setup.cfg`, the option
+            (?: \R (?: [ \t]+ \N* | [\#;] \N* | \h* (?= \R ) ) )*   # with its continuation, comment and blank lines
+    paths:
+      include:
+        - pyproject.toml
+        - setup.py
+        - setup.cfg
+    metadata:
+      type: breaking
+      suggestion: >
+        Separate the clauses with a comma, e.g. `>=1.0,<2.0`.
