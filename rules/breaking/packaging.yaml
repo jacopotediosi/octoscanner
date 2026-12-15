@@ -33,3 +33,51 @@ rules:
         [project.entry-points."octoprint.plugin"]
         your_plugin_id = "octoprint_your_plugin"
         ```
+  - id: BRK-PKG-0002
+    message: >
+      `project.license` is declared as a TOML table, which setuptools deprecated in version
+      77.0.0. Once a setuptools release removes it (currently due 2027-02-18), the plugin can
+      no longer be built and installed on Python 3.9 or later.
+    languages: [generic]
+    severity: CRITICAL
+    pattern-either:
+      # A `license` key of the `[project]` table holding an inline table, or used as a
+      # dotted key, e.g. `license = {text = "MIT"}` or `license.file = "LICENSE"`
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` and `$` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \] \N*+   # the `[project]` table header,
+          (?> \R (?! \h* \[ \[? (?: [^\[\]\n"'] | " [^"\n]* " | ' [^'\n]* ' )*+ \] \]? \h* (?: \# \N* )? \r? $ ) \N*+ )*?   # then, before the next table header,
+          \R \h* \K (["']?) license \1                 # a `license` key, possibly quoted,
+          \h* (?: = \h* \{ | \. )                      # holding an inline table, or followed by a dotted key
+      # The `[project.license]` table
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \K \[ \h* (?: project | "project" | 'project' ) \h* \.
+          \h* (?: license | "license" | 'license' ) \h* \]   # the `[project.license]` table header, in any TOML quoting
+      # `project.license` defined in the root table, before any table header: as a dotted
+      # key, or inside a `project` inline table
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` and `$` at each line, x: ignore spaces and `#` comments
+          \A (?> (?! \h* \[ \[? (?: [^\[\]\n"'] | " [^"\n]* " | ' [^'\n]* ' )*+ \] \]? \h* (?: \# \N* )? \r? $ ) \N*+ \R )*? \h* \K   # on a line of the root table,
+          (?:
+              (["']?) project \1 \h* \. \h* (["']?) license \2   # a dotted `project.license` key
+            | (["']?) project \3 \h* = \h* \{ (?: [^\n]*? [{,] )? \h* (["']?) license \4   # or a `license` key of a `project` inline table
+          )
+          \h* (?: = \h* \{ | \. )                      # holding an inline table, or followed by a dotted key
+    paths:
+      include:
+        - pyproject.toml
+    metadata:
+      type: breaking
+      suggestion: |
+        List `license` in `dynamic`:
+        ```toml
+        [project]
+        dynamic = ["license"]
+        ```
+        And set it in `setup.py`:
+        ```python
+        import setuptools
+
+        setuptools.setup(license="AGPL-3.0-or-later")
+        ```
