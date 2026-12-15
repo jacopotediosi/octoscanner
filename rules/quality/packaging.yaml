@@ -271,3 +271,106 @@ rules:
       suggestion: >
         Remove `__plugin_description__` and declare the description only in `pyproject.toml`
         or `setup.py`. OctoPrint then reads it from the package metadata.
+  - id: QLT-PKG-0011
+    message: >
+      The plugin declares no usable author email: the address is missing, empty, not a
+      single plain address, or a no-reply, unreachable or placeholder address.
+    languages: [generic]
+    severity: MEDIUM
+    pattern-either:
+      # An author or maintainer email that isn't a usable address: an `email` of
+      # `pyproject.toml`, or in `setup.py` the `plugin_author_email` variable of the
+      # OctoPrint templates, an `author_email` or `maintainer_email` argument, or the
+      # `mail` argument of `octoprint_setuptools`
+      - pattern-regex: |-
+          (?mx)                                              # m: `^` at each line, x: ignore spaces and `#` comments
+          (?: ^ | \G )                                       # at line start (or after a previous finding on the line),
+          (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?    # past code and strings but no comment,
+          (?<![\w-])                                         # a whole
+          (["']?) (?: email | plugin_author_email | author_email | maintainer_email | mail ) \1   # email key, possibly quoted,
+          \h* [=:] \h* [rRuU]?                               # assigned
+          \K (["'])                                          # a single-line string
+          (?=
+              (?: (?!\2) [^@\n] )*+ \2                       # with no `@`: empty, a name or a placeholder,
+            | (?: (?!\2) [^@\n] )*+ @ (?: (?!\2) [^@\n] )*+ @   # several `@`: a list of addresses,
+            | (?: (?!\2) [^\s,;<>()\n] )*+ [\s,;<>()]        # spaces, separators, a display name or a comment,
+            | (?: (?!\2) [^@\n] )*+ @ (?: (?!\2) [^.@\n] )*+ \2   # a domain without a dot,
+            | (?i: no [-_.+]? reply | do [-_.+]? not [-_.+]? reply ) @   # a no-reply mailbox,
+            | (?: (?!\2) [^@\n] )*+ @ (?i: users \. noreply \. (?: github | gitlab ) \. com ) \2   # a GitHub or GitLab no-reply address,
+            | (?: (?!\2) [^@\n] )*+ @ (?i: github \. com ) \2   # a GitHub address,
+            | (?: (?!\2) [^@\n] )*+ @ (?: (?: (?!\2) [^.@\n] )*+ \. )*?   # or a domain that is, or ends with,
+              (?i: example (?: \. (?: com | net | org ) )? | invalid | test | localhost | local ) \2   # a reserved or placeholder name (RFC 2606, RFC 6762),
+          )
+          (?: (?!\2) [^\\\n] )*+ \2                          # up to its closing quote,
+          (?! \h* (?: ["'+%] | \. ) )                        # and not part of an expression: another string, `+`, `%` or a method call
+      # The `[project]` table of a `pyproject.toml` declaring no email at all
+      - patterns:
+          - pattern-regex: |-
+              (?mx)                                          # m: `^` at each line, x: ignore spaces and `#` comments
+              ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+          - pattern-not-regex: |-
+              (?msx)                                         # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+              \A (?= .*? ^                                   # a file with, on a line,
+                     (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # past code and strings but no comment,
+                     (?<![\w-])
+                     (["']?) email \1 \h* =                  # an `email` key, possibly quoted,
+                   | .*? ^ \h* dynamic \h* = [^\]]*?         # or with dynamic
+                     ["'] (?: authors | maintainers ) ["'] ) # authors or maintainers,
+              .* \z                                          # matched as a whole
+      # The `octoprint_setuptools` helper called without `mail`
+      - patterns:
+          - pattern-regex: |-
+              (?mx)                                          # m: `^` at each line, x: ignore spaces and `#` comments
+              ^ (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # on a line, past code and strings but no comment,
+              (?<![\w.]) (?: octoprint_setuptools \. )?
+              \K create_plugin_setup_parameters \h* \(       # a call to the helper
+          - pattern-not-regex: |-
+              (?msx)                                         # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+              \A (?= .*? ^                                   # a file with, on a line,
+                     (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # past code and strings but no comment,
+                     (?<![\w-])
+                     (["']?) mail \1 \h* [=:] )              # a `mail` argument or dictionary key,
+              .* \z                                          # matched as a whole
+      # The plugin entry point of a legacy `setup.py` calling `setuptools` without
+      # `author_email` or `maintainer_email`
+      - patterns:
+          - pattern-regex: |-
+              (?mx)                                          # m: `^` at each line, x: ignore spaces and `#` comments
+              ^ (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # on a line, past code and strings but no comment,
+              \K ["'] octoprint\.plugin ["']                 # the entry point group
+              (?= \h* : )                                    # as a dictionary key, which leaves out the tables of `pyproject.toml`
+          - pattern-not-regex: |-
+              (?msx)                                         # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+              \A (?= .*? ^                                   # a file with, on a line,
+                     (?> [^\#\n"'] | """ (?: [^"\\\n] | \\. | "(?!"") )*+ """ | """ | ''' (?: [^'\\\n] | \\. | '(?!'') )*+ ''' | ''' | " (?: [^"\\\n] | \\. )*+ " | ' (?: [^'\\\n] | \\. )*+ ' | ' [^'\n]*? \\ ' )*?   # past code and strings but no comment,
+                     (?<![\w-])
+                     (["']?) (?: author_email | maintainer_email ) \1 \h* [=:] )   # an `author_email` or `maintainer_email` argument or key,
+              .* \z                                          # matched as a whole
+    paths:
+      include:
+        - pyproject.toml
+        - setup.py
+    metadata:
+      type: quality
+      suggestion: |
+        Declare a usable email address for each author. In `pyproject.toml`, give it as `email` of the author's entry in `authors` (or `maintainers`):
+        ```toml
+        [project]
+        authors = [
+            {name = "John Doe", email = "john.doe@example.com"},
+        ]
+        ```
+        With several authors, give each one their own entry. An author who doesn't want to share an address can be listed without `email`, as at least one of them has one:
+        ```toml
+        [project]
+        authors = [
+            {name = "John Doe", email = "john.doe@example.com"},
+            {name = "John Smith", email = "john.smith@example.com"},
+            {name = "Alex Roe"},
+        ]
+        ```
+        In a legacy `setup.py`, `plugin_author_email` takes a single address:
+        ```python
+        plugin_author_email = "john.doe@example.com"
+        ```
+        To list several authors with their own addresses, migrate the plugin to `pyproject.toml`.
