@@ -23,6 +23,61 @@ rules:
         See https://docs.octoprint.org/en/dev/plugins/migration_pyproject_toml.html.
   - id: QLT-PKG-0002
     message: >
+      `pyproject.toml` declares the package metadata in `[project]` but has no
+      `[build-system]` section.
+    languages: [generic]
+    severity: MEDIUM
+    patterns:
+      # The `[project]` table header, so that only migrated plugins are checked
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+      # Leave out files with a `[build-system]` table
+      - pattern-not-regex: |-
+          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+          \A (?= .*? ^ \h* \[ \h* (?: build-system | "build-system" | 'build-system' ) \h* \] )   # a file with a `[build-system]` table header,
+          .* \z                                        # matched as a whole
+    paths:
+      include:
+        - pyproject.toml
+    metadata:
+      type: quality
+      suggestion: |
+        Add a `[build-system]` section to `pyproject.toml`:
+        ```toml
+        [build-system]
+        requires = ["setuptools>=68"]
+        build-backend = "setuptools.build_meta"
+        ```
+  - id: QLT-PKG-0003
+    message: >
+      `pyproject.toml` does not declare `requires-python`. This field prevents
+      installation on incompatible Python versions.
+    languages: [generic]
+    severity: MEDIUM
+    patterns:
+      # The `[project]` table header, so that only migrated plugins are checked
+      - pattern-regex: |-
+          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
+          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
+      # Leave out files declaring `requires-python`
+      - pattern-not-regex: |-
+          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
+          \A (?= .*? ^ \h* (["']?) requires-python \1 \h* = )   # a file with the key, not commented out, possibly quoted,
+          .* \z                                        # matched as a whole
+    paths:
+      include:
+        - pyproject.toml
+    metadata:
+      type: quality
+      suggestion: |
+        Add `requires-python` to the `[project]` section:
+        ```toml
+        [project]
+        requires-python = ">=3.9"
+        ```
+  - id: QLT-PKG-0004
+    message: >
       `setup.cfg` sets `universal` to true, which produces wheels for both Python 2
       and 3. Python 2 reached end-of-life in January 2020 and OctoPrint dropped
       Python 2 support in version 1.8.0.
@@ -60,110 +115,7 @@ rules:
         Remove the `universal` option from `setup.cfg`, together with its `[bdist_wheel]`
         or `[wheel]` section if nothing else is left in it, or delete `setup.cfg` entirely
         if it contains nothing else.
-  - id: QLT-PKG-0003
-    message: >
-      `pyproject.toml` declares the package metadata in `[project]` but has no
-      `[build-system]` section.
-    languages: [generic]
-    severity: MEDIUM
-    patterns:
-      # The `[project]` table header, so that only migrated plugins are checked
-      - pattern-regex: |-
-          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
-          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
-      # Leave out files with a `[build-system]` table
-      - pattern-not-regex: |-
-          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
-          \A (?= .*? ^ \h* \[ \h* (?: build-system | "build-system" | 'build-system' ) \h* \] )   # a file with a `[build-system]` table header,
-          .* \z                                        # matched as a whole
-    paths:
-      include:
-        - pyproject.toml
-    metadata:
-      type: quality
-      suggestion: |
-        Add a `[build-system]` section to `pyproject.toml`:
-        ```toml
-        [build-system]
-        requires = ["setuptools>=68"]
-        build-backend = "setuptools.build_meta"
-        ```
-  - id: QLT-PKG-0006
-    message: >
-      `pyproject.toml` does not declare `requires-python`. This field prevents
-      installation on incompatible Python versions.
-    languages: [generic]
-    severity: MEDIUM
-    patterns:
-      # The `[project]` table header, so that only migrated plugins are checked
-      - pattern-regex: |-
-          (?mx)                                        # m: `^` at each line, x: ignore spaces and `#` comments
-          ^ \h* \[ \h* (?: project | "project" | 'project' ) \h* \]   # the `[project]` table header, in any TOML quoting
-      # Leave out files declaring `requires-python`
-      - pattern-not-regex: |-
-          (?msx)                                       # m: `^` at each line, s: `.` matches newlines, x: ignore spaces and `#` comments
-          \A (?= .*? ^ \h* (["']?) requires-python \1 \h* = )   # a file with the key, not commented out, possibly quoted,
-          .* \z                                        # matched as a whole
-    paths:
-      include:
-        - pyproject.toml
-    metadata:
-      type: quality
-      suggestion: |
-        Add `requires-python` to the `[project]` section:
-        ```toml
-        [project]
-        requires-python = ">=3.9"
-        ```
-  - id: QLT-PKG-0007
-    message: >
-      OctoPrint should not be declared as a dependency, as installing the plugin risks
-      inadvertently updating the installed OctoPrint version.
-    languages: [generic]
-    severity: MEDIUM
-    # An item of a dependency list, e.g. `plugin_requires = ["OctoPrint>=1.4.0"]`
-    # or `dependencies = ["OctoPrint"]`.
-    pattern-regex: |-
-      (?imx)                                       # i: case-insensitive, m: `^` at each line, x: ignore spaces and `#` comments
-      ^ [^\#\n]*? (?<![\w-])                       # on a line not commented out before it, a whole
-      (?: (?:install_|plugin_|setup_)? requires
-        | dependencies )                           # dependency list key
-      ["']? \s* [=:] \s* \[                        # assigned a list, e.g. `requires = [` or `"install_requires": [`
-      (?> "[^"\n]*" | '[^'\n]*' | \#.* | [^\]"'\#] )*?  # skipping strings, comments and anything else before it in the list,
-      \K ["'] \s* octoprint \s* (?= [\[(<>=!~;@"'] )   # an item naming OctoPrint, alone or followed by extras, a version, a marker or a URL
-    paths:
-      include:
-        - setup.py
-        - pyproject.toml
-    metadata:
-      type: quality
-      suggestion: >
-        Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
-        supports, list them under `compatibility.octoprint` in its Plugin Repository entry
-        instead (see https://plugins.octoprint.org/help/registering/). If `setup.py` needs
-        OctoPrint at build time to import `octoprint_setuptools`, migrate to pyproject.toml
-        packaging (see https://docs.octoprint.org/en/dev/plugins/migration_pyproject_toml.html).
-  - id: QLT-PKG-0008
-    message: >
-      OctoPrint should not be declared as a dependency, as installing the plugin risks
-      inadvertently updating the installed OctoPrint version.
-    languages: [generic]
-    severity: MEDIUM
-    # A requirement line naming OctoPrint, e.g. `OctoPrint` or `OctoPrint>=1.4.0`.
-    pattern-regex: |-
-      (?imx)                                       # i: case-insensitive, m: `^` and `$` at each line, x: ignore spaces and `#` comments
-      ^ \h* \K octoprint \h*                       # a line starting with OctoPrint,
-      (?= $ | [\[(<>=!~;@\#\r] )                   # alone or followed by extras, a version, a marker, a URL or a comment
-    paths:
-      include:
-        - requirements.txt
-    metadata:
-      type: quality
-      suggestion: >
-        Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
-        supports, list them under `compatibility.octoprint` in its Plugin Repository entry
-        instead (see https://plugins.octoprint.org/help/registering/).
-  - id: QLT-PKG-0009
+  - id: QLT-PKG-0005
     message: >
       The plugin version should be declared only in the package metadata (`pyproject.toml`
       or `setup.py`). The version overridden in `__plugin_version__` may accidentally drift
@@ -203,7 +155,7 @@ rules:
         Remove `__plugin_version__` and declare the version only in `pyproject.toml` or
         `setup.py`. If the plugin code needs its own version, use `self._plugin_version`,
         which OctoPrint sets from the package metadata.
-  - id: QLT-PKG-0010
+  - id: QLT-PKG-0006
     message: >
       The plugin description should be declared only in the package metadata
       (`pyproject.toml` or `setup.py`). The description overridden in
@@ -242,7 +194,7 @@ rules:
       suggestion: >
         Remove `__plugin_description__` and declare the description only in `pyproject.toml`
         or `setup.py`. OctoPrint then reads it from the package metadata.
-  - id: QLT-PKG-0011
+  - id: QLT-PKG-0007
     message: >
       The plugin declares no usable author email: the address is missing, empty, not a
       single plain address, or a no-reply, unreachable or placeholder address.
@@ -345,7 +297,55 @@ rules:
         plugin_author_email = "john.doe@example.com"
         ```
         To list several authors with their own addresses, migrate the plugin to `pyproject.toml`.
-  - id: QLT-PKG-0012
+  - id: QLT-PKG-0008
+    message: >
+      OctoPrint should not be declared as a dependency, as installing the plugin risks
+      inadvertently updating the installed OctoPrint version.
+    languages: [generic]
+    severity: MEDIUM
+    # An item of a dependency list, e.g. `plugin_requires = ["OctoPrint>=1.4.0"]`
+    # or `dependencies = ["OctoPrint"]`.
+    pattern-regex: |-
+      (?imx)                                       # i: case-insensitive, m: `^` at each line, x: ignore spaces and `#` comments
+      ^ [^\#\n]*? (?<![\w-])                       # on a line not commented out before it, a whole
+      (?: (?:install_|plugin_|setup_)? requires
+        | dependencies )                           # dependency list key
+      ["']? \s* [=:] \s* \[                        # assigned a list, e.g. `requires = [` or `"install_requires": [`
+      (?> "[^"\n]*" | '[^'\n]*' | \#.* | [^\]"'\#] )*?  # skipping strings, comments and anything else before it in the list,
+      \K ["'] \s* octoprint \s* (?= [\[(<>=!~;@"'] )   # an item naming OctoPrint, alone or followed by extras, a version, a marker or a URL
+    paths:
+      include:
+        - setup.py
+        - pyproject.toml
+    metadata:
+      type: quality
+      suggestion: >
+        Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
+        supports, list them under `compatibility.octoprint` in its Plugin Repository entry
+        instead (see https://plugins.octoprint.org/help/registering/). If `setup.py` needs
+        OctoPrint at build time to import `octoprint_setuptools`, migrate to pyproject.toml
+        packaging (see https://docs.octoprint.org/en/dev/plugins/migration_pyproject_toml.html).
+  - id: QLT-PKG-0009
+    message: >
+      OctoPrint should not be declared as a dependency, as installing the plugin risks
+      inadvertently updating the installed OctoPrint version.
+    languages: [generic]
+    severity: MEDIUM
+    # A requirement line naming OctoPrint, e.g. `OctoPrint` or `OctoPrint>=1.4.0`.
+    pattern-regex: |-
+      (?imx)                                       # i: case-insensitive, m: `^` and `$` at each line, x: ignore spaces and `#` comments
+      ^ \h* \K octoprint \h*                       # a line starting with OctoPrint,
+      (?= $ | [\[(<>=!~;@\#\r] )                   # alone or followed by extras, a version, a marker, a URL or a comment
+    paths:
+      include:
+        - requirements.txt
+    metadata:
+      type: quality
+      suggestion: >
+        Remove OctoPrint from the dependencies. To restrict the OctoPrint versions the plugin
+        supports, list them under `compatibility.octoprint` in its Plugin Repository entry
+        instead (see https://plugins.octoprint.org/help/registering/).
+  - id: QLT-PKG-0010
     message: >
       A dependency is pinned to an exact version. This is discouraged, because it increases
       the risk of conflicts with OctoPrint or other plugins.
