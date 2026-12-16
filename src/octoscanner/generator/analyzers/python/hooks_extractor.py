@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.python_utils import callee_name, octoprint_module_trees
+from .ast_utils import call_argument, callee_name, octoprint_module_trees, parse_python_file, string_value
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -52,14 +52,9 @@ def extract_supported_hooks(source_dir: Path) -> set[str]:
             hook_name_parameter = hook_name_parameters.get(callee_name(call) or "")
             if hook_name_parameter is None:
                 continue
-            position, keyword = hook_name_parameter
-            arguments = [call.args[position]] if len(call.args) > position else []
-            arguments += [kw.value for kw in call.keywords if kw.arg == keyword]
-            supported_hooks.update(
-                argument.value
-                for argument in arguments
-                if isinstance(argument, ast.Constant) and isinstance(argument.value, str)
-            )
+            hook = string_value(call_argument(call, *hook_name_parameter))
+            if hook is not None:
+                supported_hooks.add(hook)
 
     return supported_hooks
 
@@ -86,22 +81,17 @@ def extract_obsolete_hooks(source_dir: Path) -> set[str]:
     # Declared as default of the `plugin_obsolete_hooks` argument of `octoprint.plugin.plugin_manager`
     plugin_file = source_dir / "src" / "octoprint" / "plugin" / "__init__.py"
     if plugin_file.is_file():
-        for node in ast.walk(ast.parse(plugin_file.read_text(encoding="utf-8"))):
+        for node in ast.walk(parse_python_file(plugin_file)):
             if (
                 isinstance(node, ast.Assign)
                 and any(
                     isinstance(target, ast.Name) and target.id == "plugin_obsolete_hooks" for target in node.targets
                 )
                 and isinstance(node.value, ast.List | ast.Tuple)
-                and all(
-                    isinstance(element, ast.Constant) and isinstance(element.value, str) for element in node.value.elts
-                )
+                and all(string_value(element) is not None for element in node.value.elts)
             ):
-                return {
-                    element.value
-                    for element in node.value.elts
-                    if isinstance(element, ast.Constant) and isinstance(element.value, str)
-                }
+                hooks = (string_value(element) for element in node.value.elts)
+                return {hook for hook in hooks if hook is not None}
 
     # `plugin_obsolete_hooks` not found
     msg = f"Default `plugin_obsolete_hooks` not found in {plugin_file}. Manual intervention required."

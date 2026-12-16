@@ -1,0 +1,187 @@
+"""Generate Semgrep rules for removed OctoPrint Python symbols.
+
+Converts the ``Removal`` objects found by :func:`~.removal_detection.find_removals`
+into Semgrep breaking rules.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from octoscanner.generator.analyzers.python.models import SymbolKind
+from octoscanner.generator.processors.python.class_hierarchy import ancestry_depth, filter_subclass_duplicates
+from octoscanner.generator.processors.python.receivers import format_plugin_self_hint, get_receivers_map
+from octoscanner.generator.processors.python.semgrep_utils import build_python_symbol_rule
+from octoscanner.generator.rules.registry import RuleFile
+
+if TYPE_CHECKING:
+    from octoscanner.generator.processors.python.models import Removal
+    from octoscanner.generator.rules.collector import RuleCollector
+
+
+def _make_rule(
+    rem: Removal,
+    rule_id: str,
+    receivers_map: dict[str, list[str]],
+    deprecated_refs_since_map: dict[str, str | None],
+) -> dict | None:
+    """Create a Semgrep breaking rule for a removed symbol.
+
+    Args:
+        rem (Removal): The removal to convert into a rule.
+        rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SYM-0001"``).
+        receivers_map (dict[str, list[str]]): Class -> receiver-variables
+            mapping.
+        deprecated_refs_since_map (dict[str, str | None]): Refs of the deprecated
+            symbols, each mapped to the OctoPrint version since which the symbol is
+            deprecated, or to ``None`` when that version is unknown.
+
+    Returns:
+        dict | None: A Semgrep rule dict, or ``None`` if the removal
+            cannot produce a valid pattern.
+
+    Examples:
+        >>> rem = Removal(
+        ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
+        ...     since="1.8.0",
+        ... )
+        >>> rule = _make_rule(
+        ...     rem,
+        ...     rule_id="BRK-PY-SYM-0001",
+        ...     receivers_map={"User": ["User", "_user", "user"]},
+        ...     deprecated_refs_since_map={},
+        ... )
+        >>> from pprint import pprint
+        >>> pprint(rule, sort_dicts=False, width=100)
+        {'id': 'BRK-PY-SYM-0001',
+         'message': '`octoprint.access.User.getApiKey` has been removed.',
+         'languages': ['python'],
+         'severity': 'CRITICAL',
+         'pattern-either': [{'pattern': 'User.getApiKey'},
+                            {'pattern': '$X._user.getApiKey'},
+                            {'pattern': 'user.getApiKey'}],
+         'metadata': {'type': 'breaking',
+                      'since': '1.8.0',
+                      'suggestion': 'Remove usage of `octoprint.access.User.getApiKey`.',
+                      '_ref': 'octoprint.access.User.getApiKey'}}
+
+    """
+    symbol = rem.symbol
+    ref = symbol.ref
+
+    # Pick the message parts based on the symbol kind.
+    if symbol.kind == SymbolKind.MODULE:
+        label, suggestion_verb = "Module ", "Remove imports of"
+    elif symbol.kind == SymbolKind.CLASS:
+        label, suggestion_verb = "Class ", "Remove usage of"
+    else:
+        label, suggestion_verb = "", "Remove usage of"
+
+    # Build the plugin-side "self" hint (e.g. "self._printer.fake_ack") when the
+    # enclosing class is a well-known OctoPrint class injected into plugins.
+    self_hint = format_plugin_self_hint(symbol.class_name, symbol.name)
+    self_hint = f" {self_hint}" if self_hint else ""
+
+    # Build the subject (shared message prefix) and the suggestion string.
+    subject = f"{label}`{ref}`{self_hint}"
+    suggestion = f"{suggestion_verb} `{ref}`{self_hint}."
+
+    # Build the message, enriching it with the "was deprecated" context when applicable.
+    if ref in deprecated_refs_since_map:
+        dep_since = deprecated_refs_since_map[ref]
+        message = (
+            f"{subject} was deprecated since {dep_since} and has been removed."
+            if dep_since
+            else f"{subject} was previously deprecated and has been removed."
+        )
+    else:
+        message = f"{subject} has been removed."
+
+    return build_python_symbol_rule(
+        RuleFile.python_symbols_breaking,
+        rule_id,
+        symbol,
+        receivers_map,
+        message,
+        rem.since,
+        suggestion,
+    )
+
+
+def generate_removal_rules(
+    removals: list[Removal],
+    collector: RuleCollector,
+    class_hierarchy: dict[str, list[str]],
+    deprecated_refs_since_map: dict[str, str | None],
+) -> None:
+    """Add breaking rules for removed symbols to a collector, skipping those matching the same code as a rule there.
+
+    Args:
+        removals (list[Removal]): List of ``Removal`` objects to generate rules for.
+        collector (RuleCollector): Collector to add the rules to.
+        class_hierarchy (dict[str, list[str]]): Class -> base-names
+            mapping for receiver inheritance.
+        deprecated_refs_since_map (dict[str, str | None]): Refs of the deprecated
+            symbols, each mapped to the OctoPrint version since which the symbol is
+            deprecated, or to ``None`` when that version is unknown. Used to
+            enrich rule messages with "deprecated since X" context.
+
+    Examples:
+        >>> removals = [
+        ...     Removal(
+        ...         symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
+        ...         since="1.11.0",
+        ...     ),
+        ... ]
+        >>> collector = RuleCollector(RuleFile.python_symbols_breaking, [])
+        >>> hierarchy = {"ApiUser": ["User"]}
+        >>> dep_refs = {"octoprint.access.User.getApiKey": "1.9.0"}
+        >>> generate_removal_rules(removals, collector, hierarchy, deprecated_refs_since_map=dep_refs)
+        >>> collector.take_counts()
+        (1, 0)
+
+    """
+    receivers_map = get_receivers_map(class_hierarchy)
+
+    removed_classes = {r.symbol.name for r in removals if r.symbol.kind == SymbolKind.CLASS}
+
+    # Filter out duplicate removals where the same member is removed from both
+    # a base class and its subclass (e.g. User.is_anonymous and ApiUser.is_anonymous),
+    # keeping only the base class removal.
+    filtered_removals = filter_subclass_duplicates(
+        removals,
+        class_hierarchy,
+        class_name_of=lambda r: r.symbol.class_name,
+        key=lambda r: (replace(r.symbol, class_name=None), r.since),
+    )
+
+    # Sort removals so base classes come before subclasses. When multiple
+    # removals produce the same Semgrep pattern (e.g. User.is_admin and
+    # AnonymousUser.is_admin both match current_user.is_admin), the first
+    # one wins the dedup. Preferring base classes yields better messages.
+    sorted_removals = sorted(
+        filtered_removals,
+        key=lambda r: (
+            # Fewer ancestors = base class, preferred in dedup for clearer messages
+            ancestry_depth(r.symbol.class_name, class_hierarchy) if r.symbol.class_name else 0,
+            r.symbol.module_path or r.symbol.name,
+            r.symbol.class_name or "",
+            r.symbol.name,
+        ),
+    )
+
+    for rem in sorted_removals:
+        symbol = rem.symbol
+
+        # Skip members of removed classes that have no useful receivers:
+        # the class import rule already catches the import, and using just
+        # the bare class name pattern would risk false positives.
+        if symbol.class_name and symbol.kind not in {SymbolKind.CLASS, SymbolKind.MODULE}:
+            receivers = receivers_map.get(symbol.class_name)
+            if not receivers and symbol.class_name in removed_classes:
+                continue
+
+        rule = _make_rule(rem, collector.next_id, receivers_map, deprecated_refs_since_map)
+        if rule is not None:
+            collector.add(rule)

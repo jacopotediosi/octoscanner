@@ -5,27 +5,27 @@ analysis data (e.g., class hierarchy, deprecation markers) into Semgrep
 rule definitions.
 """
 
-from .base import Processor
-from .ignored_refs import IgnoredRefsProcessor
-from .python_compatibility import PythonCompatibilityProcessor
-from .python_control_properties import PythonControlPropertiesProcessor
-from .python_deprecation import PythonDeprecationProcessor
-from .python_hooks import PythonHooksRemovalProcessor
-from .python_normalization import PythonNormalizationProcessor
-from .python_removal import PythonRemovalProcessor
-from .python_settings import PythonSettingsRemovalProcessor
-from .python_signature_change import PythonSignatureChangeProcessor
+from octoscanner.generator.pipeline_step import PipelineStep
 
-PROCESSORS: list[Processor] = [
-    PythonDeprecationProcessor(),
-    PythonRemovalProcessor(),
-    PythonSignatureChangeProcessor(),
-    PythonSettingsRemovalProcessor(),
+from .ignored_refs import IgnoredRefsProcessor
+from .normalization import NormalizationProcessor
+from .python.compatibility.processor import PythonCompatibilityProcessor
+from .python.control_properties.processor import PythonControlPropertiesProcessor
+from .python.hooks.processor import PythonHooksProcessor
+from .python.settings.processor import PythonSettingsProcessor
+from .python.signatures.processor import PythonSignaturesProcessor
+from .python.symbols.processor import PythonSymbolsBreakingProcessor, PythonSymbolsDeprecationProcessor
+
+PROCESSORS: list[PipelineStep] = [
+    PythonSymbolsDeprecationProcessor(),
+    PythonSymbolsBreakingProcessor(),
+    PythonSignaturesProcessor(),
+    PythonSettingsProcessor(),
     PythonCompatibilityProcessor(),
     PythonControlPropertiesProcessor(),
-    PythonHooksRemovalProcessor(),
+    PythonHooksProcessor(),
     IgnoredRefsProcessor(),
-    PythonNormalizationProcessor(),
+    NormalizationProcessor(),
 ]
 """Pipeline processors, in the order they must run."""
 

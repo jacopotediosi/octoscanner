@@ -1,0 +1,98 @@
+"""Normalization passes for the settings rules."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from octoscanner.generator.processors.formatting import format_section
+from octoscanner.generator.rules.identity import ref_from_rule
+from octoscanner.generator.rules.registry import RuleFile
+
+from .processor import SettingsAccess, compat_message_for, make_rule
+
+if TYPE_CHECKING:
+    from octoscanner.generator.pipeline_state import PipelineState
+
+
+def promote_python_settings_deprecation_rules(state: PipelineState) -> list[str]:
+    """Promote settings deprecations whose compat layer is gone in the latest version.
+
+    For each settings deprecation rule whose path is no longer covered by the
+    compat overlay in the latest version:
+
+    - The deprecation rule is dropped.
+    - The corresponding ``set``-only breaking rule for the same path (if any) is
+      dropped too.
+    - A new full-coverage breaking rule is appended to the breaking rules.
+
+    Args:
+        state (PipelineState): Shared pipeline state.
+
+    Returns:
+        list[str]: Log lines listing the promoted settings paths.
+
+    """
+    latest_compat_settings_paths = state.latest_python_analysis_result.compat_settings_paths
+
+    # Take the deprecation rules whose path the compat overlay no longer covers
+    promoted_dep_rules = state.drop_rules(
+        RuleFile.python_settings_deprecation,
+        lambda rule: compat_message_for(tuple(ref_from_rule(rule).split(".")), latest_compat_settings_paths) is None,
+    )
+    refs_to_promote = {ref_from_rule(rule) for rule in promoted_dep_rules}
+
+    # Drop the existing set-only breaking rules for the promoted paths
+    set_only_rules = state.drop_rules(
+        RuleFile.python_settings_breaking,
+        lambda rule: ref_from_rule(rule) in refs_to_promote,
+    )
+
+    # Append fresh full-coverage breaking rules, without reusing the IDs of the dropped ones
+    collector = state.collector(RuleFile.python_settings_breaking, other_rules=set_only_rules)
+    promoted_pairs = []
+    for ref in sorted(refs_to_promote):
+        rule_id = collector.next_id
+        collector.add(make_rule(SettingsAccess.ANY, rule_id, tuple(ref.split(".")), state.latest_version))
+        promoted_pairs.append((ref, rule_id))
+
+    return format_section(
+        f"Promoted settings deprecations ({len(promoted_pairs)} paths whose compat layer "
+        f"was dropped in {state.latest_version}):",
+        [f"{path} -> {rule_id}" for path, rule_id in promoted_pairs],
+    )
+
+
+def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list[str]:
+    """Remove settings breaking rules covered by a more general ancestor rule.
+
+    When a parent path (e.g. ``serial``) is covered by a rule, all descendant
+    rules (e.g. ``serial.capabilities.autoreport_pos``) are redundant.
+
+    Args:
+        state (PipelineState): Shared pipeline state.
+
+    Returns:
+        list[str]: Log lines listing the removed rules.
+
+    """
+    settings_breaking_rules = state.rules[RuleFile.python_settings_breaking]
+    settings_paths = [tuple(ref_from_rule(rule).split(".")) for rule in settings_breaking_rules]
+    covered_settings_paths = set(settings_paths)
+
+    kept_rules, removed_pairs = [], []
+    for settings_path, rule in zip(settings_paths, settings_breaking_rules, strict=True):
+        covering_ancestor = next(
+            (settings_path[:i] for i in range(1, len(settings_path)) if settings_path[:i] in covered_settings_paths),
+            None,
+        )
+        if covering_ancestor is None:
+            kept_rules.append(rule)
+        else:
+            removed_pairs.append((".".join(settings_path), ".".join(covering_ancestor)))
+
+    state.rules[RuleFile.python_settings_breaking] = kept_rules
+
+    return format_section(
+        f"Superseded settings ({len(removed_pairs)} rules covered by a parent rule):",
+        [f"{child} -> {ancestor}" for child, ancestor in removed_pairs],
+    )

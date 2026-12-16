@@ -10,6 +10,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from http import HTTPStatus
 from pathlib import Path
 
+from packaging.version import Version
+
 from . import OCTOPRINT_SRC_DIR, PLUGINS_REPO_URL, PLUGINS_SRC_DIR
 
 _DOWNLOAD_TIMEOUT = 60
@@ -51,8 +53,6 @@ def download_octoprint(ref: str, kind: str, name: str, *, force: bool = False) -
     Raises:
         ValueError: If ``name`` is not a plain folder name, or ``ref`` is not
             found on GitHub.
-        FileExistsError: If the destination already exists and ``force`` is
-            ``False``.
         urllib.error.HTTPError: If the download fails with any other HTTP error.
         RuntimeError: If the downloaded archive has an unexpected structure.
 
@@ -69,8 +69,8 @@ def download_octoprint(ref: str, kind: str, name: str, *, force: bool = False) -
     dest = OCTOPRINT_SRC_DIR / name
     if dest.exists():
         if not force:
-            msg = f"Destination already exists: {dest}"
-            raise FileExistsError(msg)
+            print(f"{name}: already downloaded")
+            return
         shutil.rmtree(dest)
 
     with tempfile.TemporaryDirectory() as tmp_dir_name:
@@ -109,6 +109,29 @@ def download_octoprint(ref: str, kind: str, name: str, *, force: bool = False) -
 
     # Print result
     print(f"OctoPrint {ref} saved to {dest}")
+
+
+def downloaded_octoprint_versions() -> list[str]:
+    """List the OctoPrint versions whose source is downloaded.
+
+    Returns:
+        list[str]: OctoPrint versions whose source is downloaded, oldest first.
+
+    Raises:
+        FileNotFoundError: If no OctoPrint source is downloaded.
+
+    """
+    if not OCTOPRINT_SRC_DIR.is_dir():
+        msg = f"Download directory {OCTOPRINT_SRC_DIR} does not exist. Use 'download' command first."
+        raise FileNotFoundError(msg)
+    dirs = sorted(
+        (d for d in OCTOPRINT_SRC_DIR.iterdir() if d.is_dir()),
+        key=lambda p: Version(p.name),
+    )
+    if not dirs:
+        msg = f"No version directories found in {OCTOPRINT_SRC_DIR}. Use 'download' command first."
+        raise FileNotFoundError(msg)
+    return [d.name for d in dirs]
 
 
 def download_plugins(

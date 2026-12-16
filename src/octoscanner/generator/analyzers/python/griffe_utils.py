@@ -1,0 +1,188 @@
+"""Helpers for Griffe objects."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import griffe
+
+from .ast_utils import conditional_definition_lines
+from .models import SymbolKind
+
+
+def griffe_to_symbolkind(member: griffe.Object | griffe.Alias) -> SymbolKind | None:
+    """Map a Griffe object to a :class:`.SymbolKind`.
+
+    Args:
+        member (griffe.Object | griffe.Alias): A Griffe object.
+
+    Returns:
+        SymbolKind | None: The symbol kind, or ``None`` if the kind is unknown
+            or cannot be determined.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
+        >>> griffe_to_symbolkind(octoprint["printer.PrinterInterface"])
+        <SymbolKind.CLASS: 'class'>
+        >>> griffe_to_symbolkind(octoprint["access.users.User.is_active"])
+        <SymbolKind.ATTRIBUTE: 'attribute'>
+        >>> griffe_to_symbolkind(octoprint["access.users.UserManager.check_password"])
+        <SymbolKind.FUNCTION: 'function'>
+
+    """
+    try:
+        if member.is_class:
+            return SymbolKind.CLASS
+        if member.is_function:
+            return SymbolKind.FUNCTION
+        if member.is_attribute:
+            return SymbolKind.ATTRIBUTE
+        if member.is_module:
+            return SymbolKind.MODULE
+    except griffe.AliasResolutionError:
+        pass
+    return None
+
+
+def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
+    """Return the dotted module path for a Griffe object.
+
+    Args:
+        member (griffe.Object | griffe.Alias): A Griffe object.
+
+    Returns:
+        str: Dotted path of the module containing ``member``, or of ``member``
+            itself when it is a module, e.g. ``"octoprint.printer"``.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
+        >>> griffe_mod_path(octoprint["access.users.User.is_active"])
+        'octoprint.access.users'
+        >>> griffe_mod_path(octoprint["printer"])
+        'octoprint.printer'
+
+    """
+    if member.is_module:
+        return member.path
+    return member.module.path if member.module else ""
+
+
+def griffe_class_name(member: griffe.Object | griffe.Alias) -> str | None:
+    """Return the name of the class a Griffe object is defined in.
+
+    Args:
+        member (griffe.Object | griffe.Alias): A Griffe object.
+
+    Returns:
+        str | None: Name of the class containing ``member``, e.g. ``"User"``, or
+            ``None`` when ``member`` is not defined in a class.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
+        >>> griffe_class_name(octoprint["access.users.User.is_active"])
+        'User'
+        >>> griffe_class_name(octoprint["access.users.User"]) is None
+        True
+
+    """
+    parent = member.parent
+    return parent.name if parent is not None and parent.is_class else None
+
+
+def resolve_griffe_object(parent: griffe.Object, path: str) -> griffe.Object | None:
+    """Return the Griffe object at a dotted path under another one, through aliases.
+
+    Args:
+        parent (griffe.Object): Griffe object to search, e.g. a module or a class.
+        path (str): Dotted path of the object to find, either absolute or
+            relative to ``parent``.
+
+    Returns:
+        griffe.Object | None: Object at ``path``, with an alias resolved to its
+            final target, or ``None`` when ``path`` doesn't exist under ``parent``
+            or leads to an unresolvable alias.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.1.0/src")])
+        >>> resolve_griffe_object(octoprint, "octoprint.util.comm.MachineCom").path
+        'octoprint.plugins.serial_connector.serial_comm.MachineCom'
+        >>> resolve_griffe_object(octoprint, "octoprint.util.missing") is None
+        True
+
+    """
+    try:
+        found = parent[path.removeprefix(f"{parent.path}.")]
+        return found.final_target if isinstance(found, griffe.Alias) else found
+    except (KeyError, griffe.AliasResolutionError, griffe.CyclicAliasError):
+        return None
+
+
+def is_conditionally_defined(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether a Griffe object is defined inside a conditional block.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether ``member``, or a class enclosing it, is defined inside a conditional
+            block (e.g., ``if``, ``try``, ``for``, ``while``, ``match``).
+
+    """
+    filepath = member.filepath
+    if not isinstance(filepath, Path) or member.lineno is None:
+        return False
+    return member.lineno in conditional_definition_lines(filepath)
+
+
+def is_click_command(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether the decorators of a function turn it into a click command.
+
+    Click decorators replace the function with a command object, which takes
+    command line arguments rather than the function's parameters.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether ``member`` is a function decorated by click, directly
+            (e.g. ``@click.option(...)``) or through a click group or command
+            (e.g. ``@cli.command()``, where ``cli`` is decorated by
+            ``@click.group()``).
+
+    """
+    if not isinstance(member, griffe.Function):
+        return False
+
+    package_prefix = f"{member.package.path}."
+    decorators = list(member.decorators)
+
+    for decorator in member.decorators:
+        owner_path = decorator.callable_path.rpartition(".")[0]
+        if not owner_path.startswith(package_prefix):
+            continue
+        try:
+            owner = member.package[owner_path.removeprefix(package_prefix)]
+        except (KeyError, griffe.AliasResolutionError, griffe.CyclicAliasError):
+            continue
+        if isinstance(owner, griffe.Function):
+            decorators.extend(owner.decorators)
+
+    return any(decorator.callable_path.partition(".")[0] == "click" for decorator in decorators)
+
+
+def has_reliable_definition(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether the definition Griffe has of a member matches the member at run time.
+
+    A member defined inside a conditional block may be defined differently, or
+    not at all, at run time. A function decorated by click is replaced at run
+    time by a command object.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether the definition Griffe has of ``member`` matches ``member``
+            at run time.
+
+    """
+    return not (is_conditionally_defined(member) or is_click_command(member))

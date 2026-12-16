@@ -1,0 +1,327 @@
+"""Build the Semgrep rules of signature breakages."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from octoscanner.generator.analyzers.python.models import build_fqn
+from octoscanner.generator.processors.python.class_hierarchy import ancestry_depth, filter_subclass_duplicates
+from octoscanner.generator.processors.python.models import (
+    KEYWORD_BREAKAGE_KINDS,
+    POSITIONAL_BREAKAGE_KINDS,
+    SignatureBreakageKind,
+)
+from octoscanner.generator.processors.python.receivers import (
+    format_plugin_self_hint,
+    get_receivers_map,
+    member_access_expressions,
+)
+from octoscanner.generator.processors.python.semgrep_utils import (
+    EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS,
+    positional_arguments_pattern,
+)
+from octoscanner.generator.rules.builder import build_rule, metavariable_regex, pattern_either
+from octoscanner.generator.rules.registry import RuleFile
+
+if TYPE_CHECKING:
+    from octoscanner.generator.processors.python.models import SignatureBreakage
+    from octoscanner.generator.rules.collector import RuleCollector
+
+
+def _callee_prefixes(breakage: SignatureBreakage, receivers_map: dict[str, list[str]]) -> list[str]:
+    """Build the expressions plugins use to reach the member of a signature breakage.
+
+    Args:
+        breakage (SignatureBreakage): Breakage about the member to reach.
+        receivers_map (dict[str, list[str]]): Class -> receiver-variables mapping.
+
+    Returns:
+        list[str]: Semgrep expressions reaching the member of ``breakage``,
+            or an empty list when no reliable expression can be produced.
+
+    """
+    # Reach a constructor through every receiver of its class, each a possible target of an instantiation
+    if (constructor_class := breakage.constructor_class) is not None:
+        return list(receivers_map.get(constructor_class, [constructor_class]))
+
+    # Reach a class member through every receiver of its class
+    if breakage.class_name:
+        return member_access_expressions(breakage.name, receivers_map.get(breakage.class_name, []))
+
+    # Reach a module-level member through its module path
+    return [f"{breakage.module_path}.{breakage.name}"]
+
+
+def _pattern_body(breakage: SignatureBreakage, prefixes: list[str]) -> dict:
+    """Build the Semgrep pattern block matching the code a breakage affects.
+
+    Args:
+        breakage (SignatureBreakage): Breakage to build the pattern block for.
+        prefixes (list[str]): Semgrep expressions reaching the member of
+            ``breakage``.
+
+    Returns:
+        dict: Semgrep pattern block matching the code ``breakage`` affects, e.g.
+            ``{"pattern": ...}`` or ``{"patterns": [...]}``.
+
+    """
+    arguments: str | None = "..."
+    clauses = []
+
+    # Match the calls passing the keyword argument
+    if breakage.kind in KEYWORD_BREAKAGE_KINDS:
+        arguments = f"..., {breakage.parameter}=$V, ..."
+    # Match the calls passing the positional argument
+    elif breakage.kind in POSITIONAL_BREAKAGE_KINDS:
+        arguments = f"{positional_arguments_pattern((breakage.position or 0) + 1)}, ..."
+        clauses = list(EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS)
+    # Leave out the calls passing the parameter by name, or enough positional arguments to reach it
+    elif breakage.kind is SignatureBreakageKind.ARGUMENT_REQUIRED:
+        clauses = [{"pattern-not": f"$CALLEE(..., {breakage.parameter}=$V, ...)"}]
+        if breakage.position is not None:
+            clauses.append({"pattern-not": f"$CALLEE({positional_arguments_pattern(breakage.position + 1)}, ...)"})
+        clauses += EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS
+    # Match the calls passing any keyword argument
+    elif breakage.kind is SignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED:
+        arguments = "..., $KEYWORD=$V, ..."
+        if breakage.known_keywords:
+            clauses = [metavariable_regex("$KEYWORD", f"(?!(?:{'|'.join(breakage.known_keywords)})$)")]
+    # Match the reads of the member, leaving out calls to it
+    elif breakage.kind is SignatureBreakageKind.VALUE_FORM_REMOVED:
+        arguments = None
+        clauses = [{"pattern-not-inside": f"{prefix}(...)"} for prefix in prefixes]
+    # Leave out the awaited calls
+    elif breakage.kind is SignatureBreakageKind.BECAME_COROUTINE:
+        clauses = [{"pattern-not-inside": "await $AWAITED"}]
+
+    # Match the member through any of the prefixes
+    positive_block = pattern_either(
+        [{"pattern": prefix if arguments is None else f"{prefix}({arguments})"} for prefix in prefixes],
+    )
+
+    # Return the matches, narrowed by the clauses
+    return {"patterns": [positive_block, *clauses]} if clauses else positive_block
+
+
+def _messages(breakage: SignatureBreakage) -> tuple[str, str]:
+    """Build the message and the suggestion of a signature change rule.
+
+    Args:
+        breakage (SignatureBreakage): Breakage to describe.
+
+    Returns:
+        tuple[str, str]: A ``(message, suggestion)`` tuple, where ``message``
+            describes ``breakage`` and ``suggestion`` says how to update the code
+            ``breakage`` affects.
+
+    """
+    # Name the member in the message, and the call to update in the suggestion
+    ref = breakage.ref
+    if breakage.constructor_class is not None:
+        subject, callee = f"`{ref}` constructor", f"`{ref}(...)`"
+    else:
+        self_hint = format_plugin_self_hint(breakage.class_name, breakage.name)
+        subject = callee = f"`{ref}`{f' {self_hint}' if self_hint else ''}"
+
+    # Describe the positional arguments the member still accepts
+    position = breakage.position or 0
+    if position == 0:
+        positional_limit = "no longer accepts positional arguments"
+    else:
+        positional_limit = f"no longer accepts more than {position} positional argument{'s' if position > 1 else ''}"
+
+    # Describe each kind of breakage
+    messages = {
+        SignatureBreakageKind.KEYWORD_REJECTED: (
+            f"Since OctoPrint {breakage.since}, {subject} no longer accepts the keyword argument "
+            f"`{breakage.parameter}`."
+        ),
+        SignatureBreakageKind.KEYWORD_IGNORED: (
+            f"Since OctoPrint {breakage.since}, {subject} silently ignores the keyword argument `{breakage.parameter}`."
+        ),
+        SignatureBreakageKind.POSITIONAL_REJECTED: f"Since OctoPrint {breakage.since}, {subject} {positional_limit}.",
+        SignatureBreakageKind.POSITIONAL_IGNORED: (
+            f"Since OctoPrint {breakage.since}, {subject} silently ignores positional argument {position + 1}, "
+            f"which set `{breakage.parameter}` in earlier versions."
+        ),
+        SignatureBreakageKind.POSITIONAL_REBOUND: (
+            f"Since OctoPrint {breakage.since}, positional argument {position + 1} of {subject} is "
+            f"`{breakage.rebound_parameter}` instead of `{breakage.parameter}`: calls written for earlier versions "
+            f"pass their `{breakage.parameter}` value as `{breakage.rebound_parameter}`."
+        ),
+        SignatureBreakageKind.ARGUMENT_REQUIRED: (
+            f"Since OctoPrint {breakage.since}, {subject} requires the argument `{breakage.parameter}`."
+        ),
+        SignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED: (
+            f"Since OctoPrint {breakage.since}, {subject} no longer accepts arbitrary keyword arguments."
+        ),
+        SignatureBreakageKind.CALL_FORM_REMOVED: (
+            f"Since OctoPrint {breakage.since}, {subject} is no longer callable: it returns a plain value, so "
+            f"`{breakage.name}()` raises `TypeError`."
+        ),
+        SignatureBreakageKind.VALUE_FORM_REMOVED: (
+            f"Since OctoPrint {breakage.since}, {subject} is a method: reading `{breakage.name}` returns the "
+            "method itself instead of a value."
+        ),
+        SignatureBreakageKind.BECAME_COROUTINE: (
+            f"Since OctoPrint {breakage.since}, {subject} is a coroutine function: calling it returns a coroutine "
+            "that does nothing until awaited."
+        ),
+    }
+
+    # Suggest how to fix each kind of breakage
+    suggestions = {
+        SignatureBreakageKind.CALL_FORM_REMOVED: (
+            f"Read `{breakage.name}` as an attribute instead of calling `{breakage.name}()`."
+        ),
+        SignatureBreakageKind.VALUE_FORM_REMOVED: f"Call `{breakage.name}()` instead of reading `{breakage.name}`.",
+        SignatureBreakageKind.BECAME_COROUTINE: f"Await the call to `{breakage.name}(...)`.",
+    }
+    default_suggestion = f"Update the call to {callee} to match its new signature."
+
+    # Return the message and the suggestion for the kind of the breakage
+    return messages[breakage.kind], suggestions.get(breakage.kind, default_suggestion)
+
+
+def make_rule(
+    breakage: SignatureBreakage,
+    rule_id: str,
+    receivers_map: dict[str, list[str]],
+) -> dict | None:
+    """Create a Semgrep signature change rule.
+
+    Args:
+        breakage (SignatureBreakage): The breakage to convert into a rule.
+        rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SIG-0001"``).
+        receivers_map (dict[str, list[str]]): Class -> receiver-variables mapping.
+
+    Returns:
+        dict | None: A Semgrep rule dict, or ``None`` if no valid patterns
+            can be built.
+
+    Examples:
+        >>> breakage = SignatureBreakage(
+        ...     name="add_file",
+        ...     kind=SignatureBreakageKind.KEYWORD_REJECTED,
+        ...     since="1.11.0",
+        ...     class_name="FileManager",
+        ...     module_path="octoprint.filemanager",
+        ...     parameter="links",
+        ... )
+        >>> rule = make_rule(
+        ...     breakage,
+        ...     rule_id="BRK-PY-SIG-0001",
+        ...     receivers_map={"FileManager": ["FileManager", "_file_manager"]},
+        ... )
+        >>> from pprint import pprint
+        >>> pprint(rule, sort_dicts=False, width=100)
+        {'id': 'BRK-PY-SIG-0001',
+         'message': 'Since OctoPrint 1.11.0, `octoprint.filemanager.FileManager.add_file` (commonly '
+                    'accessed by plugins as `self._file_manager.add_file`) no longer accepts the keyword '
+                    'argument `links`.',
+         'languages': ['python'],
+         'severity': 'HIGH',
+         'pattern-either': [{'pattern': 'FileManager.add_file(..., links=$V, ...)'},
+                            {'pattern': '$X._file_manager.add_file(..., links=$V, ...)'}],
+         'metadata': {'type': 'breaking',
+                      'since': '1.11.0',
+                      'suggestion': 'Update the call to `octoprint.filemanager.FileManager.add_file` '
+                                    '(commonly accessed by plugins as `self._file_manager.add_file`) to '
+                                    'match its new signature.',
+                      '_kind': 'keyword_rejected',
+                      '_parameter': 'links',
+                      '_ref': 'octoprint.filemanager.FileManager.add_file'}}
+
+    """
+    # Find the expressions reaching the member
+    prefixes = _callee_prefixes(breakage, receivers_map)
+    if not prefixes:
+        return None
+
+    # Describe the breakage
+    message, suggestion = _messages(breakage)
+
+    # Build rule metadata
+    metadata = {
+        "since": breakage.since,
+        "suggestion": suggestion,
+        "_kind": breakage.kind.value,
+    }
+    if breakage.parameter is not None:
+        metadata["_parameter"] = breakage.parameter
+    if breakage.position is not None:
+        metadata["_position"] = breakage.position
+
+    # Build the rule
+    return build_rule(
+        RuleFile.python_signatures_breaking,
+        rule_id=rule_id,
+        ref=breakage.ref,
+        message=message,
+        pattern_body=_pattern_body(breakage, prefixes),
+        metadata=metadata,
+        languages=["python"],
+    )
+
+
+def generate_rules(
+    breakages: list[SignatureBreakage],
+    collector: RuleCollector,
+    class_hierarchy: dict[str, list[str]],
+) -> None:
+    """Add signature change rules to a collector, skipping those matching the same code as a rule there.
+
+    Args:
+        breakages (list[SignatureBreakage]): Breakages to generate rules for.
+        collector (RuleCollector): Collector to add the rules to.
+        class_hierarchy (dict[str, list[str]]): Class -> base-names mapping
+            for receiver inheritance.
+
+    Examples:
+        >>> breakages = [
+        ...     SignatureBreakage(
+        ...         name="add_file",
+        ...         kind=SignatureBreakageKind.KEYWORD_REJECTED,
+        ...         since="1.11.0",
+        ...         class_name="FileManager",
+        ...         module_path="octoprint.filemanager",
+        ...         parameter="links",
+        ...     ),
+        ... ]
+        >>> collector = RuleCollector(RuleFile.python_signatures_breaking, [])
+        >>> generate_rules(breakages=breakages, collector=collector, class_hierarchy={})
+        >>> collector.take_counts()
+        (1, 0)
+
+    """
+    receivers_map = get_receivers_map(class_hierarchy)
+
+    # Filter out duplicate breakages affecting the same member on both
+    # a base class and its subclass, keeping only the base class breakage.
+    filtered_breakages = filter_subclass_duplicates(
+        breakages,
+        class_hierarchy,
+        class_name_of=lambda c: c.class_name,
+        key=lambda c: replace(c, class_name=None),
+    )
+
+    # Sort breakages so base classes come before subclasses. When multiple
+    # breakages produce the same Semgrep pattern, the first one wins the dedup.
+    # Preferring base classes yields better messages.
+    sorted_breakages = sorted(
+        filtered_breakages,
+        key=lambda c: (
+            # Fewer ancestors = base class, preferred in dedup for clearer messages
+            ancestry_depth(c.class_name, class_hierarchy) if c.class_name else 0,
+            build_fqn(c.name, c.class_name, c.module_path),
+            c.kind.value,
+            c.parameter or "",
+            c.position if c.position is not None else -1,
+        ),
+    )
+
+    for breakage in sorted_breakages:
+        rule = make_rule(breakage, collector.next_id, receivers_map)
+        if rule is not None:
+            collector.add(rule)

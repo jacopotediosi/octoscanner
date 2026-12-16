@@ -7,21 +7,22 @@ from typing import TYPE_CHECKING, cast
 import griffe
 from typing_extensions import override
 
-from octoscanner.generator.analyzers.base import Analyzer
-from octoscanner.generator.models import PythonAnalysisResult
+from octoscanner.generator.pipeline_step import PipelineStep
 
 from .callable_shim_extension import GriffeCallableShimExtension
+from .compat_settings_extractor import extract_compat_settings_paths
 from .control_properties_extractor import extract_control_properties, extract_deprecated_control_properties
 from .deprecation_extension import GriffeDeprecationExtension
 from .griffe_walker import walk_griffe
 from .hooks_extractor import extract_obsolete_hooks, extract_supported_hooks
+from .models import PythonAnalysisResult
 from .python_compatibility_extractor import extract_default_pythoncompat, extract_python_requires
-from .settings_extractor import extract_compat_settings_paths, extract_settings_paths
+from .settings_extractor import extract_settings_paths
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from octoscanner.generator.models import PipelineState
+    from octoscanner.generator.pipeline_state import PipelineState
 
 
 def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
@@ -69,7 +70,7 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     # Populate deprecations and class_hierarchy
     walk_griffe(griffe_module, deprecations, class_hierarchy)
     deprecations.extend(griffe_deprecation_extension.deprecations)
-    deprecations.sort(key=lambda d: (d.module_path or d.name, d.line_number))
+    deprecations.sort(key=lambda d: (d.symbol.module_path or d.symbol.name, d.line_number))
 
     # Apply "since" fallback for deprecations without an explicit version
     for dep in deprecations:
@@ -109,13 +110,13 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     )
 
 
-class PythonAnalyzer(Analyzer):
+class PythonAnalyzer(PipelineStep):
     """Pipeline analyzer for OctoPrint's Python source code."""
 
     title = "Analyzing OctoPrint python sources"
 
     @override
-    def run(self, state: PipelineState, source_dirs: dict[str, Path]) -> list[str]:
+    def run(self, state: PipelineState) -> list[str]:
         """Run Python analysis on OctoPrint source directories.
 
         Populates ``state.python_analysis_results`` with analysis results
@@ -123,7 +124,6 @@ class PythonAnalyzer(Analyzer):
 
         Args:
             state (PipelineState): Pipeline state to populate.
-            source_dirs (dict[str, Path]): Version -> source directory mapping.
 
         Returns:
             list[str]: Log lines describing analysis results.
@@ -131,8 +131,8 @@ class PythonAnalyzer(Analyzer):
         """
         output_lines = []
 
-        versions = list(source_dirs.keys())
-        paths = list(source_dirs.values())
+        versions = list(state.source_dirs.keys())
+        paths = list(state.source_dirs.values())
 
         with ProcessPoolExecutor() as executor:
             results = list(executor.map(_python_analyze, paths, versions))

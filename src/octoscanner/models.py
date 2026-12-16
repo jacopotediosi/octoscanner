@@ -10,6 +10,8 @@ if TYPE_CHECKING:
 
     from packaging.version import Version
 
+    from .rule_files import RuleFileMetadata
+
 
 # ---------------------------------------------------------------------------
 # Rules
@@ -23,15 +25,6 @@ class RuleType(Enum):
     BREAKING = "breaking"
     SECURITY = "security"
     QUALITY = "quality"
-
-
-@dataclass(frozen=True)
-class RuleFileMetadata:
-    """Generation metadata of a rule file."""
-
-    octoscanner_version: str | None
-    generated_at: str | None
-    octoprint_versions: list[str]
 
 
 @dataclass(frozen=True)
@@ -127,12 +120,19 @@ class ScanReport:
 
     Attributes:
         results (list[tuple[Path, ScanResult]]): Each scanned plugin, with its findings.
+        rule_files (list[tuple[str, RuleFileMetadata | None]]): Each rule file used by the scan, with its metadata.
         warnings (list[ScanEngineMessage]): Warnings of the engine, e.g. about files it scanned only in part.
 
     """
 
     results: list[tuple[Path, ScanResult]]
+    rule_files: list[tuple[str, RuleFileMetadata | None]]
     warnings: list[ScanEngineMessage] = field(default_factory=list)
+
+    @property
+    def has_issues(self) -> bool:
+        """Whether any finding was reported."""
+        return any(scan_result.has_issues for _, scan_result in self.results)
 
     def rule_statistics(self) -> list[RuleStatistic]:
         """Return how often each rule matched, most matched rules first."""

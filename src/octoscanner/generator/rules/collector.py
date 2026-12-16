@@ -1,0 +1,132 @@
+"""Collect the new rules generated for rule files."""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+from .identity import pattern_sig_from_rule
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from .registry import RuleFile
+
+
+def _next_rule_id(existing_rules: list[dict], prefix: str) -> int:
+    """Return the next numeric ID for rules with the given prefix.
+
+    Args:
+        existing_rules (list[dict]): Existing rules to scan for the highest ID.
+        prefix (str): Rule ID prefix (e.g. ``"DEP-PY-SYM"``, ``"BRK-PY-SYM"``).
+
+    Returns:
+        int: The next available numeric ID.
+
+    Examples:
+        >>> _next_rule_id([{"id": "DEP-PY-SYM-0001"}, {"id": "DEP-PY-SYM-0007"}], "DEP-PY-SYM")
+        8
+        >>> _next_rule_id([], "DEP-PY-SYM")
+        1
+
+    """
+    pattern = re.compile(rf"^{re.escape(prefix)}[-_](\d+)$", re.IGNORECASE)
+    ids = [int(m.group(1)) for r in existing_rules for m in [pattern.match(r.get("id", ""))] if m]
+    return max(ids, default=0) + 1
+
+
+class RuleCollector:
+    """Collector of the new rules generated for a rule file.
+
+    Attributes:
+        rule_file (RuleFile): Rule file the rules belong to.
+        rules (list[dict]): Rules of ``rule_file``, including the added ones.
+        new_count (int): Number of rules added.
+
+    Examples:
+        >>> from octoscanner.generator.rules.registry import RuleFile
+        >>> collector = RuleCollector(RuleFile.python_hooks_breaking, [{"id": "BRK-PY-HOOK-0001", "pattern": "a"}])
+        >>> collector.next_id
+        'BRK-PY-HOOK-0002'
+        >>> collector.add({"id": collector.next_id, "pattern": "b"})  # added
+        >>> collector.add({"id": collector.next_id, "pattern": "a"})  # already there
+        >>> collector.add({"id": collector.next_id, "pattern": "b"})  # duplicate of the rule added
+        >>> [rule["id"] for rule in collector.rules]
+        ['BRK-PY-HOOK-0001', 'BRK-PY-HOOK-0002']
+        >>> collector.take_counts()
+        (1, 1)
+
+    """
+
+    def __init__(self, rule_file: RuleFile, rules: list[dict], *, other_rules: Iterable[dict] = ()) -> None:
+        """Initialize the collector.
+
+        Args:
+            rule_file (RuleFile): Rule file the rules belong to.
+            rules (list[dict]): Rules of ``rule_file``, extended in place by :meth:`add`.
+            other_rules (Iterable[dict]): Other rules, whose code the added rules
+                must not match and whose IDs they must not reuse.
+
+        """
+        known_rules = [*rules, *other_rules]
+
+        self.rule_file = rule_file
+        """Rule file the rules belong to."""
+
+        self.rules = rules
+        """Rules of the rule file, including the added ones."""
+
+        self.new_count = 0
+        """Number of rules added."""
+
+        self._existing_patterns = {pattern_sig_from_rule(rule) for rule in known_rules}
+        """Pattern signatures of the rules that were there before any rule was added."""
+
+        self._added_patterns: set[str] = set()
+        """Pattern signatures of the added rules."""
+
+        self._next_number = _next_rule_id(known_rules, rule_file.id_prefix)
+        """Number that the ID of the next added rule ends with."""
+
+        self._untaken_new_count = 0
+        """Number of rules added since the counts were last taken."""
+
+        self._untaken_unchanged_count = 0
+        """Number of rules found already there since the counts were last taken."""
+
+    @property
+    def next_id(self) -> str:
+        """ID that the next added rule must have."""
+        return f"{self.rule_file.id_prefix}-{self._next_number:04d}"
+
+    def add(self, rule: dict) -> None:
+        """Add a rule, unless it duplicates one already there.
+
+        Args:
+            rule (dict): Rule to add, built with :attr:`next_id` as its ID.
+
+        """
+        pattern_sig = pattern_sig_from_rule(rule)
+        if pattern_sig in self._added_patterns:
+            return
+        if pattern_sig in self._existing_patterns:
+            self._untaken_unchanged_count += 1
+            return
+
+        self._added_patterns.add(pattern_sig)
+        self.rules.append(rule)
+        self._next_number += 1
+        self.new_count += 1
+        self._untaken_new_count += 1
+
+    def take_counts(self) -> tuple[int, int]:
+        """Count the rules added, and the rules that were already there, since the counts were last taken.
+
+        Returns:
+            tuple[int, int]: A ``(new_count, unchanged_count)`` tuple, where ``new_count``
+                counts the added rules and ``unchanged_count`` the rules that were already there.
+
+        """
+        counts = (self._untaken_new_count, self._untaken_unchanged_count)
+        self._untaken_new_count = self._untaken_unchanged_count = 0
+        return counts

@@ -6,7 +6,7 @@ import ast
 import re
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.python_utils import is_deprecation_warning_call, octoprint_module_trees, string_literals
+from .ast_utils import is_deprecation_warning_call, octoprint_module_trees, string_literals, string_value
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,14 +36,8 @@ def extract_control_properties(source_dir: Path) -> set[str]:
 
     """
     # Control properties are read by name, e.g. `getattr(module, "__plugin_name__")`
-    control_properties = {
-        node.value
-        for tree in octoprint_module_trees(source_dir)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Constant)
-        and isinstance(node.value, str)
-        and _CONTROL_PROPERTY_REGEX.fullmatch(node.value)
-    }
+    values = (string_value(node) for tree in octoprint_module_trees(source_dir) for node in ast.walk(tree))
+    control_properties = {value for value in values if value is not None and _CONTROL_PROPERTY_REGEX.fullmatch(value)}
 
     if not control_properties:
         msg = f"No plugin control property found in {source_dir}. Manual intervention required."

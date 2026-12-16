@@ -6,8 +6,8 @@ import contextlib
 
 import griffe
 
-from octoscanner.generator.models import Deprecation, SymbolKind
-from octoscanner.generator.python_utils import griffe_mod_path
+from .griffe_utils import griffe_class_name, griffe_mod_path
+from .models import Deprecation, PythonSymbol, SymbolKind
 
 
 def walk_griffe(
@@ -45,7 +45,7 @@ def walk_griffe(
     # Populate deprecations
     if isinstance(member, griffe.Class | griffe.Function) and member.decorators:
         kind = SymbolKind.CLASS if isinstance(member, griffe.Class) else SymbolKind.FUNCTION
-        class_name = member.parent.name if member.parent and member.parent.is_class else None
+        class_name = griffe_class_name(member)
         mod_path = griffe_mod_path(member)
 
         for dec in member.decorators:
@@ -65,12 +65,9 @@ def walk_griffe(
                                 message = str(arg).strip("'\"")
                 deprecations.append(
                     Deprecation(
-                        member.name,
-                        kind,
-                        str(message) if message else "",
-                        str(since) if since else None,
-                        class_name,
-                        mod_path,
+                        PythonSymbol(member.name, kind, class_name, mod_path),
+                        message,
+                        since or None,
                         member.lineno or 0,
                     ),
                 )

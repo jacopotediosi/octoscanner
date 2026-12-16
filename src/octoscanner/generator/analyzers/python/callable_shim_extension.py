@@ -25,6 +25,8 @@ from typing import Any
 import griffe
 from typing_extensions import override
 
+from .griffe_utils import resolve_griffe_object
+
 
 def _resolve_candidates(
     candidates: set[tuple[str, str, str, str]],
@@ -48,19 +50,10 @@ def _resolve_candidates(
     """
     shims = set()
 
-    root_prefix = f"{root_module.path}."
     for module_path, class_name, name, constructor in candidates:
-        if module_path != root_module.path and not module_path.startswith(root_prefix):
-            continue
-
-        relative_path = module_path[len(root_prefix) :]
-        try:
-            module = root_module[relative_path] if relative_path else root_module
-            returned = module.members[constructor.rsplit(".", 1)[-1]]
-            if returned.is_class and "__call__" in returned.all_members:
-                shims.add((module_path, class_name, name))
-        except (KeyError, AttributeError, griffe.GriffeError):
-            continue
+        returned = resolve_griffe_object(root_module, f"{module_path}.{constructor.rsplit('.', 1)[-1]}")
+        if returned is not None and returned.is_class and "__call__" in returned.all_members:
+            shims.add((module_path, class_name, name))
 
     return shims
 
@@ -128,7 +121,7 @@ class GriffeCallableShimExtension(griffe.Extension):
 
     Examples:
         >>> ext = GriffeCallableShimExtension()
-        >>> api = griffe.load("pkg", extensions=griffe.Extensions(ext))
+        >>> pkg = griffe.load("pkg", extensions=griffe.Extensions(ext))
         >>> sorted(ext.shims)
         [('pkg.mod', 'C', 'foo')]
 

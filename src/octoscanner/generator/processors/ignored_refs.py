@@ -8,14 +8,17 @@ from __future__ import annotations
 import fnmatch
 import functools
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 from typing_extensions import override
 
-from octoscanner.generator.models import PipelineState, RuleFile
-from octoscanner.generator.rules import ref_from_rule
+from octoscanner.generator.pipeline_step import PipelineStep
+from octoscanner.generator.rules.identity import ref_from_rule
+from octoscanner.generator.rules.registry import RuleFile
 
-from .base import Processor
+if TYPE_CHECKING:
+    from octoscanner.generator.pipeline_state import PipelineState
 
 
 @functools.cache
@@ -54,7 +57,7 @@ def _is_ignored_ref(ref: str, rule_file: RuleFile) -> bool:
         bool: True if the ref matches any ignored pattern.
 
     """
-    rules_path = rule_file.value.path
+    rules_path = rule_file.path
     patterns = [
         pattern
         for selector, selector_patterns in _load_ignored_refs().items()
@@ -71,31 +74,22 @@ def _is_ignored_ref(ref: str, rule_file: RuleFile) -> bool:
     return False
 
 
-def _drop_ignored_rules(rules: list[dict], rule_file: RuleFile) -> tuple[list[dict], list[tuple[str, str]]]:
-    """Split a rule list into the rules to keep and the ignored ones.
+def _drop_ignored_rules(state: PipelineState, rule_file: RuleFile) -> list[tuple[str, str]]:
+    """Drop the rules of a rule file whose ref is ignored.
 
     Args:
-        rules (list[dict]): Rules to filter.
-        rule_file (RuleFile): Rule file whose ignored patterns ``rules`` are checked against.
+        state (PipelineState): Shared pipeline state.
+        rule_file (RuleFile): Rule file to drop the ignored rules from.
 
     Returns:
-        tuple[list[dict], list[tuple[str, str]]]: A ``(kept_rules, dropped)``
-            tuple where ``dropped`` lists ``(rule_id, ref)`` for each ignored rule.
+        list[tuple[str, str]]: ``(rule_id, ref)`` of each dropped rule.
 
     """
-    kept_rules, dropped = [], []
-
-    for rule in rules:
-        ref = ref_from_rule(rule)
-        if _is_ignored_ref(ref, rule_file):
-            dropped.append((rule.get("id"), ref))
-        else:
-            kept_rules.append(rule)
-
-    return kept_rules, dropped
+    ignored_rules = state.drop_rules(rule_file, lambda rule: _is_ignored_ref(ref_from_rule(rule), rule_file))
+    return [(rule["id"], ref_from_rule(rule)) for rule in ignored_rules]
 
 
-class IgnoredRefsProcessor(Processor):
+class IgnoredRefsProcessor(PipelineStep):
     """Pipeline processor that drops rules for ignored refs."""
 
     title = "Applying ignored refs"
@@ -106,15 +100,14 @@ class IgnoredRefsProcessor(Processor):
 
         total_dropped = 0
         for rule_file in RuleFile:
-            kept_rules, dropped = _drop_ignored_rules(state.rules[rule_file], rule_file)
-            state.rules[rule_file] = kept_rules
+            dropped = _drop_ignored_rules(state, rule_file)
             total_dropped += len(dropped)
 
             if dropped:
-                output_lines.append(f"  {rule_file.value.path}: {len(dropped)} ignored")
+                output_lines.append(f"  {rule_file.path}: {len(dropped)} ignored")
                 output_lines.extend(f"    {rule_id} ({ref})" for rule_id, ref in dropped)
             else:
-                output_lines.append(f"  {rule_file.value.path}: nothing ignored")
+                output_lines.append(f"  {rule_file.path}: nothing ignored")
 
         output_lines.append("  ---")
         output_lines.append(f"  Total: {total_dropped} ignored")

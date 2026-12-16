@@ -6,10 +6,11 @@ from datetime import datetime
 from pathlib import Path
 
 from octoscanner import PLUGINS_SRC_DIR
+from octoscanner.report import print_error_json
+from octoscanner.scanning import OPENGREP, SEMGREP
 
 from .commands import cmd_download_octoprint, cmd_download_plugins, cmd_generate, cmd_scan
 from .exit_codes import ExitCode
-from .formatter import print_error_json
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -165,7 +166,10 @@ def main(argv: list[str] | None = None) -> None:
     )
     scan_parser.add_argument(
         "--use-opengrep",
-        action="store_true",
+        action="store_const",
+        const=OPENGREP,
+        default=SEMGREP,
+        dest="engine",
         help="Use opengrep instead of semgrep (must be installed separately)",
     )
 

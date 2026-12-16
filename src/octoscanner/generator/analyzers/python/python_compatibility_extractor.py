@@ -6,6 +6,8 @@ import ast
 import tomllib
 from typing import TYPE_CHECKING
 
+from .ast_utils import parse_python_file, string_value
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -43,14 +45,13 @@ def extract_python_requires(source_dir: Path) -> str:
     # Declared in a `setup.py` constant before OctoPrint 2.0.0
     setup_file = source_dir / "setup.py"
     if setup_file.is_file():
-        for node in ast.parse(setup_file.read_text(encoding="utf-8")).body:
-            if (
-                isinstance(node, ast.Assign)
-                and any(isinstance(target, ast.Name) and target.id == "PYTHON_REQUIRES" for target in node.targets)
-                and isinstance(node.value, ast.Constant)
-                and isinstance(node.value.value, str)
+        for node in parse_python_file(setup_file).body:
+            if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == "PYTHON_REQUIRES" for target in node.targets
             ):
-                return node.value.value
+                python_requires = string_value(node.value)
+                if python_requires is not None:
+                    return python_requires
 
     # Not declared in any known packaging layout
     msg = f"No supported Python versions declared in {source_dir}. Manual intervention required."
@@ -80,20 +81,17 @@ def extract_default_pythoncompat(source_dir: Path) -> str:
     # when reading the plugin's `__plugin_pythoncompat__`
     core_file = source_dir / "src" / "octoprint" / "plugin" / "core.py"
     if core_file.is_file():
-        for node in ast.parse(core_file.read_text(encoding="utf-8")).body:
+        for node in parse_python_file(core_file).body:
             if not (isinstance(node, ast.ClassDef) and node.name == "PluginInfo"):
                 continue
             for member in node.body:
                 if not (isinstance(member, ast.FunctionDef) and member.name == "pythoncompat"):
                     continue
                 for descendant in ast.walk(member):
-                    if (
-                        isinstance(descendant, ast.keyword)
-                        and descendant.arg == "default"
-                        and isinstance(descendant.value, ast.Constant)
-                        and isinstance(descendant.value.value, str)
-                    ):
-                        return descendant.value.value
+                    if isinstance(descendant, ast.keyword) and descendant.arg == "default":
+                        default_pythoncompat = string_value(descendant.value)
+                        if default_pythoncompat is not None:
+                            return default_pythoncompat
 
     # No fallback passed by the `PluginInfo.pythoncompat` property
     msg = f"Default `PluginInfo.pythoncompat` not found in {core_file}. Manual intervention required."
