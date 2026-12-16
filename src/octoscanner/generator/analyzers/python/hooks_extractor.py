@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import ast
-import warnings
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.python_utils import callee_name
+from octoscanner.generator.python_utils import callee_name, octoprint_module_trees
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -28,12 +27,7 @@ def extract_supported_hooks(source_dir: Path) -> set[str]:
     """
     supported_hooks = set()
 
-    for module_file in sorted((source_dir / "src" / "octoprint").rglob("*.py")):
-        # Some OctoPrint modules contain invalid escape sequences
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", SyntaxWarning)
-            tree = ast.parse(module_file.read_text(encoding="utf-8"))
-
+    for tree in octoprint_module_trees(source_dir):
         # Functions receiving a hook name, as name -> (position, keyword) of the hook name argument
         hook_name_parameters = {"get_hooks": (0, "hook")}
         for function in ast.walk(tree):

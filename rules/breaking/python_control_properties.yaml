@@ -1,0 +1,90 @@
+# Octoscanner breaking rules: Python control properties
+
+_octoscanner:
+  octoscanner_version: 0.1.0
+  generated_at: '2026-12-16T12:19:53+00:00'
+  octoprint_versions:
+  - 1.4.0
+  - 1.5.0
+  - 1.6.0
+  - 1.7.0
+  - 1.8.0
+  - 1.9.0
+  - 1.10.0
+  - 1.11.0
+  - 1.11.8
+  - 2.0.0
+  - 2.0.1
+  - 2.0.2
+  - 2.0.3 (bugfix branch)
+  - 2.1.0 (dev branch)
+
+rules:
+- id: BRK-PY-CTRL-0001
+  message: Since OctoPrint 1.6.0, the `__plugin_implementations__` control property
+    is no longer read and has no effect.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?mx)                                                           # m: `^` at each line, x: ignore spaces and `#` comments
+      ^ [ \t]*                                                        # a line that starts, after its indentation, with
+      \K                                                              # (the finding starts here)
+      (?:
+          (?: async \s+ )? def \s+ __plugin_implementations__ \s* \(  # `def __plugin_implementations__(`
+        | __plugin_implementations__ \s* (?: : [^=\n]* )? = (?!=)     # or `__plugin_implementations__ =`, also annotated
+      )
+  - pattern-not-regex: |-
+      (?msx)                                                             # m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                                 # match from the start of the module
+      (?=                                                                # if, somewhere after it,
+          .* ^ [ \t]*                                                    # a line starts, after its indentation, with
+          (?:
+              (?: async \s+ )? def \s+ __plugin_implementation__ \s* \(  # `def __plugin_implementation__(`
+            | __plugin_implementation__ \s* (?: : [^=\n]* )? = (?!=)     # or `__plugin_implementation__ =`, also annotated
+          )
+      )
+      .*                                                                 # up to the end of the module
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.6.0
+    suggestion: Use `__plugin_implementation__` instead. See https://docs.octoprint.org/en/dev/plugins/controlproperties.html.
+    _ref: __plugin_implementations__
+- id: BRK-PY-CTRL-0002
+  message: Since OctoPrint 1.6.0, the `__plugin_init__` control property is no longer
+    read and has no effect.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?mx)                                                # m: `^` at each line, x: ignore spaces and `#` comments
+      ^ [ \t]*                                             # a line that starts, after its indentation, with
+      \K                                                   # (the finding starts here)
+      (?:
+          (?: async \s+ )? def \s+ __plugin_init__ \s* \(  # `def __plugin_init__(`
+        | __plugin_init__ \s* (?: : [^=\n]* )? = (?!=)     # or `__plugin_init__ =`, also annotated
+      )
+  - pattern-not-regex: |-
+      (?msx)                                                   # m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                       # match from the start of the module
+      (?=                                                      # if, somewhere after it,
+          .* ^ [ \t]*                                          # a line starts, after its indentation, with
+          (?:
+              (?: async \s+ )? def \s+ __plugin_load__ \s* \(  # `def __plugin_load__(`
+            | __plugin_load__ \s* (?: : [^=\n]* )? = (?!=)     # or `__plugin_load__ =`, also annotated
+          )
+      )
+      .*                                                       # up to the end of the module
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.6.0
+    suggestion: Use `__plugin_load__` instead. See https://docs.octoprint.org/en/dev/plugins/controlproperties.html.
+    _ref: __plugin_init__

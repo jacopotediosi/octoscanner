@@ -1,0 +1,91 @@
+# Octoscanner quality rules: Python control properties
+
+_octoscanner:
+  octoscanner_version: 0.1.0
+  generated_at: '2026-12-16T12:19:53+00:00'
+  octoprint_versions:
+  - 1.4.0
+  - 1.5.0
+  - 1.6.0
+  - 1.7.0
+  - 1.8.0
+  - 1.9.0
+  - 1.10.0
+  - 1.11.0
+  - 1.11.8
+  - 2.0.0
+  - 2.0.1
+  - 2.0.2
+  - 2.0.3 (bugfix branch)
+  - 2.1.0 (dev branch)
+
+rules:
+- id: QLT-PY-CTRL-0001
+  message: This name looks like a plugin control property, but it is not one of those
+    that OctoPrint reads. It may be misspelled.
+  languages:
+  - python
+  severity: MEDIUM
+  patterns:
+  - pattern-either:
+    - pattern: $NAME = ...
+    - pattern: (..., $NAME, ...) = ...
+    - pattern: '[..., $NAME, ...] = ...'
+    - pattern: '$NAME: $TYPE = ...'
+    - pattern: |
+        def $NAME(...):
+            ...
+    - pattern: |
+        async def $NAME(...):
+            ...
+  - pattern-not-inside: |
+      class $CLASS:
+        ...
+  - pattern-not-inside: |
+      class $CLASS(...):
+        ...
+  - metavariable-regex:
+      metavariable: $NAME
+      regex: |-
+        (?ix)                                     # i: ignore case, x: ignore spaces and `#` comments
+        ^
+        \x{FEFF}?                                 # (the engines keep a UTF-8 BOM in the first name of a module)
+        (?! (?-i: __plugin_ (?:                   # not, with this exact case, one of the control properties
+              author
+            | check
+            | description
+            | disable
+            | disabling_discouraged
+            | enable
+            | helpers
+            | hidden
+            | hooks
+            | implementation
+            | implementations                     # (removed in OctoPrint 1.6.0)
+            | init                                # (removed in OctoPrint 1.6.0)
+            | license
+            | load
+            | name
+            | privacypolicy
+            | pythoncompat
+            | settings_overlay
+            | unload
+            | url
+            | version
+        ) __ \Z ) )
+        (?! _+ plugins _* \Z )                    # not a bare `plugins`, e.g. `__plugins__`
+        (?:
+            __ _* plugins? _* [a-z0-9] \w* __ \Z  # `__plugin<word>__`, with any underscores,
+          | (?= __ | .* __ \Z )                   # or, with two underscores on one side only,
+            _+ plugins? _+ [a-z0-9] \w* \Z        # `_plugin_<word>`
+        )
+  - focus-metavariable: $NAME
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: quality
+    suggestion: Rename it to the control property it was meant to be, or remove it.
+      See https://docs.octoprint.org/en/dev/plugins/controlproperties.html for the
+      control properties that OctoPrint reads.
+    _ref: __plugin_<name>__

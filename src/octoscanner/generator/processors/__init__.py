@@ -8,6 +8,7 @@ rule definitions.
 from .base import Processor
 from .ignored_refs import IgnoredRefsProcessor
 from .python_compatibility import PythonCompatibilityProcessor
+from .python_control_properties import PythonControlPropertiesProcessor
 from .python_deprecation import PythonDeprecationProcessor
 from .python_hooks import PythonHooksRemovalProcessor
 from .python_normalization import PythonNormalizationProcessor
@@ -21,6 +22,7 @@ PROCESSORS: list[Processor] = [
     PythonSignatureChangeProcessor(),
     PythonSettingsRemovalProcessor(),
     PythonCompatibilityProcessor(),
+    PythonControlPropertiesProcessor(),
     PythonHooksRemovalProcessor(),
     IgnoredRefsProcessor(),
     PythonNormalizationProcessor(),

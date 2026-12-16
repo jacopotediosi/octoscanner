@@ -161,6 +161,27 @@ class RuleFile(Enum):
         id_prefix="BRK-PY-COM",
         severity="CRITICAL",
     )
+    python_control_properties_deprecation = RuleFileSpec(
+        path="deprecation/python_control_properties.yaml",
+        title="Octoscanner deprecation rules: Python control properties",
+        rules_type="deprecation",
+        id_prefix="DEP-PY-CTRL",
+        severity="MEDIUM",
+    )
+    python_control_properties_removal = RuleFileSpec(
+        path="breaking/python_control_properties.yaml",
+        title="Octoscanner breaking rules: Python control properties",
+        rules_type="breaking",
+        id_prefix="BRK-PY-CTRL",
+        severity="CRITICAL",
+    )
+    python_control_properties_unknown = RuleFileSpec(
+        path="quality/python_control_properties.yaml",
+        title="Octoscanner quality rules: Python control properties",
+        rules_type="quality",
+        id_prefix="QLT-PY-CTRL",
+        severity="MEDIUM",
+    )
     python_hooks_removal = RuleFileSpec(
         path="breaking/python_hooks.yaml",
         title="Octoscanner breaking rules: Python hooks",
@@ -193,6 +214,11 @@ class PythonAnalysisResult:
         default_pythoncompat (str): Python versions OctoPrint assumes a plugin
             supports when the plugin doesn't declare them, as a PEP 440
             specifier, e.g. ``">=2.7,<3"``.
+        control_properties (set[str]): Names of the plugin control properties
+            OctoPrint reads from plugin modules, e.g. ``{"__plugin_name__", ...}``.
+        deprecated_control_properties (dict[str, str | None]): Names of the plugin
+            control properties OctoPrint declares deprecated, each mapped to the
+            control property replacing it, if any, otherwise to ``None``.
         supported_hooks (set[str]): Names of the plugin hooks OctoPrint supports,
             i.e. whose handlers it looks up and calls, e.g.
             ``{"octoprint.comm.protocol.gcode.sent", ...}``.
@@ -210,6 +236,8 @@ class PythonAnalysisResult:
     callable_property_shims: set[tuple[str, str, str]]
     python_requires: str
     default_pythoncompat: str
+    control_properties: set[str]
+    deprecated_control_properties: dict[str, str | None]
     supported_hooks: set[str]
     obsolete_hooks: set[str]
 

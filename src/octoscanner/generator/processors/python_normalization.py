@@ -25,8 +25,14 @@ The following cleanup passes are applied in order:
    is redundant if ``serial`` is already covered).
 8. **Superseded Python compatibility**: keep only the Python compatibility
    rule for the highest minimum Python version required.
-9. **Restored hooks**: remove hook removal rules for plugin hooks that the
-   latest OctoPrint version calls again without declaring them obsolete.
+9. **Stale control property deprecations**: remove control property
+   deprecation rules for plugin control properties that the latest OctoPrint
+   version no longer reads (a removal rule replaces the deprecation) or reads
+   without declaring them deprecated.
+10. **Restored control properties**: remove control property removal rules for
+    plugin control properties that the latest OctoPrint version reads again.
+11. **Restored hooks**: remove hook removal rules for plugin hooks that the
+    latest OctoPrint version calls again without declaring them obsolete.
 """
 
 from __future__ import annotations
@@ -375,6 +381,60 @@ def _clean_superseded_python_compatibility(
     return [kept_rule], removed_pairs
 
 
+def _clean_stale_control_property_deprecations(
+    control_property_rules: list[dict],
+    latest_deprecated_control_properties: dict[str, str | None],
+) -> tuple[list[dict], list[str]]:
+    """Remove control property deprecation rules for control properties that are not deprecated.
+
+    Args:
+        control_property_rules (list[dict]): List of control property deprecation rule dicts.
+        latest_deprecated_control_properties (dict[str, str | None]): Names of the
+            deprecated control properties, each mapped to the control property
+            replacing it, if any.
+
+    Returns:
+        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
+            is the filtered list and ``removed_ids`` the IDs of the removed rules.
+
+    """
+    kept_rules, removed_ids = [], []
+
+    for control_property_rule in control_property_rules:
+        if ref_from_rule(control_property_rule) in latest_deprecated_control_properties:
+            kept_rules.append(control_property_rule)
+        else:
+            removed_ids.append(control_property_rule["id"])
+
+    return kept_rules, removed_ids
+
+
+def _clean_restored_control_properties(
+    control_property_rules: list[dict],
+    latest_control_properties: set[str],
+) -> tuple[list[dict], list[str]]:
+    """Remove control property removal rules for control properties that OctoPrint reads.
+
+    Args:
+        control_property_rules (list[dict]): List of control property removal rule dicts.
+        latest_control_properties (set[str]): Names of the control properties OctoPrint reads.
+
+    Returns:
+        tuple[list[dict], list[str]]: A ``(kept_rules, removed_ids)`` tuple where ``kept_rules``
+            is the filtered list and ``removed_ids`` the IDs of the removed rules.
+
+    """
+    kept_rules, removed_ids = [], []
+
+    for control_property_rule in control_property_rules:
+        if ref_from_rule(control_property_rule) in latest_control_properties:
+            removed_ids.append(control_property_rule["id"])
+        else:
+            kept_rules.append(control_property_rule)
+
+    return kept_rules, removed_ids
+
+
 def _clean_restored_hooks(
     hook_rules: list[dict],
     latest_supported_hooks: set[str],
@@ -544,6 +604,38 @@ class PythonNormalizationProcessor(Processor):
         )
 
         state.rules[RuleFile.python_compatibility] = cleaned_compat
+
+        # ---------------------------------------------------------------
+        # Clean control property rules
+        # ---------------------------------------------------------------
+
+        # Control properties not deprecated in the latest version
+        cleaned_control_property_deps, stale_control_property_dep_ids = _clean_stale_control_property_deprecations(
+            state.rules[RuleFile.python_control_properties_deprecation],
+            latest_results.deprecated_control_properties,
+        )
+        emit_section(
+            output_lines,
+            f"Stale control property deprecations ({len(stale_control_property_dep_ids)} rules whose control "
+            f"property is removed or no longer deprecated in {latest_version}):",
+            list(stale_control_property_dep_ids),
+        )
+
+        state.rules[RuleFile.python_control_properties_deprecation] = cleaned_control_property_deps
+
+        # Control properties read again in the latest version
+        cleaned_control_properties, restored_control_property_ids = _clean_restored_control_properties(
+            state.rules[RuleFile.python_control_properties_removal],
+            latest_results.control_properties,
+        )
+        emit_section(
+            output_lines,
+            f"Restored control properties ({len(restored_control_property_ids)} rules whose control property "
+            f"is read again in {latest_version}):",
+            list(restored_control_property_ids),
+        )
+
+        state.rules[RuleFile.python_control_properties_removal] = cleaned_control_properties
 
         # ---------------------------------------------------------------
         # Clean hook removal rules

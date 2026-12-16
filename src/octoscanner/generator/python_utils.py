@@ -8,12 +8,15 @@ import warnings
 from dataclasses import fields
 from functools import cache
 from pathlib import Path
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 import griffe
 
 from .models import Removal, SignatureBreakage, SymbolKind
 from .regex_utils import verbose_regex
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 RemovalOrBreakage = TypeVar("RemovalOrBreakage", Removal, SignatureBreakage)
 
@@ -360,6 +363,72 @@ def callee_name(call: ast.Call) -> str | None:
     return None
 
 
+def is_deprecation_warning_call(call: ast.Call) -> bool:
+    """Return whether a call emits a deprecation warning, e.g. ``warnings.warn("...", DeprecationWarning)``.
+
+    Args:
+        call (ast.Call): Call node.
+
+    Returns:
+        bool: Whether ``call`` emits a deprecation warning.
+
+    Examples:
+        >>> is_deprecation_warning_call(ast.parse("warnings.warn('x', DeprecationWarning)").body[0].value)
+        True
+        >>> is_deprecation_warning_call(ast.parse("warn('x', category=PendingDeprecationWarning)").body[0].value)
+        True
+        >>> is_deprecation_warning_call(ast.parse("warnings.warn('x', UserWarning)").body[0].value)
+        False
+
+    """
+    if callee_name(call) != "warn":
+        return False
+
+    categories = call.args[1:2] + [keyword.value for keyword in call.keywords if keyword.arg == "category"]
+    return any(ast.unparse(category).endswith("DeprecationWarning") for category in categories)
+
+
+def string_literals(node: ast.expr) -> list[str]:
+    """Return the literal parts of a string expression.
+
+    Args:
+        node (ast.expr): Expression building a string, e.g. a string literal, an
+            f-string, a ``"...".format(...)`` call, a ``%`` formatting or a
+            concatenation.
+
+    Returns:
+        list[str]: Literal parts of the string built by ``node``, in order.
+
+    Examples:
+        >>> string_literals(ast.parse('f"{name} uses " + "__plugin_init__".upper()').body[0].value)
+        [' uses ', '__plugin_init__']
+
+    """
+    strings = sorted(
+        (string.lineno, string.col_offset, string.value)
+        for string in ast.walk(node)
+        if isinstance(string, ast.Constant) and isinstance(string.value, str)
+    )
+    return [value for _, _, value in strings]
+
+
+def octoprint_module_trees(source_dir: Path) -> Iterator[ast.Module]:
+    """Yield the syntax trees of the Python modules of an OctoPrint source tree.
+
+    Args:
+        source_dir (Path): OctoPrint source directory.
+
+    Yields:
+        ast.Module: Syntax tree of each Python module of OctoPrint in ``source_dir``.
+
+    """
+    for module_file in sorted((source_dir / "src" / "octoprint").rglob("*.py")):
+        # Some OctoPrint modules contain invalid escape sequences
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            yield ast.parse(module_file.read_text(encoding="utf-8"))
+
+
 _DEFINITION_STATEMENTS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign)
 """Statements defining a module or class member."""
 
@@ -480,3 +549,85 @@ EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS = (
     {"pattern-not": "$CALLEE(..., **$KWARGS, ...)"},
 )
 """Semgrep ``pattern-not`` clauses excluding calls that unpack arguments, e.g. ``f(*args)`` or ``f(**kwargs)``."""
+
+
+def definition_pattern_body(name: str, unless_defined: str | None) -> dict:
+    r"""Return a Semgrep pattern block matching the definitions of a name in modules that don't define another one.
+
+    Args:
+        name (str): Defined name.
+        unless_defined (str | None): Name whose definition anywhere in a module
+            excludes the module, if any.
+
+    Returns:
+        dict: Semgrep ``generic`` pattern block matching the definitions of
+            ``name`` in modules that don't define ``unless_defined``.
+
+    Examples:
+        >>> body = definition_pattern_body("__plugin_init__", unless_defined="__plugin_load__")
+        >>> print(body["patterns"][0]["pattern-regex"])
+        (?mx)                                                # m: `^` at each line, x: ignore spaces and `#` comments
+        ^ [ \t]*                                             # a line that starts, after its indentation, with
+        \K                                                   # (the finding starts here)
+        (?:
+            (?: async \s+ )? def \s+ __plugin_init__ \s* \(  # `def __plugin_init__(`
+          | __plugin_init__ \s* (?: : [^=\n]* )? = (?!=)     # or `__plugin_init__ =`, also annotated
+        )
+        >>> print(body["patterns"][1]["pattern-not-regex"])
+        (?msx)                                                   # m: `^` at each line, ...
+        \A                                                       # match from the start of the module
+        (?=                                                      # if, somewhere after it,
+            .* ^ [ \t]*                                          # a line starts, after its indentation, with
+            (?:
+                (?: async \s+ )? def \s+ __plugin_load__ \s* \(  # `def __plugin_load__(`
+              | __plugin_load__ \s* (?: : [^=\n]* )? = (?!=)     # or `__plugin_load__ =`, also annotated
+            )
+        )
+        .*                                                       # up to the end of the module
+
+    """
+    # Take the lines of a regex matching `def <name>(` or `<name> =`, for each name
+    definition_lines = {
+        defined_name: [
+            ("(?:", None),
+            (rf"    (?: async \s+ )? def \s+ {re.escape(defined_name)} \s* \(", f"`def {defined_name}(`"),
+            (rf"  | {re.escape(defined_name)} \s* (?: : [^=\n]* )? = (?!=)", f"or `{defined_name} =`, also annotated"),
+            (")", None),
+        ]
+        for defined_name in filter(None, (name, unless_defined))
+    }
+
+    patterns = [
+        {
+            "pattern-regex": verbose_regex(
+                [
+                    ("(?mx)", "m: `^` at each line, x: ignore spaces and `#` comments"),
+                    (r"^ [ \t]*", "a line that starts, after its indentation, with"),
+                    (r"\K", "(the finding starts here)"),
+                    *definition_lines[name],
+                ],
+            ),
+        },
+    ]
+
+    if unless_defined:
+        patterns.append(
+            {
+                "pattern-not-regex": verbose_regex(
+                    [
+                        (
+                            "(?msx)",
+                            "m: `^` at each line, s: `.` also matches newlines, x: ignore spaces and `#` comments",
+                        ),
+                        (r"\A", "match from the start of the module"),
+                        ("(?=", "if, somewhere after it,"),
+                        (r"    .* ^ [ \t]*", "a line starts, after its indentation, with"),
+                        *[(f"    {code}", comment) for code, comment in definition_lines[unless_defined]],
+                        (")", None),
+                        (".*", "up to the end of the module"),
+                    ],
+                ),
+            },
+        )
+
+    return {"patterns": patterns} if len(patterns) > 1 else patterns[0]
