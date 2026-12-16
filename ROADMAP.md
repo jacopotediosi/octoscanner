@@ -7,53 +7,63 @@
 - [ ] Consider splitting rule files into a separate project/repository
 - [ ] Publish first release
 
+## CI integration
+- [ ] Add text (no UI) to scan output formats
+- [ ] Add markdown (no UI) to scan output formats
+
 ## Rules generation
 
 ### Handcrafted rules
 
-- [x] Packaging rules, e.g. plugins still not using `pyproject.yaml`
-- [x] Security rules, e.g. routes without authentication, PNotify and Knockout HTML binding XSS, etc
-- [ ] Common code quality issues - TBD
-- [ ] Check if all rule texts are well written or can be improved
+- [x] Security
+    - [x] HTTP API: routes without authentication and CSRF protection
+    - [x] XSS: template autoescape disabled, PNotify injections, Knockout HTML bindings
+- [x] Breaking
+    - [x] Packaging: plugin not declaring an OctoPrint plugin entry-point
+- [x] Deprecation
+    - [x] Templates: plugin using templates without prefix (legacy template loader)
+- [ ] Quality
+    - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
+    - [x] Hooks: softwareupdate hook not implemented
+    - [ ] Common code quality issues - TBD
 
 ### Automatically generated rules
 
-- [ ] Setting paths
-    - [ ] Access to deprecated setting paths (paths removed which still have a compatibility overlay)
+- [ ] Settings
+    - [ ] Deprecation: access to deprecated setting paths (paths removed which still have a compatibility overlay)
         - [x] Python
             - [x] Access to removed global setting paths which still have a compatibility overlay (e.g. `global_get(["serial", ...])`, etc)
             - [x] Move rules from deprecation to breaking when deprecated things get removed in later versions
         - [ ] JS
             - [ ] Access to removed global setting paths which still have a compatibility overlay
             - [ ] Move rules from deprecation to breaking when deprecated things get removed in later versions
-    - [ ] Access to removed setting paths, e.g. `["serial", ...]`
+    - [ ] Breaking: access to removed setting paths, e.g. `["serial", ...]`
         - [ ] Python
             - [x] Access to removed global setting paths (e.g. `global_set(["serial", ...])`, etc)
             - [ ] Access to removed built-in plugins setting paths (e.g., under `global_get(["plugins"])`)
         - [ ] JS
 
 - [ ] HTTP APIs
-    - [ ] Call to deprecated HTTP APIs, e.g. `POST /api/system`
+    - [ ] Deprecation: call to deprecated HTTP APIs, e.g. `POST /api/system`
         - [ ] Python
             - [ ] Move rules from deprecation to breaking when deprecated things get removed in later versions
         - [ ] JS
             - [ ] Move rules from deprecation to breaking when deprecated things get removed in later versions
-    - [ ] Call to removed HTTP APIs, e.g. `/api/logs/*`, `/api/users/*`, `/api/plugin/pluginmanager`
+    - [ ] Breaking: call to removed HTTP APIs, e.g. `/api/logs/*`, `/api/users/*`, `/api/plugin/pluginmanager`
         - [ ] Python
         - [ ] JS
 
 - [ ] Frontend changes
-    - [ ] JS deprecations
-        - [ ] Usage of any deprecated function (notice that there are many different ways to deprecated things in OctoPrint).
-            Check to detect at least:
-            - `SlicingViewModel.gcodeFilename`
-            - `OctoPrintClient.access.users.update(admin=)`
-            - `OctoPrintClient.printer.{issueSdCommand,getSdState,initSd,releaseSd,refreshSd}`
-            - `AccessViewModel.isCurrentUser`
-            - `FilesViewModel.{initSdCard,releaseSdCard,refreshSdFiles}`
-            - `OctoPrintClient.plugins.appkeys.revokeKey`
-            - Usage of `SettingsViewModel.users`
-    - [ ] JS breaking changes
+    - [ ] Deprecation: JS usage of any deprecated function (notice that there are many different ways to deprecated things in OctoPrint).
+        Check to detect at least:
+        - `SlicingViewModel.gcodeFilename`
+        - `OctoPrintClient.access.users.update(admin=)`
+        - `OctoPrintClient.printer.{issueSdCommand,getSdState,initSd,releaseSd,refreshSd}`
+        - `AccessViewModel.isCurrentUser`
+        - `FilesViewModel.{initSdCard,releaseSdCard,refreshSdFiles}`
+        - `OctoPrintClient.plugins.appkeys.revokeKey`
+        - Usage of `SettingsViewModel.users`
+    - [ ] Breaking: JS usage of removed things
         - [ ] Diff between OctoPrint versions to generate all JavaScript removal rules. Perhaps use jsdoc and diff the longnames.
             Check to detect at least:
             - `usersViewModel` -> `accessViewModel.users`
@@ -67,19 +77,26 @@
             - `OctoPrintClient.deprecatedMethod` removed
             - `OctoPrintClient.deprecatedVariable` signature change
         - [ ] Detect usage of removed viewmodels (e.g. `usersViewModel`) (e.g., if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
-    - [ ] Jinja usage of removed viewmodels or deprecated/removed viewmodel members,
+    - [ ] Breaking: Jinja usage of removed viewmodels or deprecated/removed viewmodel members,
             e.g. `bedlevelvisualizer_tab.jinja2` uses the removed `settingsViewModel.webcam_rotate90()`
 
-- [x] Python changes
-    - [x] Python deprecations
-        - [x] Usage of any deprecated function (notice that there are many different ways to deprecated things in OctoPrint)
-        - [x] Move rules from deprecation to breaking when deprecated things get removed in later versions
-    - [x] Python breaking changes
+- [x] Python symbols
+    - [x] Deprecation: plugin using deprecated functions
+    - [x] Breaking
         - [x] Import classes/modules path changes
         - [x] Class/method/attribute renames (both private and non-private)
         - [x] Signature changes
-    - [x] Python compatibility requirements
-    - [x] Plugin hooks
+
+- [x] Python compatibility
+    - [x] Breaking: plugin not supporting python version ranges supported by OctoPrint
+
+- [x] Control properties
+    - [x] Deprecation: plugin using deprecated control properties
+    - [x] Breaking: plugin using removed control properties
+    - [x] Quality: plugin using unknown control properties
+
+- [x] Hooks
+    - [x] Breaking: plugin using hooks removed
 
 - [ ] Generate and manually review/fix/improve all rules
 - [ ] Check if all rule texts are well written or can be improved
@@ -94,7 +111,6 @@
 ## GitHub Integration
 
 - [ ] GitHub issue creation from scan results
-- [ ] Markdown formatter for issue bodies
 - [ ] Batch issue creation across multiple plugin repos
 - [ ] Dry-run mode
 
