@@ -128,7 +128,9 @@ def generate(
         Progress is printed to stdout and rules are written to the rules directory:
 
             >>> generate(["1.4.0", "1.5.0", "1.6.0"], force=True)
-            === Generating deprecation rules ===
+            Cleared existing rules.
+            <BLANKLINE>
+            === Analyzing OctoPrint python sources ===
             ...
 
     """

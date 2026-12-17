@@ -26,9 +26,9 @@ def extract_settings_paths(griffe_module: griffe.Module) -> set[tuple[str, ...]]
     Examples:
         >>> griffe_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.0.0/src")])
         >>> paths = extract_settings_paths(griffe_module)
-        >>> ("serial",) in paths  # Removed in 2.0.0
+        >>> ("serial", "port") in paths  # Removed in 2.0.0
         False
-        >>> ("printerConnection",) in paths  # Added in 2.0.0
+        >>> ("printerConnection", "autoconnect") in paths  # Added in 2.0.0
         True
 
     """
@@ -124,7 +124,7 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
             ``None`` if the module does not expose this layout.
 
     Examples:
-        >>> griffe_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.7/src")])
+        >>> griffe_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.8/src")])
         >>> settings_paths = _extract_settings_from_pydantic_config(griffe_module)
         >>> ("serial", "port") in settings_paths
         True

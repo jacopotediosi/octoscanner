@@ -214,7 +214,7 @@ def _webcam_compatibility_fields(source_dir: Path) -> list[str]:
             class has no annotated fields.
 
     Examples:
-        >>> fields = _webcam_compatibility_fields(Path("octoprint_src/1.11.7"))
+        >>> fields = _webcam_compatibility_fields(Path("octoprint_src/1.11.8"))
         >>> "stream" in fields
         True
 

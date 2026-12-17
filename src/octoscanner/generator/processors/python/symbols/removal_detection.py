@@ -314,7 +314,7 @@ def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module:
     Examples:
         >>> removals = find_removals("1.10.0", old_module, "1.11.0", new_module)
         >>> removals[0]
-        Removal(symbol=PythonSymbol(name='get_user', kind=<SymbolKind.FUNCTION: 'function'>, ...), since='1.11.0')
+        Removal(symbol=PythonSymbol(name='trustedDownstream', ...), since='1.11.0')
 
     """
     # Get removals

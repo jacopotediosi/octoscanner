@@ -55,9 +55,7 @@ def read_rule_file(relative_path: str) -> tuple[list[dict], RuleFileMetadata | N
         >>> rules
         [{'id': 'DEP-PY-SYM-0001', 'message': '...', ...}, ...]
         >>> metadata
-        RuleFileMetadata(octoscanner_version='0.1.0',
-                         generated_at='2026-04-30T12:00:00+00:00',
-                         octoprint_versions=['1.11.7', '2.0.0 (dev branch)'])
+        RuleFileMetadata(octoscanner_version='0.1.0', generated_at='...', octoprint_versions=['1.4.0', ...])
 
     """
     path = RULES_DIR / relative_path

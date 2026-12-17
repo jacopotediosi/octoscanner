@@ -40,11 +40,11 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
             ``Deprecation`` objects.
 
     Examples:
-        >>> tree = ast.parse(open("octoprint/printer/__init__.py").read())
+        >>> tree = ast.parse(open("octoprint_src/2.0.0/src/octoprint/printer/__init__.py").read())
         >>> visitor = _DeprecationASTVisitor("octoprint.printer")
         >>> visitor.visit(tree)
         >>> len(visitor.deprecations)
-        5
+        1
 
     """
 
@@ -75,7 +75,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
         Examples:
             >>> src = "@deprecated('Use bar', since='1.8.0')\ndef foo(): ..."
             >>> node = ast.parse(src).body[0].decorator_list[0]
-            >>> _parse_deprecated_call(node)
+            >>> _DeprecationASTVisitor._parse_deprecated_call(node)
             ('Use bar', '1.8.0')
 
         """
@@ -206,7 +206,9 @@ class GriffeDeprecationExtension(griffe.Extension):
 
     Examples:
         >>> ext = GriffeDeprecationExtension()
-        >>> octoprint = griffe.load("octoprint", extensions=griffe.Extensions(ext))
+        >>> octoprint = griffe.load(
+        ...     "octoprint", search_paths=[Path("octoprint_src/1.11.8/src")], extensions=griffe.Extensions(ext)
+        ... )
         >>> len(ext.deprecations)
         45
 
