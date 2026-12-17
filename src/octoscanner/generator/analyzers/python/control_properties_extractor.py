@@ -11,7 +11,7 @@ from .ast_utils import is_deprecation_warning_call, octoprint_module_trees, stri
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONTROL_PROPERTY_REGEX = re.compile(r"__plugin_\w+__")
+_CONTROL_PROPERTY_RE = re.compile(r"__plugin_\w+__")
 """Regex matching a plugin control property name, e.g. ``__plugin_name__``."""
 
 
@@ -37,7 +37,7 @@ def extract_control_properties(source_dir: Path) -> set[str]:
     """
     # Control properties are read by name, e.g. `getattr(module, "__plugin_name__")`
     values = (string_value(node) for tree in octoprint_module_trees(source_dir) for node in ast.walk(tree))
-    control_properties = {value for value in values if value is not None and _CONTROL_PROPERTY_REGEX.fullmatch(value)}
+    control_properties = {value for value in values if value is not None and _CONTROL_PROPERTY_RE.fullmatch(value)}
 
     if not control_properties:
         msg = f"No plugin control property found in {source_dir}. Manual intervention required."
@@ -75,9 +75,7 @@ def extract_deprecated_control_properties(source_dir: Path) -> dict[str, str | N
             # if any, replaces it, as in "__plugin_init__ is deprecated, use __plugin_load__ instead"
             names = list(
                 dict.fromkeys(
-                    name
-                    for literal in string_literals(call.args[0])
-                    for name in _CONTROL_PROPERTY_REGEX.findall(literal)
+                    name for literal in string_literals(call.args[0]) for name in _CONTROL_PROPERTY_RE.findall(literal)
                 ),
             )
             if names:

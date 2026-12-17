@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from packaging.version import Version
 
-from octoscanner.generator.analyzers.python.griffe_utils import griffe_class_name, griffe_mod_path
+from octoscanner.generator.analyzers.python.griffe_utils import griffe_class_name, griffe_module_path
 from octoscanner.generator.processors.formatting import format_section
 from octoscanner.generator.processors.python.models import SignatureBreakage, SignatureBreakageKind
 from octoscanner.generator.processors.python.receivers import get_receivers_map
@@ -49,7 +49,7 @@ def _breakage_from_rule(rule: dict, module: griffe.Module) -> SignatureBreakage 
         kind=SignatureBreakageKind(metadata["_kind"]),
         since=metadata["since"],
         class_name=griffe_class_name(member),
-        module_path=griffe_mod_path(member),
+        module_path=griffe_module_path(member),
         parameter=metadata.get("_parameter"),
         position=metadata.get("_position"),
     )
@@ -81,24 +81,24 @@ def _restate_signature_change_rule(rule: dict, state: PipelineState) -> dict | N
         return rule
 
     # Rebuild the breakage of the rule
-    base_results = state.python_analysis_results[state.versions[state.versions.index(since) - 1]]
-    breakage = _breakage_from_rule(rule, base_results.griffe_module)
+    old_analysis = state.python_analysis_results[state.versions[state.versions.index(since) - 1]]
+    breakage = _breakage_from_rule(rule, old_analysis.griffe_module)
     if breakage is None:
         return rule
 
     # Restate the breakage for the latest version
-    latest_results = state.latest_python_analysis_result
-    restated_breakage = restate_signature_breakage(breakage, base_results, latest_results)
+    latest_analysis = state.latest_python_analysis_result
+    restated_breakage = restate_signature_breakage(breakage, old_analysis, latest_analysis)
     if restated_breakage is None:
         return None
 
     # Rebuild the rule with the receivers used when generating it
     receivers_map = get_receivers_map(state.python_analysis_results[since].class_hierarchy)
-    return make_rule(restated_breakage, rule["id"], receivers_map) or rule
+    return make_rule(rule["id"], restated_breakage, receivers_map) or rule
 
 
 def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
-    """Remove signature change rules superseded by a corresponding removal rule.
+    """Drop signature change rules superseded by a corresponding removal rule.
 
     A removal rule already covers every use of a member, so a signature change
     rule for the same member is redundant.
@@ -107,7 +107,7 @@ def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> li
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
     removal_by_ref = rules_by_ref(state.rules[RuleFile.python_symbols_breaking])
@@ -131,7 +131,7 @@ def restate_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the rewritten rules and the removed ones.
+        list[str]: Log lines listing the rewritten rules and the dropped ones.
 
     """
     restated_rules, rewritten_ids, stale_ids = [], [], []
@@ -160,7 +160,7 @@ def restate_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
 
 
 def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
-    """Remove signature change rules matching the same code as another rule.
+    """Drop signature change rules matching the same code as another rule.
 
     Among the rules with the same patterns, the one with the earliest ``since``,
     then the lowest ID, is kept.
@@ -169,7 +169,7 @@ def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> lis
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
     signature_change_rules = state.rules[RuleFile.python_signatures_breaking]

@@ -26,8 +26,8 @@ OCTOPRINT_ALL_VERSION_BRANCHES = {
     OCTOPRINT_DEV_VERSION: OCTOPRINT_DEV_BRANCH,
 }
 
-# Plugins repository
-PLUGINS_REPO_URL = "https://plugins.octoprint.org/plugins.json"
+# Plugins index
+PLUGINS_INDEX_URL = "https://plugins.octoprint.org/plugins.json"
 
 # Paths
 OCTOPRINT_SRC_DIR = Path("octoprint_src")

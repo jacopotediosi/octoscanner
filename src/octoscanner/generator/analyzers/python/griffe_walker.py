@@ -6,7 +6,7 @@ import contextlib
 
 import griffe
 
-from .griffe_utils import griffe_class_name, griffe_mod_path
+from .griffe_utils import griffe_class_name, griffe_module_path
 from .models import Deprecation, PythonSymbol, SymbolKind
 
 
@@ -46,17 +46,17 @@ def walk_griffe(
     if isinstance(member, griffe.Class | griffe.Function) and member.decorators:
         kind = SymbolKind.CLASS if isinstance(member, griffe.Class) else SymbolKind.FUNCTION
         class_name = griffe_class_name(member)
-        mod_path = griffe_mod_path(member)
+        module_path = griffe_module_path(member)
 
-        for dec in member.decorators:
-            path = dec.callable_path
+        for decorator in member.decorators:
+            path = decorator.callable_path
             if path and (
                 path.endswith((".deprecated", ".variable_deprecated")) or path in ("deprecated", "variable_deprecated")
             ):
                 message, since = "", None
                 with contextlib.suppress(Exception):
-                    if isinstance(dec.value, griffe.ExprCall):
-                        for arg in dec.value.arguments:
+                    if isinstance(decorator.value, griffe.ExprCall):
+                        for arg in decorator.value.arguments:
                             if isinstance(arg, griffe.ExprKeyword) and arg.name == "message":
                                 message = str(arg.value).strip("'\"")
                             elif isinstance(arg, griffe.ExprKeyword) and arg.name == "since":
@@ -65,7 +65,7 @@ def walk_griffe(
                                 message = str(arg).strip("'\"")
                 deprecations.append(
                     Deprecation(
-                        PythonSymbol(member.name, kind, class_name, mod_path),
+                        PythonSymbol(member.name, kind, class_name, module_path),
                         message,
                         since or None,
                         member.lineno or 0,

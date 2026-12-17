@@ -40,10 +40,10 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
         ValueError: If ``source_dir / src / octoprint`` does not exist.
 
     Examples:
-        >>> result = _python_analyze(Path("octoprint_src/1.10.0"), "1.10.0")
-        >>> len(result.deprecations)
+        >>> analysis = _python_analyze(Path("octoprint_src/1.10.0"), "1.10.0")
+        >>> len(analysis.deprecations)
         58
-        >>> result.class_hierarchy["AnonymousUser"]
+        >>> analysis.class_hierarchy["AnonymousUser"]
         ['AnonymousUserMixin', 'User']
 
     """
@@ -70,12 +70,17 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
     # Populate deprecations and class_hierarchy
     walk_griffe(griffe_module, deprecations, class_hierarchy)
     deprecations.extend(griffe_deprecation_extension.deprecations)
-    deprecations.sort(key=lambda d: (d.symbol.module_path or d.symbol.name, d.line_number))
+    deprecations.sort(
+        key=lambda deprecation: (
+            deprecation.symbol.module_path or deprecation.symbol.name,
+            deprecation.line_number,
+        ),
+    )
 
     # Apply "since" fallback for deprecations without an explicit version
-    for dep in deprecations:
-        if dep.since is None:
-            dep.since = version
+    for deprecation in deprecations:
+        if deprecation.since is None:
+            deprecation.since = version
 
     # Populate settings paths
     settings_paths = extract_settings_paths(griffe_module)
@@ -135,27 +140,27 @@ class PythonAnalyzer(PipelineStep):
         paths = list(state.source_dirs.values())
 
         with ProcessPoolExecutor() as executor:
-            results = list(executor.map(_python_analyze, paths, versions))
+            analyses = list(executor.map(_python_analyze, paths, versions))
 
-        state.python_analysis_results = dict(zip(versions, results, strict=True))
+        state.python_analysis_results = dict(zip(versions, analyses, strict=True))
 
-        for version, result in state.python_analysis_results.items():
-            dep_count = len(result.deprecations)
-            class_count = len(result.class_hierarchy)
-            settings_paths_count = len(result.settings_paths)
-            compat_settings_paths_count = len(result.compat_settings_paths)
-            callable_shim_count = len(result.callable_property_shims)
-            control_properties_count = len(result.control_properties)
-            deprecated_control_properties_count = len(result.deprecated_control_properties)
-            supported_hooks_count = len(result.supported_hooks)
-            obsolete_hooks_count = len(result.obsolete_hooks)
+        for version, analysis in state.python_analysis_results.items():
+            deprecation_count = len(analysis.deprecations)
+            class_count = len(analysis.class_hierarchy)
+            settings_paths_count = len(analysis.settings_paths)
+            compat_settings_paths_count = len(analysis.compat_settings_paths)
+            callable_shim_count = len(analysis.callable_property_shims)
+            control_properties_count = len(analysis.control_properties)
+            deprecated_control_properties_count = len(analysis.deprecated_control_properties)
+            supported_hooks_count = len(analysis.supported_hooks)
+            obsolete_hooks_count = len(analysis.obsolete_hooks)
             output_lines.append(
-                f"  {version}: {class_count} classes, {dep_count} deprecations, "
+                f"  {version}: {class_count} classes, {deprecation_count} deprecations, "
                 f"{settings_paths_count} settings paths, {compat_settings_paths_count} compat settings paths, "
                 f"{callable_shim_count} callable property shims, {control_properties_count} control properties "
                 f"({deprecated_control_properties_count} deprecated), "
                 f"{supported_hooks_count} supported hooks, {obsolete_hooks_count} obsolete hooks, "
-                f"Python {result.python_requires} required",
+                f"Python {analysis.python_requires} required",
             )
 
         return output_lines

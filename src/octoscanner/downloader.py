@@ -12,7 +12,7 @@ from pathlib import Path
 
 from packaging.version import Version
 
-from . import OCTOPRINT_SRC_DIR, PLUGINS_REPO_URL, PLUGINS_SRC_DIR
+from . import OCTOPRINT_SRC_DIR, PLUGINS_INDEX_URL, PLUGINS_SRC_DIR
 
 _DOWNLOAD_TIMEOUT = 60
 
@@ -224,8 +224,8 @@ def download_plugins(
 
         # Download and parse plugins index
         index_path = tmp_dir / "plugins.json"
-        print(f"Downloading plugins index from {PLUGINS_REPO_URL}...")
-        _download(PLUGINS_REPO_URL, index_path)
+        print(f"Downloading plugins index from {PLUGINS_INDEX_URL}...")
+        _download(PLUGINS_INDEX_URL, index_path)
         with index_path.open("r", encoding="utf-8") as index_file:
             index = json.load(index_file)
 

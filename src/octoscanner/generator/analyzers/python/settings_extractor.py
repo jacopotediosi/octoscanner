@@ -210,11 +210,11 @@ def _extract_settings_from_pydantic_config(griffe_module: griffe.Module) -> set[
     if schema is None:
         return None
 
-    config_mod = schema.members.get("config")
-    if config_mod is None:
+    config_module = schema.members.get("config")
+    if config_module is None:
         return None
 
-    config_class = config_mod.members.get("Config")
+    config_class = config_module.members.get("Config")
     if not is_pydantic_model(config_class):
         return None
 

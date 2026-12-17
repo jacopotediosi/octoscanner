@@ -10,17 +10,17 @@ if TYPE_CHECKING:
     from octoscanner.generator.rules.collector import RuleCollector
 
 
-def format_summary(label: str, new_count: int, unchanged_count: int, empty_msg: str) -> str:
+def format_summary(label: str, new_count: int, unchanged_count: int, empty_message: str) -> str:
     """Format a summary line for rules modified by a processor.
 
     Formats non-zero counts as ``"N new"``, ``"N unchanged"``
-    joined by commas. Returns ``empty_msg`` when both are zero.
+    joined by commas. Returns ``empty_message`` when both are zero.
 
     Args:
         label (str): Version label prefix (e.g. ``"1.10.0"`` or ``"1.9.0 -> 1.10.0"``).
         new_count (int): Number of new rules generated.
         unchanged_count (int): Number of rules that already existed.
-        empty_msg (str): Message to show when both counts are zero.
+        empty_message (str): Message to show when both counts are zero.
 
     Returns:
         str: Formatted summary line like ``"  1.10.0: 3 new"``.
@@ -39,7 +39,7 @@ def format_summary(label: str, new_count: int, unchanged_count: int, empty_msg: 
         parts.append(f"{new_count} new")
     if unchanged_count:
         parts.append(f"{unchanged_count} unchanged")
-    return f"  {label}: {', '.join(parts) if parts else empty_msg}"
+    return f"  {label}: {', '.join(parts) if parts else empty_message}"
 
 
 def format_total(collector: RuleCollector) -> str:

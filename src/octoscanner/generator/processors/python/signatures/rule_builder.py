@@ -34,7 +34,8 @@ def _callee_prefixes(breakage: SignatureBreakage, receivers_map: dict[str, list[
 
     Args:
         breakage (SignatureBreakage): Breakage about the member to reach.
-        receivers_map (dict[str, list[str]]): Class -> receiver-variables mapping.
+        receivers_map (dict[str, list[str]]): Class name -> expressions
+            plugins use to reach the class or its instances.
 
     Returns:
         list[str]: Semgrep expressions reaching the member of ``breakage``,
@@ -185,16 +186,17 @@ def _messages(breakage: SignatureBreakage) -> tuple[str, str]:
 
 
 def make_rule(
-    breakage: SignatureBreakage,
     rule_id: str,
+    breakage: SignatureBreakage,
     receivers_map: dict[str, list[str]],
 ) -> dict | None:
     """Create a Semgrep signature change rule.
 
     Args:
-        breakage (SignatureBreakage): The breakage to convert into a rule.
         rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SIG-0001"``).
-        receivers_map (dict[str, list[str]]): Class -> receiver-variables mapping.
+        breakage (SignatureBreakage): The breakage to convert into a rule.
+        receivers_map (dict[str, list[str]]): Class name -> expressions
+            plugins use to reach the class or its instances.
 
     Returns:
         dict | None: A Semgrep rule dict, or ``None`` if no valid patterns
@@ -210,8 +212,8 @@ def make_rule(
         ...     parameter="links",
         ... )
         >>> rule = make_rule(
+        ...     "BRK-PY-SIG-0001",
         ...     breakage,
-        ...     rule_id="BRK-PY-SIG-0001",
         ...     receivers_map={"FileManager": ["FileManager", "_file_manager"]},
         ... )
         >>> from pprint import pprint
@@ -302,8 +304,8 @@ def generate_rules(
     filtered_breakages = filter_subclass_duplicates(
         breakages,
         class_hierarchy,
-        class_name_of=lambda c: c.class_name,
-        key=lambda c: replace(c, class_name=None),
+        class_name_of=lambda breakage: breakage.class_name,
+        key=lambda breakage: replace(breakage, class_name=None),
     )
 
     # Sort breakages so base classes come before subclasses. When multiple
@@ -311,17 +313,17 @@ def generate_rules(
     # Preferring base classes yields better messages.
     sorted_breakages = sorted(
         filtered_breakages,
-        key=lambda c: (
-            # Fewer ancestors = base class, preferred in dedup for clearer messages
-            ancestry_depth(c.class_name, class_hierarchy) if c.class_name else 0,
-            build_fqn(c.name, c.class_name, c.module_path),
-            c.kind.value,
-            c.parameter or "",
-            c.position if c.position is not None else -1,
+        key=lambda breakage: (
+            # Lower ancestry depth = base class, preferred in dedup for clearer messages
+            ancestry_depth(breakage.class_name, class_hierarchy) if breakage.class_name else 0,
+            build_fqn(breakage.name, breakage.class_name, breakage.module_path),
+            breakage.kind.value,
+            breakage.parameter or "",
+            breakage.position if breakage.position is not None else -1,
         ),
     )
 
     for breakage in sorted_breakages:
-        rule = make_rule(breakage, collector.next_id, receivers_map)
+        rule = make_rule(collector.next_id, breakage, receivers_map)
         if rule is not None:
             collector.add(rule)

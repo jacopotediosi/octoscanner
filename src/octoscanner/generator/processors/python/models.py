@@ -86,7 +86,7 @@ class Removal:
         since (str): OctoPrint version where the symbol was removed (e.g. ``"1.8.0"``).
 
     Examples:
-        >>> rem = Removal(
+        >>> removal = Removal(
         ...     symbol=PythonSymbol("oldMethod", SymbolKind.FUNCTION, "PrinterInterface", "octoprint.printer"),
         ...     since="1.8.0",
         ... )

@@ -28,10 +28,10 @@ def _clean_message(message: str) -> str:
         'Use foo instead!'
 
     """
-    msg = message.strip()
-    if msg and not msg.endswith((".", "!", "?")):
-        msg += "."
-    return msg
+    cleaned = message.strip()
+    if cleaned and not cleaned.endswith((".", "!", "?")):
+        cleaned += "."
+    return cleaned
 
 
 # ---------------------------------------------------------------------------
@@ -94,7 +94,7 @@ def build_rule(
 ) -> dict:
     """Assemble a complete Semgrep rule dict.
 
-    The rule gets the rules type and the severity of ``rule_file``. The ``ref``
+    The rule gets the category and the severity of ``rule_file``. The ``ref``
     argument is stored under ``metadata._ref`` and identifies what the rule
     targets (FQN for Python symbols, dotted path for settings paths, etc.).
 
@@ -107,7 +107,7 @@ def build_rule(
         pattern_body (dict): Pre-built Semgrep pattern block, e.g.
             ``{"pattern": "..."}``, ``{"pattern-either": [...]}``,
             ``{"patterns": [...]}``.
-        metadata (dict): Dict of metadata fields, besides the rules type.
+        metadata (dict): Dict of metadata fields, besides the rule category.
         languages (list[str]): Semgrep languages (e.g. ``["python"]``).
         paths (dict | None): Semgrep ``paths`` filter, e.g.
             ``{"include": ["*.py"]}``, or ``None`` for no filter.
@@ -157,7 +157,7 @@ def build_rule(
                       '_ref': 'octoprint.access.User.getApiKey'}}
 
     """
-    metadata = {"type": rule_file.rules_type.value, **metadata, "_ref": ref}
+    metadata = {"type": rule_file.category.value, **metadata, "_ref": ref}
     if "suggestion" in metadata:
         metadata["suggestion"] = _clean_message(metadata["suggestion"])
 

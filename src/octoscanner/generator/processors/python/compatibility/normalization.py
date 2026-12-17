@@ -20,18 +20,19 @@ def drop_superseded_python_compatibility_breaking_rules(state: PipelineState) ->
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
     compatibility_rules = state.rules[RuleFile.python_compatibility_breaking]
 
-    removed_pairs = []
+    superseded_pairs = []
     if compatibility_rules:
         kept_rule = max(compatibility_rules, key=min_python_from_rule)
-        removed_pairs = [(rule["id"], kept_rule["id"]) for rule in compatibility_rules if rule is not kept_rule]
+        superseded_pairs = [(rule["id"], kept_rule["id"]) for rule in compatibility_rules if rule is not kept_rule]
         state.rules[RuleFile.python_compatibility_breaking] = [kept_rule]
 
     return format_section(
-        f"Superseded Python compatibility ({len(removed_pairs)} rules covered by a rule for a higher minimum Python):",
-        [f"{removed_id} -> {kept_id}" for removed_id, kept_id in removed_pairs],
+        f"Superseded Python compatibility ({len(superseded_pairs)} rules covered by a rule for a higher "
+        "minimum Python):",
+        [f"{superseded_id} -> {kept_id}" for superseded_id, kept_id in superseded_pairs],
     )

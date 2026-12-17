@@ -35,11 +35,11 @@ def promote_python_settings_deprecation_rules(state: PipelineState) -> list[str]
     latest_compat_settings_paths = state.latest_python_analysis_result.compat_settings_paths
 
     # Take the deprecation rules whose path the compat overlay no longer covers
-    promoted_dep_rules = state.drop_rules(
+    promoted_deprecation_rules = state.drop_rules(
         RuleFile.python_settings_deprecation,
         lambda rule: compat_message_for(tuple(ref_from_rule(rule).split(".")), latest_compat_settings_paths) is None,
     )
-    refs_to_promote = {ref_from_rule(rule) for rule in promoted_dep_rules}
+    refs_to_promote = {ref_from_rule(rule) for rule in promoted_deprecation_rules}
 
     # Drop the existing set-only breaking rules for the promoted paths
     set_only_rules = state.drop_rules(
@@ -63,7 +63,7 @@ def promote_python_settings_deprecation_rules(state: PipelineState) -> list[str]
 
 
 def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list[str]:
-    """Remove settings breaking rules covered by a more general ancestor rule.
+    """Drop settings breaking rules covered by a more general ancestor rule.
 
     When a parent path (e.g. ``serial``) is covered by a rule, all descendant
     rules (e.g. ``serial.capabilities.autoreport_pos``) are redundant.
@@ -72,14 +72,14 @@ def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
     settings_breaking_rules = state.rules[RuleFile.python_settings_breaking]
     settings_paths = [tuple(ref_from_rule(rule).split(".")) for rule in settings_breaking_rules]
     covered_settings_paths = set(settings_paths)
 
-    kept_rules, removed_pairs = [], []
+    kept_rules, superseded_pairs = [], []
     for settings_path, rule in zip(settings_paths, settings_breaking_rules, strict=True):
         covering_ancestor = next(
             (settings_path[:i] for i in range(1, len(settings_path)) if settings_path[:i] in covered_settings_paths),
@@ -88,11 +88,11 @@ def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list
         if covering_ancestor is None:
             kept_rules.append(rule)
         else:
-            removed_pairs.append((".".join(settings_path), ".".join(covering_ancestor)))
+            superseded_pairs.append((".".join(settings_path), ".".join(covering_ancestor)))
 
     state.rules[RuleFile.python_settings_breaking] = kept_rules
 
     return format_section(
-        f"Superseded settings ({len(removed_pairs)} rules covered by a parent rule):",
-        [f"{child} -> {ancestor}" for child, ancestor in removed_pairs],
+        f"Superseded settings ({len(superseded_pairs)} rules covered by a parent rule):",
+        [f"{child} -> {ancestor}" for child, ancestor in superseded_pairs],
     )

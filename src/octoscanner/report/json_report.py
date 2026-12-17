@@ -126,16 +126,16 @@ def _json_report(
     }
 
 
-def print_scan_results_json(scan_report: ScanReport, out: TextIO = sys.stdout) -> None:
-    """Print scan results as JSON.
+def print_scan_report_json(scan_report: ScanReport, out: TextIO = sys.stdout) -> None:
+    """Print a scan report as JSON.
 
     Args:
         scan_report (ScanReport): Results of the scan to print.
         out (TextIO): Output stream to write to.
 
     Examples:
-        >>> print_scan_results_json(scan_report)
-        >>> print_scan_results_json(scan_report, out=open("out.json", "w"))
+        >>> print_scan_report_json(scan_report)
+        >>> print_scan_report_json(scan_report, out=open("out.json", "w"))
 
     """
     json.dump(_build_json_report(scan_report), out, indent=2)

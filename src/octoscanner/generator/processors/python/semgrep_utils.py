@@ -79,7 +79,8 @@ def python_symbol_patterns(symbol: PythonSymbol, receivers: list[str] | None = N
     Args:
         symbol (PythonSymbol): Symbol to match (e.g. the ``getApiKey`` method of
             the ``User`` class, or the ``octoprint.server`` module).
-        receivers (list[str] | None): Receiver variable names for class members.
+        receivers (list[str] | None): Expressions plugins use to reach the class
+            of ``symbol`` or its instances, for class members.
             Falls back to the name of the class of ``symbol`` if not provided.
 
     Returns:

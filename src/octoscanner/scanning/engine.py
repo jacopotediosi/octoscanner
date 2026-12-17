@@ -76,13 +76,13 @@ class EngineError(RuntimeError):
 
 def run_engine(
     targets: list[Path],
-    rule_files: list[Path],
+    rule_paths: list[Path],
     options: ScanOptions,
 ) -> tuple[list[dict], list[ScanEngineMessage]]:
-    """Run the scan engine with the given rule files and return the JSON results list, with the engine's warnings."""
+    """Run the scan engine with the given rule paths and return the JSON results list, with the engine's warnings."""
     engine = options.engine
 
-    configs = [arg for rf in rule_files for arg in ("--config", str(rf))]
+    configs = [arg for rule_path in rule_paths for arg in ("--config", str(rule_path))]
     targets_str = [str(target) for target in targets]
 
     # Bypass octoscanner's own .gitignore when scanning PLUGINS_SRC_DIR

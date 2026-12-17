@@ -1,4 +1,4 @@
-"""Extract the plugin hooks an OctoPrint source tree calls or declares obsolete."""
+"""Extract the plugin hooks an OctoPrint source tree supports or declares obsolete."""
 
 from __future__ import annotations
 

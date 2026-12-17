@@ -38,14 +38,14 @@ if TYPE_CHECKING:
     from octoscanner.generator.pipeline_state import PipelineState
     from octoscanner.generator.rules.collector import RuleCollector
 
-_PLUGIN_SETTINGS_GLOBAL_GET_METHODS = [
+_PLUGIN_SETTINGS_GLOBAL_READ_METHODS = [
     "global_get",
     "global_get_boolean",
     "global_get_float",
     "global_get_int",
     "global_has",
 ]
-_PLUGIN_SETTINGS_GLOBAL_SET_METHODS = [
+_PLUGIN_SETTINGS_GLOBAL_WRITE_METHODS = [
     "global_remove",
     "global_set",
     "global_set_boolean",
@@ -65,7 +65,7 @@ _EXTRA_PLUGIN_SETTINGS_RECEIVERS = [
 ]
 _PLUGIN_SETTINGS_RECEIVERS += _EXTRA_PLUGIN_SETTINGS_RECEIVERS
 
-_SETTINGS_GET_METHODS = [
+_SETTINGS_READ_METHODS = [
     "get",
     "getBoolean",
     "getFloat",
@@ -75,7 +75,7 @@ _SETTINGS_GET_METHODS = [
     "get_int",
     "has",
 ]
-_SETTINGS_SET_METHODS = [
+_SETTINGS_WRITE_METHODS = [
     "remove",
     "set",
     "setBoolean",
@@ -105,17 +105,17 @@ _ACCESSORS = [
     (
         _PLUGIN_SETTINGS_RECEIVERS,
         {
-            SettingsAccess.READ: _PLUGIN_SETTINGS_GLOBAL_GET_METHODS,
-            SettingsAccess.WRITE: _PLUGIN_SETTINGS_GLOBAL_SET_METHODS,
-            SettingsAccess.ANY: _PLUGIN_SETTINGS_GLOBAL_GET_METHODS + _PLUGIN_SETTINGS_GLOBAL_SET_METHODS,
+            SettingsAccess.READ: _PLUGIN_SETTINGS_GLOBAL_READ_METHODS,
+            SettingsAccess.WRITE: _PLUGIN_SETTINGS_GLOBAL_WRITE_METHODS,
+            SettingsAccess.ANY: _PLUGIN_SETTINGS_GLOBAL_READ_METHODS + _PLUGIN_SETTINGS_GLOBAL_WRITE_METHODS,
         },
     ),
     (
         _SETTINGS_RECEIVERS,
         {
-            SettingsAccess.READ: _SETTINGS_GET_METHODS,
-            SettingsAccess.WRITE: _SETTINGS_SET_METHODS,
-            SettingsAccess.ANY: _SETTINGS_GET_METHODS + _SETTINGS_SET_METHODS,
+            SettingsAccess.READ: _SETTINGS_READ_METHODS,
+            SettingsAccess.WRITE: _SETTINGS_WRITE_METHODS,
+            SettingsAccess.ANY: _SETTINGS_READ_METHODS + _SETTINGS_WRITE_METHODS,
         },
     ),
 ]

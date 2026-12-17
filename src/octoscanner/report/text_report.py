@@ -108,17 +108,17 @@ def _style_code_fragments(text: str) -> Text:
 
 
 # ---------------------------------------------------------------------------
-# Scan results formatters
+# Scan report printers
 # ---------------------------------------------------------------------------
 
 
-def print_scan_results_text(
+def print_scan_report_text(
     scan_report: ScanReport,
     out: TextIO = sys.stdout,
     *,
     color: bool = True,
 ) -> None:
-    """Render scan results as nested panels with colored output.
+    """Print a scan report as nested panels with colored output.
 
     Includes per-plugin findings and aggregated rule statistics.
 
@@ -128,8 +128,8 @@ def print_scan_results_text(
         color (bool): Whether to color the output when ``out`` is a terminal.
 
     Examples:
-        >>> print_scan_results_text(scan_report)
-        >>> print_scan_results_text(scan_report, out=sys.stderr, color=False)
+        >>> print_scan_report_text(scan_report)
+        >>> print_scan_report_text(scan_report, out=sys.stderr, color=False)
 
     """
 
@@ -294,7 +294,7 @@ def print_scan_results_text(
             title=Text(f"Plugins without issues ({len(plugin_paths)})", style=_get_style("header")),
         )
 
-    def build_rule_stats_panel(scan_report: ScanReport) -> Panel | None:
+    def build_rule_statistics_panel(scan_report: ScanReport) -> Panel | None:
         """Build a panel with aggregated rule statistics.
 
         Aggregates rule match counts across all plugins and displays them
@@ -307,7 +307,7 @@ def print_scan_results_text(
             Panel | None: A ``Panel`` containing the rule statistics table, or ``None`` if no matches.
 
         Examples:
-            >>> stats = build_rule_stats_panel(scan_report)
+            >>> panel = build_rule_statistics_panel(scan_report)
 
         """
         rule_statistics = scan_report.rule_statistics()
@@ -366,9 +366,9 @@ def print_scan_results_text(
     if plugins_without_issues_panel:
         footer_panels.append(plugins_without_issues_panel)
 
-    rule_stats_panel = build_rule_stats_panel(scan_report)
-    if rule_stats_panel:
-        footer_panels.append(rule_stats_panel)
+    rule_statistics_panel = build_rule_statistics_panel(scan_report)
+    if rule_statistics_panel:
+        footer_panels.append(rule_statistics_panel)
 
     all_panels = [rule_files_panel, *plugin_panels, *footer_panels]
 

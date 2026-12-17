@@ -73,25 +73,25 @@ def _create_suggestion(message: str, symbol: PythonSymbol) -> str:
     suggestion_match = _SUGGESTION_RE.search(message)
     if suggestion_match:
         replacement = suggestion_match.group(1).rstrip(".")
-        # Derive the `member` used for the plugin-side "self" hint and
+        # Derive the `member_name` used for the plugin-side "self" hint and
         # qualify the replacement, based on the shape of the extracted name.
         if "." not in replacement:
             # Bare name (e.g. "apikey"): the name itself is the member;
             # qualify the replacement with module/class (-> "octoprint.access.User.apikey").
-            member = replacement
+            member_name = replacement
             replacement = build_fqn(replacement, symbol.class_name, symbol.module_path)
         elif symbol.class_name and replacement.startswith(f"{symbol.class_name}."):
             # Dotted name on the current class (e.g. "User.apikey"): member is
             # the last segment ("apikey"); prepend the replacement with the module
             # (-> "octoprint.access.User.apikey").
-            member = replacement.split(".")[-1].rstrip("()")
+            member_name = replacement.split(".")[-1].rstrip("()")
             replacement = f"{symbol.module_path}.{replacement}" if symbol.module_path else replacement
         else:
             # Any other dotted name (e.g. "flask.request.remote_addr"):
             # external reference, no member (no "self" hint) and replacement
             # left untouched.
-            member = None
-        self_hint = format_plugin_self_hint(symbol.class_name, member)
+            member_name = None
+        self_hint = format_plugin_self_hint(symbol.class_name, member_name)
         return f"Use `{replacement}`{f' {self_hint}' if self_hint else ''} instead."
 
     # Fallback: suggest removing usage
@@ -104,14 +104,14 @@ def _create_suggestion(message: str, symbol: PythonSymbol) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str]]) -> dict | None:
+def _make_rule(rule_id: str, deprecation: Deprecation, receivers_map: dict[str, list[str]]) -> dict | None:
     """Create a Semgrep deprecation rule.
 
     Args:
-        dep (Deprecation): The deprecation to convert into a rule.
         rule_id (str): Unique rule identifier (e.g. ``"DEP-PY-SYM-0001"``).
-        receivers_map (dict[str, list[str]]): Class -> receiver-variables
-            mapping.
+        deprecation (Deprecation): The deprecation to convert into a rule.
+        receivers_map (dict[str, list[str]]): Class name -> expressions
+            plugins use to reach the class or its instances.
 
     Returns:
         dict | None: A Semgrep rule dict, or ``None`` if the deprecation
@@ -120,13 +120,13 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
     Examples:
         >>> from pprint import pprint
         >>> from octoscanner.generator.analyzers.python.models import SymbolKind
-        >>> dep = Deprecation(
+        >>> deprecation = Deprecation(
         ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
         ...     message="Use apikey",
         ...     since="1.8.0",
         ...     line_number=42,
         ... )
-        >>> rule = _make_rule(dep, rule_id="DEP-PY-SYM-0001", receivers_map={"User": ["User", "_user", "user"]})
+        >>> rule = _make_rule("DEP-PY-SYM-0001", deprecation, receivers_map={"User": ["User", "_user", "user"]})
         >>> pprint(rule, sort_dicts=False, width=100)
         {'id': 'DEP-PY-SYM-0001',
          'message': 'Use apikey.',
@@ -141,10 +141,10 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
                       '_ref': 'octoprint.access.User.getApiKey'}}
 
     """
-    symbol = dep.symbol
+    symbol = deprecation.symbol
 
     # Fully qualify symbol names in message (e.g. "use foo instead" -> "use `module.Class.foo` instead")
-    message = dep.message
+    message = deprecation.message
     if not message.startswith(f"`{symbol.module_path}."):
         self_hint = format_plugin_self_hint(symbol.class_name, symbol.name)
         qualified = f"`{symbol.ref}`{f' {self_hint}' if self_hint else ''}"
@@ -156,14 +156,14 @@ def _make_rule(dep: Deprecation, rule_id: str, receivers_map: dict[str, list[str
         if not message.startswith("`"):
             message = message.replace(symbol.name, qualified, 1)
 
-    suggestion = _create_suggestion(dep.message, symbol)
+    suggestion = _create_suggestion(deprecation.message, symbol)
     return build_python_symbol_rule(
         RuleFile.python_symbols_deprecation,
         rule_id,
         symbol,
         receivers_map,
         message,
-        dep.since,
+        deprecation.since,
         suggestion,
     )
 
@@ -189,7 +189,7 @@ def generate_deprecation_rules(
     """
     receivers_map = get_receivers_map(class_hierarchy)
 
-    for dep in deprecations:
-        rule = _make_rule(dep, collector.next_id, receivers_map)
+    for deprecation in deprecations:
+        rule = _make_rule(collector.next_id, deprecation, receivers_map)
         if rule is not None:
             collector.add(rule)

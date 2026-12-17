@@ -135,7 +135,7 @@ def generate(
     save = save or force
 
     octoscanner_version = get_version()
-    generation_datetime = datetime.now(UTC).isoformat(timespec="seconds")
+    generated_at = datetime.now(UTC).isoformat(timespec="seconds")
     octoprint_versions_with_branches = _annotate_octoprint_versions_with_branches(versions)
 
     source_dirs = {}
@@ -151,7 +151,7 @@ def generate(
         rules[rule_file], existing_metadata = ([], None) if force else read_rule_file(rule_file.path)
         metadata[rule_file] = _build_metadata(
             octoscanner_version=octoscanner_version,
-            generated_at=generation_datetime,
+            generated_at=generated_at,
             octoprint_versions=octoprint_versions_with_branches,
             existing_metadata=existing_metadata,
         )

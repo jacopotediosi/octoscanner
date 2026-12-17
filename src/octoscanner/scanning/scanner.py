@@ -5,7 +5,7 @@ from pathlib import Path
 
 from packaging.version import Version
 
-from octoscanner.models import Finding, Rule, RuleType, ScanReport, ScanResult
+from octoscanner.models import Finding, Rule, RuleCategory, ScanReport, ScanResult
 from octoscanner.rule_files import collect_rule_files_metadata, resolve_rule_selectors
 
 from .engine import EngineError, ScanOptions, run_engine
@@ -22,9 +22,9 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
             msg = f"{plugin_path} is not a directory"
             raise FileNotFoundError(msg)
 
-    rule_files = resolve_rule_selectors(rule_selectors)
+    rule_paths = resolve_rule_selectors(rule_selectors)
 
-    engine_results, warnings = run_engine(plugin_paths, rule_files, options)
+    engine_results, warnings = run_engine(plugin_paths, rule_paths, options)
 
     findings_by_plugin_path = {plugin_path: [] for plugin_path in plugin_paths}
     for engine_result in engine_results:
@@ -37,7 +37,7 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
             msg = f"{options.engine.name} reported a finding outside the scanned plugins: {engine_result_abs_path}"
             raise EngineError(msg, warnings=warnings)
 
-        finding = _engine_json_to_finding(engine_result, plugin_path)
+        finding = _finding_from_engine_result(engine_result, plugin_path)
         findings_by_plugin_path[plugin_path].append(finding)
 
     scan_results = []
@@ -47,7 +47,7 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
 
     return ScanReport(
         results=scan_results,
-        rule_files=collect_rule_files_metadata(rule_files),
+        rule_files=collect_rule_files_metadata(rule_paths),
         warnings=warnings,
     )
 
@@ -57,21 +57,21 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
 # ---------------------------------------------------------------------------
 
 
-def _engine_json_to_finding(
-    semgrep_result: dict,
+def _finding_from_engine_result(
+    engine_result: dict,
     plugin_path: Path,
 ) -> Finding:
     """Convert a result reported by the scan engine into a Finding object."""
-    rule = _parse_rule(semgrep_result)
+    rule = _rule_from_engine_result(engine_result)
 
-    abs_path = semgrep_result.get("path", "")
+    abs_path = engine_result.get("path", "")
     try:
         rel_path = str(Path(abs_path).relative_to(plugin_path))
     except ValueError:
         rel_path = abs_path
 
-    start = semgrep_result.get("start", {})
-    end = semgrep_result.get("end", {})
+    start = engine_result.get("start", {})
+    end = engine_result.get("end", {})
     line = start.get("line", 0)
     end_line = end.get("line")
     snippet = _build_snippet(abs_path, line)
@@ -85,36 +85,36 @@ def _engine_json_to_finding(
     )
 
 
-def _parse_rule(item: dict) -> Rule:
+def _rule_from_engine_result(engine_result: dict) -> Rule:
     """Build the Rule that reported a result of the scan engine.
 
     Args:
-        item (dict): Result, as reported by the scan engine.
+        engine_result (dict): Result, as reported by the scan engine.
 
     Returns:
-        Rule: Rule that reported ``item``.
+        Rule: Rule that reported ``engine_result``.
 
     Raises:
-        ValueError: If the metadata of the rule that reported ``item`` is invalid.
+        ValueError: If the metadata of the rule that reported ``engine_result`` is invalid.
 
     """
-    extra = item.get("extra", {})
+    extra = engine_result.get("extra", {})
     meta = extra.get("metadata", {})
-    check_id = item.get("check_id", "")
+    check_id = engine_result.get("check_id", "")
     rule_id = check_id.rsplit(".", 1)[-1]
 
     try:
-        rule_type = RuleType(meta.get("type"))
+        category = RuleCategory(meta.get("type"))
     except ValueError as exc:
-        valid_types = ", ".join(rule_type.value for rule_type in RuleType)
-        msg = f"Rule {rule_id} has no valid metadata type: {meta.get('type')!r} is not one of {valid_types}"
+        valid_categories = ", ".join(category.value for category in RuleCategory)
+        msg = f"Rule {rule_id} has no valid metadata type: {meta.get('type')!r} is not one of {valid_categories}"
         raise ValueError(msg) from exc
 
     since = Version(str(meta["since"])) if "since" in meta else None
 
     return Rule(
         id=rule_id,
-        type=rule_type,
+        type=category,
         message=extra.get("message", ""),
         severity=extra.get("severity", "MEDIUM"),
         suggestion=meta.get("suggestion"),

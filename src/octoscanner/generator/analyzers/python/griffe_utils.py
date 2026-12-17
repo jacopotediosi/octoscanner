@@ -10,7 +10,7 @@ from .ast_utils import conditional_definition_lines
 from .models import SymbolKind
 
 
-def griffe_to_symbolkind(member: griffe.Object | griffe.Alias) -> SymbolKind | None:
+def griffe_symbol_kind(member: griffe.Object | griffe.Alias) -> SymbolKind | None:
     """Map a Griffe object to a :class:`.SymbolKind`.
 
     Args:
@@ -22,11 +22,11 @@ def griffe_to_symbolkind(member: griffe.Object | griffe.Alias) -> SymbolKind | N
 
     Examples:
         >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
-        >>> griffe_to_symbolkind(octoprint["printer.PrinterInterface"])
+        >>> griffe_symbol_kind(octoprint["printer.PrinterInterface"])
         <SymbolKind.CLASS: 'class'>
-        >>> griffe_to_symbolkind(octoprint["access.users.User.is_active"])
+        >>> griffe_symbol_kind(octoprint["access.users.User.is_active"])
         <SymbolKind.ATTRIBUTE: 'attribute'>
-        >>> griffe_to_symbolkind(octoprint["access.users.UserManager.check_password"])
+        >>> griffe_symbol_kind(octoprint["access.users.UserManager.check_password"])
         <SymbolKind.FUNCTION: 'function'>
 
     """
@@ -44,7 +44,7 @@ def griffe_to_symbolkind(member: griffe.Object | griffe.Alias) -> SymbolKind | N
     return None
 
 
-def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
+def griffe_module_path(member: griffe.Object | griffe.Alias) -> str:
     """Return the dotted module path for a Griffe object.
 
     Args:
@@ -56,9 +56,9 @@ def griffe_mod_path(member: griffe.Object | griffe.Alias) -> str:
 
     Examples:
         >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
-        >>> griffe_mod_path(octoprint["access.users.User.is_active"])
+        >>> griffe_module_path(octoprint["access.users.User.is_active"])
         'octoprint.access.users'
-        >>> griffe_mod_path(octoprint["printer"])
+        >>> griffe_module_path(octoprint["printer"])
         'octoprint.printer'
 
     """

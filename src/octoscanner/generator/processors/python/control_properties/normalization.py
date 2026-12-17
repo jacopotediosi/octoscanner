@@ -13,19 +13,19 @@ if TYPE_CHECKING:
 
 
 def drop_stale_python_control_properties_deprecation_rules(state: PipelineState) -> list[str]:
-    """Remove control property deprecation rules for control properties that are not deprecated.
+    """Drop control property deprecation rules for control properties that are not deprecated.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
-    latest_results = state.latest_python_analysis_result
+    latest_analysis = state.latest_python_analysis_result
     stale_rules = state.drop_rules(
         RuleFile.python_control_properties_deprecation,
-        lambda rule: ref_from_rule(rule) not in latest_results.deprecated_control_properties,
+        lambda rule: ref_from_rule(rule) not in latest_analysis.deprecated_control_properties,
     )
 
     return format_section(
@@ -36,23 +36,23 @@ def drop_stale_python_control_properties_deprecation_rules(state: PipelineState)
 
 
 def drop_stale_python_control_properties_breaking_rules(state: PipelineState) -> list[str]:
-    """Remove control property breaking rules for control properties that OctoPrint reads.
+    """Drop control property breaking rules for control properties that OctoPrint reads.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
-    latest_results = state.latest_python_analysis_result
-    restored_rules = state.drop_rules(
+    latest_analysis = state.latest_python_analysis_result
+    stale_rules = state.drop_rules(
         RuleFile.python_control_properties_breaking,
-        lambda rule: ref_from_rule(rule) in latest_results.control_properties,
+        lambda rule: ref_from_rule(rule) in latest_analysis.control_properties,
     )
 
     return format_section(
-        f"Restored control properties ({len(restored_rules)} rules whose control property "
+        f"Restored control properties ({len(stale_rules)} rules whose control property "
         f"is read again in {state.latest_version}):",
-        [rule["id"] for rule in restored_rules],
+        [rule["id"] for rule in stale_rules],
     )

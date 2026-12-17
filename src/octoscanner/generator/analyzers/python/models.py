@@ -147,7 +147,7 @@ class Deprecation:
         line_number (int): Source line number where the deprecation was detected.
 
     Examples:
-        >>> dep = Deprecation(
+        >>> deprecation = Deprecation(
         ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "UserManager", "octoprint.access.users"),
         ...     message="Replaced by apikey.",
         ...     since="1.8.0",

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 
 
-class RuleType(Enum):
+class RuleCategory(Enum):
     """Category of a scan rule."""
 
     DEPRECATION = "deprecation"
@@ -32,7 +32,7 @@ class Rule:
     """A scan rule."""
 
     id: str
-    type: RuleType
+    type: RuleCategory
     message: str
     severity: str
     suggestion: str | None = None
@@ -64,22 +64,22 @@ class ScanResult:
     @property
     def breaking(self) -> list[Finding]:
         """Findings from breaking-change rules."""
-        return [f for f in self.findings if f.rule.type == RuleType.BREAKING]
+        return [f for f in self.findings if f.rule.type == RuleCategory.BREAKING]
 
     @property
     def deprecation(self) -> list[Finding]:
         """Findings from deprecation rules."""
-        return [f for f in self.findings if f.rule.type == RuleType.DEPRECATION]
+        return [f for f in self.findings if f.rule.type == RuleCategory.DEPRECATION]
 
     @property
     def security(self) -> list[Finding]:
         """Findings from security rules."""
-        return [f for f in self.findings if f.rule.type == RuleType.SECURITY]
+        return [f for f in self.findings if f.rule.type == RuleCategory.SECURITY]
 
     @property
     def quality(self) -> list[Finding]:
         """Findings from quality rules."""
-        return [f for f in self.findings if f.rule.type == RuleType.QUALITY]
+        return [f for f in self.findings if f.rule.type == RuleCategory.QUALITY]
 
     @property
     def has_issues(self) -> bool:

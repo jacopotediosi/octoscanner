@@ -11,7 +11,11 @@ import contextlib
 
 import griffe
 
-from octoscanner.generator.analyzers.python.griffe_utils import griffe_class_name, griffe_mod_path, griffe_to_symbolkind
+from octoscanner.generator.analyzers.python.griffe_utils import (
+    griffe_class_name,
+    griffe_module_path,
+    griffe_symbol_kind,
+)
 from octoscanner.generator.analyzers.python.models import PythonSymbol, SymbolKind
 from octoscanner.generator.processors.python.models import Removal
 
@@ -46,24 +50,24 @@ def _removal_of(member: griffe.Object | griffe.Alias, kind: SymbolKind, since: s
         name=member.path if member.is_module else member.name,
         kind=kind,
         class_name=class_name,
-        module_path=None if member.is_module else griffe_mod_path(member),
+        module_path=None if member.is_module else griffe_module_path(member),
     )
     return Removal(symbol, since)
 
 
-def _griffe_breaking_changes(
+def _find_griffe_removals(
     _v_old: str,
-    old_mod: griffe.Module,
+    old_module: griffe.Module,
     v_new: str,
-    new_mod: griffe.Module,
+    new_module: griffe.Module,
 ) -> list[Removal]:
     """Find removals between two OctoPrint versions using ``griffe.find_breaking_changes``.
 
     Args:
         _v_old (str): The older OctoPrint version string.
-        old_mod (griffe.Module): Griffe module for the older OctoPrint version.
+        old_module (griffe.Module): Griffe module for the older OctoPrint version.
         v_new (str): The newer OctoPrint version string.
-        new_mod (griffe.Module): Griffe module for the newer OctoPrint version.
+        new_module (griffe.Module): Griffe module for the newer OctoPrint version.
 
     Returns:
         list[Removal]: List of ``Removal`` objects from Griffe's breaking
@@ -72,13 +76,13 @@ def _griffe_breaking_changes(
     """
     removals = []
 
-    for breakage in griffe.find_breaking_changes(old_mod, new_mod):
+    for breakage in griffe.find_breaking_changes(old_module, new_module):
         if breakage.kind != griffe.BreakageKind.OBJECT_REMOVED:
             continue
 
         # Get the removed object and its kind
         removed = breakage.old_value
-        kind = griffe_to_symbolkind(removed)
+        kind = griffe_symbol_kind(removed)
         if not kind:
             continue
 
@@ -90,11 +94,11 @@ def _griffe_breaking_changes(
     return removals
 
 
-def _custom_octoprint_breaking_changes(
+def _find_custom_removals(
     _v_old: str,
-    old_mod: griffe.Module,
+    old_module: griffe.Module,
     v_new: str,
-    new_mod: griffe.Module,
+    new_module: griffe.Module,
 ) -> list[Removal]:
     """Find removals between two OctoPrint versions with custom tree-walking.
 
@@ -113,9 +117,9 @@ def _custom_octoprint_breaking_changes(
 
     Args:
         _v_old (str): The older OctoPrint version string.
-        old_mod (griffe.Module): Griffe module for the older OctoPrint version.
+        old_module (griffe.Module): Griffe module for the older OctoPrint version.
         v_new (str): The newer OctoPrint version string.
-        new_mod (griffe.Module): Griffe module for the newer OctoPrint version.
+        new_module (griffe.Module): Griffe module for the newer OctoPrint version.
 
     Returns:
         list[Removal]: List of ``Removal`` objects.
@@ -123,7 +127,7 @@ def _custom_octoprint_breaking_changes(
     Examples:
         >>> old = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
         >>> new = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.0/src")])
-        >>> removals = _custom_octoprint_breaking_changes("1.10.0", old, "1.11.0", new)
+        >>> removals = _find_custom_removals("1.10.0", old, "1.11.0", new)
 
     """
 
@@ -138,7 +142,7 @@ def _custom_octoprint_breaking_changes(
                 Only the first occurrence of each class name is stored.
 
         Examples:
-            >>> index = build_class_index(new_mod)
+            >>> index = build_class_index(new_module)
             >>> index["User"].is_class
             True
 
@@ -171,7 +175,7 @@ def _custom_octoprint_breaking_changes(
 
         Example:
             >>> # Given: PrinterInterface = PrinterMixin
-            >>> attr = new_mod["printer"].members["PrinterInterface"]
+            >>> attr = new_module["printer"].members["PrinterInterface"]
             >>> target = resolve_alias_target(attr)
             >>> target.name
             'PrinterMixin'
@@ -221,7 +225,7 @@ def _custom_octoprint_breaking_changes(
             list[Removal]: List of detected removals.
 
         Example:
-            >>> removals = diff(old_mod, new_mod, new_class_index)
+            >>> removals = diff(old_module, new_module, new_class_index)
             >>> len(removals) > 0
             True
 
@@ -234,7 +238,7 @@ def _custom_octoprint_breaking_changes(
                 continue
 
             # Get the old member kind
-            old_member_kind = griffe_to_symbolkind(old_member)
+            old_member_kind = griffe_symbol_kind(old_member)
             if not old_member_kind:
                 continue
 
@@ -276,7 +280,7 @@ def _custom_octoprint_breaking_changes(
                         name=old_member.name,
                         kind=SymbolKind.CLASS,
                         class_name=None,
-                        module_path=griffe_mod_path(old_member),
+                        module_path=griffe_module_path(old_member),
                     )
                     removals.append(Removal(symbol, v_new))
                 else:
@@ -289,33 +293,33 @@ def _custom_octoprint_breaking_changes(
 
         return removals
 
-    new_mod_class_index = build_class_index(new_mod)
-    return diff(old_mod, new_mod, new_mod_class_index)
+    new_module_class_index = build_class_index(new_module)
+    return diff(old_module, new_module, new_module_class_index)
 
 
-def find_removals(v_old: str, old_mod: griffe.Module, v_new: str, new_mod: griffe.Module) -> list[Removal]:
-    """Find all removals by merging ``_griffe_breaking_changes`` and ``_custom_octoprint_breaking_changes`` results.
+def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module: griffe.Module) -> list[Removal]:
+    """Find all removals by merging ``_find_griffe_removals`` and ``_find_custom_removals`` results.
 
     Combines our custom diffing with Griffe's breaking changes.
 
     Args:
         v_old (str): The older OctoPrint version string.
-        old_mod (griffe.Module): Griffe module for the older OctoPrint version.
+        old_module (griffe.Module): Griffe module for the older OctoPrint version.
         v_new (str): The newer OctoPrint version string.
-        new_mod (griffe.Module): Griffe module for the newer OctoPrint version.
+        new_module (griffe.Module): Griffe module for the newer OctoPrint version.
 
     Returns:
         list[Removal]: Deduplicated list of ``Removal`` objects from both sources.
 
     Examples:
-        >>> removals = find_removals("1.10.0", old_mod, "1.11.0", new_mod)
+        >>> removals = find_removals("1.10.0", old_module, "1.11.0", new_module)
         >>> removals[0]
         Removal(symbol=PythonSymbol(name='get_user', kind=<SymbolKind.FUNCTION: 'function'>, ...), since='1.11.0')
 
     """
     # Get removals
-    custom_removals = _custom_octoprint_breaking_changes(v_old, old_mod, v_new, new_mod)
-    griffe_removals = _griffe_breaking_changes(v_old, old_mod, v_new, new_mod)
+    custom_removals = _find_custom_removals(v_old, old_module, v_new, new_module)
+    griffe_removals = _find_griffe_removals(v_old, old_module, v_new, new_module)
 
     # Merge and deduplicate
     merged = list(custom_removals)

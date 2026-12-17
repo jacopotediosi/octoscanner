@@ -13,26 +13,26 @@ if TYPE_CHECKING:
     from .registry import RuleFile
 
 
-def _next_rule_id(existing_rules: list[dict], prefix: str) -> int:
-    """Return the next numeric ID for rules with the given prefix.
+def _next_rule_number(existing_rules: list[dict], prefix: str) -> int:
+    """Return the number of the next rule ID with the given prefix.
 
     Args:
         existing_rules (list[dict]): Existing rules to scan for the highest ID.
         prefix (str): Rule ID prefix (e.g. ``"DEP-PY-SYM"``, ``"BRK-PY-SYM"``).
 
     Returns:
-        int: The next available numeric ID.
+        int: Number that the next available rule ID ends with.
 
     Examples:
-        >>> _next_rule_id([{"id": "DEP-PY-SYM-0001"}, {"id": "DEP-PY-SYM-0007"}], "DEP-PY-SYM")
+        >>> _next_rule_number([{"id": "DEP-PY-SYM-0001"}, {"id": "DEP-PY-SYM-0007"}], "DEP-PY-SYM")
         8
-        >>> _next_rule_id([], "DEP-PY-SYM")
+        >>> _next_rule_number([], "DEP-PY-SYM")
         1
 
     """
     pattern = re.compile(rf"^{re.escape(prefix)}[-_](\d+)$", re.IGNORECASE)
-    ids = [int(m.group(1)) for r in existing_rules for m in [pattern.match(r.get("id", ""))] if m]
-    return max(ids, default=0) + 1
+    numbers = [int(m.group(1)) for r in existing_rules for m in [pattern.match(r.get("id", ""))] if m]
+    return max(numbers, default=0) + 1
 
 
 class RuleCollector:
@@ -85,7 +85,7 @@ class RuleCollector:
         self._added_patterns: set[str] = set()
         """Pattern signatures of the added rules."""
 
-        self._next_number = _next_rule_id(known_rules, rule_file.id_prefix)
+        self._next_number = _next_rule_number(known_rules, rule_file.id_prefix)
         """Number that the ID of the next added rule ends with."""
 
         self._untaken_new_count = 0

@@ -60,11 +60,11 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
         self.deprecations.append(Deprecation(symbol, message, since, line_number))
 
     @staticmethod
-    def _parse_deprecated_call(dec: ast.expr) -> tuple[str, str | None]:
+    def _parse_deprecated_call(node: ast.expr) -> tuple[str, str | None]:
         r"""Extract ``(message, since)`` from a ``@deprecated(...)`` or ``@variable_deprecated(...)`` AST call.
 
         Args:
-            dec (ast.expr): Expression that may be a ``deprecated(...)`` or
+            node (ast.expr): Expression that may be a ``deprecated(...)`` or
                 ``variable_deprecated(...)`` call.
 
         Returns:
@@ -79,17 +79,17 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
             ('Use bar', '1.8.0')
 
         """
-        if not isinstance(dec, ast.Call):
+        if not isinstance(node, ast.Call):
             return ("", None)
 
-        func_name = callee_name(dec)
+        func_name = callee_name(node)
         if func_name not in ("deprecated", "variable_deprecated"):
             return ("", None)
 
         # Positional: @deprecated("msg", ...)
         # Keyword: @deprecated(message="msg", since="1.8.0")
-        message = string_value(call_argument(dec, 0, "message")) or ""
-        since = string_value(call_argument(dec, None, "since"))
+        message = string_value(call_argument(node, 0, "message")) or ""
+        since = string_value(call_argument(node, None, "since"))
 
         return (message, since)
 
@@ -129,16 +129,17 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
 
         """
         is_property = any(
-            ast.unparse(d) == "property" or (isinstance(d, ast.Attribute) and d.attr in ("setter", "deleter"))
-            for d in node.decorator_list
+            ast.unparse(decorator) == "property"
+            or (isinstance(decorator, ast.Attribute) and decorator.attr in ("setter", "deleter"))
+            for decorator in node.decorator_list
         )
         if not is_property:
             return
 
-        for dec in node.decorator_list:
-            msg, since = self._parse_deprecated_call(dec)
-            if msg:
-                self._add_deprecation(node.name, SymbolKind.ATTRIBUTE, msg, since, node.lineno)
+        for decorator in node.decorator_list:
+            message, since = self._parse_deprecated_call(decorator)
+            if message:
+                self._add_deprecation(node.name, SymbolKind.ATTRIBUTE, message, since, node.lineno)
 
     def visit_Expr(self, node: ast.Expr) -> None:
         # Module-level warnings.warn("...", DeprecationWarning)
@@ -149,9 +150,9 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
             and isinstance(call, ast.Call)
             and is_deprecation_warning_call(call)
         ):
-            message = call_argument(call, 0, "message")
+            message = string_value(call_argument(call, 0, "message")) or ""
             symbol = PythonSymbol(self.module_path, SymbolKind.MODULE, None, None)
-            self.deprecations.append(Deprecation(symbol, string_value(message) or "", None, node.lineno))
+            self.deprecations.append(Deprecation(symbol, message, None, node.lineno))
 
     def visit_Assign(self, node: ast.Assign) -> None:
         if len(node.targets) != 1:
@@ -177,23 +178,23 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
                     if kw.arg and repl is not None:
                         pairs.append((kw.arg, repl, kw.value.lineno))
             for old_name, repl, lineno in pairs:
-                msg = f"{old_name} has been renamed to {repl}" if repl else f"{old_name} is deprecated"
-                self._add_deprecation(old_name, SymbolKind.FUNCTION, msg, None, lineno)
+                message = f"{old_name} has been renamed to {repl}" if repl else f"{old_name} is deprecated"
+                self._add_deprecation(old_name, SymbolKind.FUNCTION, message, None, lineno)
 
         # OctoPrint's curried decorator pattern:
         # ``name = deprecated("msg", since="...")(func)`` or
         # ``name = variable_deprecated("msg", since="...")(val)``.
         # The outer call applies the wrapper, the inner call configures it.
         elif isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Call):
-            msg, since = self._parse_deprecated_call(node.value.func)
-            if msg:
+            message, since = self._parse_deprecated_call(node.value.func)
+            if message:
                 name_id = (
                     target.id
                     if isinstance(target, ast.Name)
                     else (target.attr if isinstance(target, ast.Attribute) else "")
                 )
                 if name_id:
-                    self._add_deprecation(name_id, SymbolKind.FUNCTION, msg, since, node.lineno)
+                    self._add_deprecation(name_id, SymbolKind.FUNCTION, message, since, node.lineno)
 
 
 class GriffeDeprecationExtension(griffe.Extension):

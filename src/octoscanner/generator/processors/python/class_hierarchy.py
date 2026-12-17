@@ -10,17 +10,17 @@ if TYPE_CHECKING:
 _Item = TypeVar("_Item")
 
 
-def ancestry_depth(cls: str, hierarchy: dict[str, list[str]], seen: set[str] | None = None) -> int:
-    """Count how many ancestors a class has in the hierarchy.
+def ancestry_depth(class_name: str, hierarchy: dict[str, list[str]], seen: set[str] | None = None) -> int:
+    """Measure how deep a class is in the hierarchy.
 
     Args:
-        cls (str): Class name to look up.
+        class_name (str): Class name to look up.
         hierarchy (dict[str, list[str]]): Class -> base-names mapping.
         seen (set[str] | None): Classes already visited (cycle guard).
 
     Returns:
-        int: Number of ancestors in the hierarchy. ``0`` for base classes or
-            classes not in the hierarchy.
+        int: Length of the longest chain of base classes above the class. ``0``
+            for base classes or classes not in the hierarchy.
 
     Examples:
         >>> hierarchy = {"AnonymousUser": ["User"], "SessionUser": ["User"]}
@@ -35,12 +35,12 @@ def ancestry_depth(cls: str, hierarchy: dict[str, list[str]], seen: set[str] | N
         seen = set()
 
     # Cycle detected - treat as base class
-    if cls in seen:
+    if class_name in seen:
         return 0
-    seen.add(cls)
+    seen.add(class_name)
 
     # No parents in hierarchy - this is a base class (depth 0)
-    bases = hierarchy.get(cls, [])
+    bases = hierarchy.get(class_name, [])
     if not bases:
         return 0
 
@@ -48,17 +48,22 @@ def ancestry_depth(cls: str, hierarchy: dict[str, list[str]], seen: set[str] | N
     return 1 + max(ancestry_depth(b, hierarchy, set(seen)) for b in bases)
 
 
-def is_subclass_of(cls: str, base: str, hierarchy: dict[str, list[str]], seen: set[str] | None = None) -> bool:
-    """Check if ``cls`` is a subclass of ``base`` using the hierarchy.
+def is_subclass_of(
+    class_name: str,
+    base_name: str,
+    hierarchy: dict[str, list[str]],
+    seen: set[str] | None = None,
+) -> bool:
+    """Check if a class is a subclass of another one using the hierarchy.
 
     Args:
-        cls (str): Class name to check.
-        base (str): Potential base class name.
+        class_name (str): Class name to check.
+        base_name (str): Potential base class name.
         hierarchy (dict[str, list[str]]): Class -> base-names mapping.
         seen (set[str] | None): Classes already visited (cycle guard).
 
     Returns:
-        bool: ``True`` if ``cls`` inherits from ``base``.
+        bool: ``True`` if ``class_name`` inherits from ``base_name``.
 
     Examples:
         >>> hierarchy = {"ApiUser": ["User"], "AnonymousUser": ["User"]}
@@ -73,17 +78,17 @@ def is_subclass_of(cls: str, base: str, hierarchy: dict[str, list[str]], seen: s
         seen = set()
 
     # Cycle detected - not a subclass
-    if cls in seen:
+    if class_name in seen:
         return False
-    seen.add(cls)
+    seen.add(class_name)
 
     # Check direct inheritance
-    bases = hierarchy.get(cls, [])
-    if base in bases:
+    bases = hierarchy.get(class_name, [])
+    if base_name in bases:
         return True
 
     # Check transitive inheritance through ancestors
-    return any(is_subclass_of(b, base, hierarchy, set(seen)) for b in bases)
+    return any(is_subclass_of(b, base_name, hierarchy, set(seen)) for b in bases)
 
 
 def filter_subclass_duplicates(

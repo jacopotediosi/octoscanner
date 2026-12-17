@@ -9,7 +9,7 @@ import griffe
 
 from octoscanner.generator.analyzers.python.griffe_utils import (
     griffe_class_name,
-    griffe_mod_path,
+    griffe_module_path,
     has_reliable_definition,
 )
 from octoscanner.generator.processors.python.models import SignatureBreakage, SignatureBreakageKind
@@ -40,15 +40,15 @@ def _holds_value(attribute: griffe.Attribute) -> bool:
 
 def find_signature_breakages(
     v_new: str,
-    old_results: PythonAnalysisResult,
-    new_results: PythonAnalysisResult,
+    old_analysis: PythonAnalysisResult,
+    new_analysis: PythonAnalysisResult,
 ) -> list[SignatureBreakage]:
     """Detect the breakages caused by the signature changes between two OctoPrint versions.
 
     Args:
         v_new (str): The newer OctoPrint version string.
-        old_results (PythonAnalysisResult): Analysis result of the older OctoPrint version.
-        new_results (PythonAnalysisResult): Analysis result of the newer OctoPrint version.
+        old_analysis (PythonAnalysisResult): Analysis result of the older OctoPrint version.
+        new_analysis (PythonAnalysisResult): Analysis result of the newer OctoPrint version.
 
     Returns:
         list[SignatureBreakage]: The ways calls and accesses written against the
@@ -58,10 +58,10 @@ def find_signature_breakages(
     breakages = []
 
     # Take the properties of the newer version returning a callable shim
-    new_property_shims = new_results.callable_property_shims
+    new_property_shims = new_analysis.callable_property_shims
 
     # Walk the modules and classes of the older version, starting from its root module
-    parents: list[griffe.Object] = [old_results.griffe_module]
+    parents: list[griffe.Object] = [old_analysis.griffe_module]
     while parents:
         parent = parents.pop()
         for old_member in parent.members.values():
@@ -77,13 +77,13 @@ def find_signature_breakages(
                 continue
 
             # Rule out members the newer version lacks, or whose definition may not match the member at run time
-            new_member = member_from_ref(new_results.griffe_module, old_member.path)
+            new_member = member_from_ref(new_analysis.griffe_module, old_member.path)
             if new_member is None or not (has_reliable_definition(old_member) and has_reliable_definition(new_member)):
                 continue
 
             # Build the breakage factory for the member
             class_name = griffe_class_name(old_member)
-            module_path = griffe_mod_path(old_member)
+            module_path = griffe_module_path(old_member)
             make_breakage = partial(
                 SignatureBreakage,
                 name=old_member.name,
@@ -110,7 +110,7 @@ def find_signature_breakages(
                     breakages.append(make_breakage(kind=SignatureBreakageKind.VALUE_FORM_REMOVED))
 
     # Add the breakages of the properties that stopped returning a callable shim
-    breakages.extend(_find_removed_call_forms(v_new, old_results.callable_property_shims, new_property_shims))
+    breakages.extend(_find_removed_call_forms(v_new, old_analysis.callable_property_shims, new_property_shims))
 
     # Report breakages
     return breakages

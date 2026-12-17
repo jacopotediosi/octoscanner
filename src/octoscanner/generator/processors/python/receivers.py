@@ -1,24 +1,24 @@
-"""Map OctoPrint classes to the variable names plugins may use to access them.
+"""Map OctoPrint classes to the expressions plugins may use to access them.
 
 A Semgrep rule for a method like ``PrinterInterface.getApiKey`` needs to
 match every way a plugin might reference it. Since Semgrep has no type
 inference, it cannot know that ``self._printer`` is a ``PrinterInterface``,
-so the rule must list the variable names explicitly, with patterns like::
+so the rule must list the expressions explicitly, with patterns like::
 
     self._printer.getApiKey    # injected attribute
     printer.getApiKey          # common local name
     PrinterInterface.getApiKey # direct class reference
 
 This module builds that mapping. For each OctoPrint class it collects
-variable names from three sources:
+expressions from three sources:
 
 1. ``_CLASS_TO_MIXIN_ATTR`` - maps each class to the ``self._xxx``
    attribute that ``PluginMixin.__init__`` injects
    (e.g. ``PrinterInterface`` -> ``_printer``).
-2. ``_EXTRA_RECEIVERS`` - additional variable names plugins commonly use
+2. ``_EXTRA_RECEIVERS`` - additional expressions plugins commonly use
    beyond the injected attribute (e.g. ``settings()`` for ``Settings``).
 3. ``class_hierarchy`` - inheritance links, so a subclass inherits the
-   receiver names of its parent.
+   receivers of its parent.
 """
 
 from __future__ import annotations
@@ -66,25 +66,25 @@ _EXTRA_RECEIVERS = {
     "Settings": ["settings()"],
     "FileManager": ["_file_manager._storage_managers[...]"],
 }
-"""Additional variable names plugins commonly use beyond the injected
+"""Additional expressions plugins commonly use beyond the injected
 ``self._xxx`` attributes - function parameters, local variables, and
 OctoPrint's own public functions. For example, ``settings()`` is a function call
 that returns a ``Settings`` instance, so Semgrep can match
 ``settings().get(...)`` as a literal pattern."""
 
 
-def format_plugin_self_hint(class_name: str | None, member: str | None) -> str:
+def format_plugin_self_hint(class_name: str | None, member_name: str | None) -> str:
     """Format the plugin-side ``self._xxx.member`` hint for a class member.
 
     Returns a parenthesized hint like
     ``"(commonly accessed by plugins as `self._printer.fake_ack`)"`` when
     ``class_name`` is a well-known OctoPrint class injected into plugins and
-    ``member`` is provided; otherwise returns an empty string.
+    ``member_name`` is provided; otherwise returns an empty string.
 
     Args:
         class_name (str | None): Enclosing class name, or ``None`` for symbols
             not defined in a class.
-        member (str | None): Member name (without class prefix), or ``None``.
+        member_name (str | None): Member name (without class prefix), or ``None``.
 
     Returns:
         str: The hint fragment, or an empty string.
@@ -100,24 +100,24 @@ def format_plugin_self_hint(class_name: str | None, member: str | None) -> str:
         ''
 
     """
-    if not (class_name and member):
+    if not (class_name and member_name):
         return ""
     self_attr = _CLASS_TO_MIXIN_ATTR.get(class_name)
     if not self_attr:
         return ""
-    return f"(commonly accessed by plugins as `self.{self_attr}.{member}`)"
+    return f"(commonly accessed by plugins as `self.{self_attr}.{member_name}`)"
 
 
 def get_receivers_map(
     class_hierarchy: dict[str, list[str]],
 ) -> dict[str, list[str]]:
-    """Map each OctoPrint class to every variable name a plugin might use for it.
+    """Map each OctoPrint class to every expression a plugin might use to reach it.
 
     Since Semgrep has no type inference, a rule for a method like
     ``PrinterInterface.getApiKey`` must list every way an OctoPrint plugin can
     reference that object (e.g. ``self._printer``, ``printer``, ``PrinterInterface``).
 
-    This function collects those names from ``_CLASS_TO_MIXIN_ATTR`` and
+    This function collects those expressions from ``_CLASS_TO_MIXIN_ATTR`` and
     ``_EXTRA_RECEIVERS``, then propagates them through ``class_hierarchy``
     so that subclasses not listed in the mappings inherit the receivers of
     their parent.
@@ -125,11 +125,11 @@ def get_receivers_map(
     Args:
         class_hierarchy (dict[str, list[str]]): Maps each class to its
             base classes. Classes not in ``_CLASS_TO_MIXIN_ATTR`` that inherit
-            from a mapped class will get the same receiver names.
+            from a mapped class will get the same receivers.
 
     Returns:
-        dict[str, list[str]]: Class name -> variable names a plugin might use
-            for that class.
+        dict[str, list[str]]: Class name -> expressions a plugin might use to
+            reach that class or its instances.
 
     Examples:
         >>> hierarchy = {"Printer": ["PrinterInterface"]}
@@ -141,19 +141,19 @@ def get_receivers_map(
     # Group classes that share the same injected attribute
     # (e.g. _printer -> [PrinterInterface, PrinterMixin]).
     attr_to_classes = {}
-    for cls, attr in _CLASS_TO_MIXIN_ATTR.items():
-        attr_to_classes.setdefault(attr, []).append(cls)
+    for class_name, attr in _CLASS_TO_MIXIN_ATTR.items():
+        attr_to_classes.setdefault(attr, []).append(class_name)
 
     # Seed the map: each class gets [co-mapped classes..., attr].
     receivers_map = {}
-    for cls, attr in _CLASS_TO_MIXIN_ATTR.items():
-        receivers_map[cls] = attr_to_classes[attr] + [attr]
+    for class_name, attr in _CLASS_TO_MIXIN_ATTR.items():
+        receivers_map[class_name] = attr_to_classes[attr] + [attr]
 
-    def inherit_from_bases(cls: str, seen: set[str] | None = None) -> list[str] | None:
-        """Find the first ancestor with known receivers and assign them to ``cls``.
+    def inherit_from_bases(class_name: str, seen: set[str] | None = None) -> list[str] | None:
+        """Find the first ancestor with known receivers and assign them to ``class_name``.
 
         Walks ``class_hierarchy`` upward recursively until it finds a class already
-        in ``receivers_map``, then assigns the same receiver list to ``cls``.
+        in ``receivers_map``, then assigns the same receiver list to ``class_name``.
         Uses ``seen`` to guard against cycles.
 
         We walk the hierarchy manually instead of using Griffe's mro()
@@ -163,7 +163,7 @@ def get_receivers_map(
         the codebase.
 
         Args:
-            cls: Class name to look up.
+            class_name: Class name to look up.
             seen: Classes already visited in this call chain (cycle guard).
 
         Returns:
@@ -174,35 +174,35 @@ def get_receivers_map(
             ['PrinterInterface', 'PrinterMixin', '_printer']
 
         """
-        if cls in receivers_map:
-            return receivers_map[cls]
+        if class_name in receivers_map:
+            return receivers_map[class_name]
         if seen is None:
             seen = set()
-        if cls in seen:
+        if class_name in seen:
             return None
-        seen.add(cls)
-        for base in class_hierarchy.get(cls, []):
-            inherited = inherit_from_bases(base, seen)
+        seen.add(class_name)
+        for base_name in class_hierarchy.get(class_name, []):
+            inherited = inherit_from_bases(base_name, seen)
             if inherited is not None:
-                receivers_map[cls] = inherited
+                receivers_map[class_name] = inherited
                 return inherited
         return None
 
-    for cls in class_hierarchy:
-        if cls not in receivers_map:
-            inherit_from_bases(cls)
+    for class_name in class_hierarchy:
+        if class_name not in receivers_map:
+            inherit_from_bases(class_name)
 
     # Append extra aliases from _EXTRA_RECEIVERS. Because co-mapped classes
     # share the same list (e.g. PrinterMixin's entry contains
     # "PrinterInterface"), we scan all entries so the aliases for
     # PrinterInterface (like "printer") also reach PrinterMixin's entry.
-    for cls, aliases in _EXTRA_RECEIVERS.items():
-        if cls in receivers_map:
+    for class_name, aliases in _EXTRA_RECEIVERS.items():
+        if class_name in receivers_map:
             for entry in receivers_map.values():
-                if cls in entry:
+                if class_name in entry:
                     entry.extend(a for a in aliases if a not in entry)
         else:
-            receivers_map[cls] = list(aliases)
+            receivers_map[class_name] = list(aliases)
 
     return receivers_map
 

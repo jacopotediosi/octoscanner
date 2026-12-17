@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 def drop_superseded_python_symbols_deprecation_rules(state: PipelineState) -> list[str]:
-    """Remove deprecation rules superseded by a corresponding breaking rule.
+    """Drop deprecation rules superseded by a corresponding breaking rule.
 
     Same-version exception: if deprecated and removed in the same version,
     keeps the deprecation rule - the symbol was reorganised (e.g. moved to a
@@ -24,21 +24,21 @@ def drop_superseded_python_symbols_deprecation_rules(state: PipelineState) -> li
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
     # Index breaking rules by ref for fast lookup
     breaking_by_ref = rules_by_ref(state.rules[RuleFile.python_symbols_breaking])
 
-    def is_superseded(dep_rule: dict) -> bool:
+    def is_superseded(deprecation_rule: dict) -> bool:
         # No matching breaking rule - keep the deprecation
-        breaking_rule = breaking_by_ref.get(ref_from_rule(dep_rule))
+        breaking_rule = breaking_by_ref.get(ref_from_rule(deprecation_rule))
         if breaking_rule is None:
             return False
 
         # Same-version exception: deprecated and removed in the same version
         # means the symbol was reorganised (moved/renamed) but is still callable
-        return since_from_rule(dep_rule) != since_from_rule(breaking_rule)
+        return since_from_rule(deprecation_rule) != since_from_rule(breaking_rule)
 
     superseded_rules = state.drop_rules(RuleFile.python_symbols_deprecation, is_superseded)
 
@@ -49,13 +49,13 @@ def drop_superseded_python_symbols_deprecation_rules(state: PipelineState) -> li
 
 
 def drop_stale_python_symbols_deprecation_rules(state: PipelineState) -> list[str]:
-    """Remove deprecation rules for symbols no longer deprecated in the latest OctoPrint version.
+    """Drop deprecation rules for symbols no longer deprecated in the latest OctoPrint version.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the removed rules.
+        list[str]: Log lines listing the dropped rules.
 
     """
     latest_refs = set(ref_earliest_since_map(state.latest_python_analysis_result.deprecations))

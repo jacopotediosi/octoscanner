@@ -35,22 +35,22 @@ class PythonSignaturesProcessor(PipelineStep):
         output_lines = []
 
         collector = state.collector(RuleFile.python_signatures_breaking)
-        latest_results = state.latest_python_analysis_result
+        latest_analysis = state.latest_python_analysis_result
 
         for v_old, v_new in pairwise(state.versions):
-            old_results = state.python_analysis_results[v_old]
-            new_results = state.python_analysis_results[v_new]
+            old_analysis = state.python_analysis_results[v_old]
+            new_analysis = state.python_analysis_results[v_new]
 
-            breakages = [
-                restated_breakage
-                for breakage in find_signature_breakages(v_new, old_results, new_results)
-                if (restated_breakage := restate_signature_breakage(breakage, old_results, latest_results)) is not None
-            ]
+            restated_breakages = (
+                restate_signature_breakage(breakage, old_analysis, latest_analysis)
+                for breakage in find_signature_breakages(v_new, old_analysis, new_analysis)
+            )
+            breakages = [breakage for breakage in restated_breakages if breakage is not None]
 
             generate_rules(
                 breakages=breakages,
                 collector=collector,
-                class_hierarchy=new_results.class_hierarchy,
+                class_hierarchy=new_analysis.class_hierarchy,
             )
             output_lines.append(
                 format_summary(f"{v_old} -> {v_new}", *collector.take_counts(), "no signature changes"),

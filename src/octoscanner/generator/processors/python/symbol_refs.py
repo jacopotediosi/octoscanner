@@ -26,11 +26,11 @@ def ref_earliest_since_map(deprecations: Iterable[Deprecation]) -> dict[str, str
             ``since`` version string, or ``None`` if no version is known.
 
     Examples:
-        >>> deps = [
+        >>> deprecations = [
         ...     Deprecation(PythonSymbol("foo", SymbolKind.FUNCTION, "Cls", "mod"), "msg", "1.8.0", 1),
         ...     Deprecation(PythonSymbol("foo", SymbolKind.FUNCTION, "Cls", "mod"), "msg", "1.6.0", 1),
         ... ]
-        >>> refs = ref_earliest_since_map(deps)
+        >>> refs = ref_earliest_since_map(deprecations)
         >>> refs["mod.Cls.foo"]
         '1.6.0'
 

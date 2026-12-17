@@ -42,11 +42,11 @@ def extract_compat_settings_paths(source_dir: Path) -> dict[tuple[str, ...], str
 
     result = {}
 
-    for func in ast.walk(tree):
-        if not isinstance(func, ast.FunctionDef):
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef):
             continue
 
-        for call in ast.walk(func):
+        for call in ast.walk(function):
             if not isinstance(call, ast.Call):
                 continue
 
@@ -58,17 +58,17 @@ def extract_compat_settings_paths(source_dir: Path) -> dict[tuple[str, ...], str
             deprecated = call_argument(call, None, "deprecated")
             if deprecated is None:
                 continue
-            deprecated_msg = string_value(deprecated)
-            if deprecated_msg is None:
+            deprecation_message = string_value(deprecated)
+            if deprecation_message is None:
                 msg = (
                     f"Compat overlay at {init_file}:{call.lineno} has a non-literal `deprecated` argument. "
                     "Manual intervention required."
                 )
                 raise ValueError(msg)
 
-            covered = _walk_compat_overlay_dict(call.args[0], (), func, source_dir)
-            normalized_msg = " ".join(deprecated_msg.split())
-            result.update(dict.fromkeys(covered, normalized_msg))
+            covered = _walk_compat_overlay_dict(call.args[0], (), function, source_dir)
+            normalized_message = " ".join(deprecation_message.split())
+            result.update(dict.fromkeys(covered, normalized_message))
 
     return result
 
@@ -76,7 +76,7 @@ def extract_compat_settings_paths(source_dir: Path) -> dict[tuple[str, ...], str
 def _walk_compat_overlay_dict(
     node: ast.expr,
     path: tuple[str, ...],
-    func: ast.FunctionDef,
+    function: ast.FunctionDef,
     source_dir: Path,
 ) -> set[tuple[str, ...]]:
     r"""Walk a compat overlay AST expression, returning the set of compat-covered paths.
@@ -84,7 +84,7 @@ def _walk_compat_overlay_dict(
     Args:
         node (ast.expr): The overlay expression to walk.
         path (tuple[str, ...]): Settings path of ``node``, prefixed to every returned path.
-        func (ast.FunctionDef): The enclosing function.
+        function (ast.FunctionDef): The enclosing function.
         source_dir (Path): OctoPrint source directory.
 
     Returns:
@@ -96,15 +96,15 @@ def _walk_compat_overlay_dict(
 
     Examples:
         >>> tree = ast.parse('def f():\n    settings.add_overlay({"serial": {"port": None}})')
-        >>> func = tree.body[0]
-        >>> call = func.body[0].value
-        >>> _walk_compat_overlay_dict(call.args[0], (), func, Path("."))
+        >>> function = tree.body[0]
+        >>> call = function.body[0].value
+        >>> _walk_compat_overlay_dict(call.args[0], (), function, Path("."))
         {('serial', 'port')}
 
     """
     # Expression is a var, resolve its value (union of all assignments + .update() calls)
     if isinstance(node, ast.Name):
-        assigned_values = _collect_var_assignments(func, node.id)
+        assigned_values = _collect_var_assignments(function, node.id)
         if not assigned_values:
             msg = (
                 f"Compat overlay references undefined variable `{node.id}` for path "
@@ -113,7 +113,7 @@ def _walk_compat_overlay_dict(
             raise ValueError(msg)
         result = set()
         for assigned_value in assigned_values:
-            result.update(_walk_compat_overlay_dict(assigned_value, path, func, source_dir))
+            result.update(_walk_compat_overlay_dict(assigned_value, path, function, source_dir))
         return result
 
     # Expression is a dict
@@ -139,7 +139,7 @@ def _walk_compat_overlay_dict(
                 and isinstance(value_node.func, ast.Attribute)
                 and value_node.func.attr in ("dict", "model_dump")
             ):
-                result.update(_walk_compat_overlay_dict(value_node, sub_path, func, source_dir))
+                result.update(_walk_compat_overlay_dict(value_node, sub_path, function, source_dir))
             else:
                 # Leaf value (any other expression) -> the path itself is covered
                 result.add(sub_path)
@@ -163,11 +163,11 @@ def _walk_compat_overlay_dict(
     raise ValueError(msg)
 
 
-def _collect_var_assignments(func: ast.FunctionDef, name: str) -> list[ast.expr]:
-    r"""Collect every value assigned (or merged via ``.update()``) into ``name`` inside ``func``.
+def _collect_var_assignments(function: ast.FunctionDef, name: str) -> list[ast.expr]:
+    r"""Collect every value assigned (or merged via ``.update()``) into ``name`` inside ``function``.
 
     Args:
-        func (ast.FunctionDef): Function to scan.
+        function (ast.FunctionDef): Function to scan.
         name (str): The name of the variable whose values to collect.
 
     Returns:
@@ -175,13 +175,13 @@ def _collect_var_assignments(func: ast.FunctionDef, name: str) -> list[ast.expr]
 
     Examples:
         >>> tree = ast.parse('def f():\n    overlay = {"a": 1}\n    overlay.update({"b": 2})')
-        >>> func = tree.body[0]
-        >>> [type(e).__name__ for e in _collect_var_assignments(func, "overlay")]
+        >>> function = tree.body[0]
+        >>> [type(e).__name__ for e in _collect_var_assignments(function, "overlay")]
         ['Dict', 'Dict']
 
     """
     assigned_values = []
-    for node in ast.walk(func):
+    for node in ast.walk(function):
         if isinstance(node, ast.Assign) and len(node.targets) == 1:
             target = node.targets[0]
             if isinstance(target, ast.Name) and target.id == name:

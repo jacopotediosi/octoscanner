@@ -93,7 +93,7 @@ class _CallableShimASTVisitor(ast.NodeVisitor):
 
     def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         prev_property = self._current_property
-        is_property = any(ast.unparse(dec) == "property" for dec in node.decorator_list)
+        is_property = any(ast.unparse(decorator) == "property" for decorator in node.decorator_list)
         self._current_property = node.name if is_property and self._current_class else None
         self.generic_visit(node)
         self._current_property = prev_property

@@ -100,17 +100,17 @@ def _generate_deprecation_rules(state: PipelineState) -> list[str]:
 
     """
     output_lines = ["  Deprecated control properties:"]
-    results = state.python_analysis_results
+    analyses = state.python_analysis_results
     collector = state.collector(RuleFile.python_control_properties_deprecation)
 
     # Take the control properties each OctoPrint version declares deprecated for the first time
     oldest_version = state.versions[0]
-    changes = [(oldest_version, oldest_version, set(results[oldest_version].deprecated_control_properties))]
+    changes = [(oldest_version, oldest_version, set(analyses[oldest_version].deprecated_control_properties))]
     changes += [
         (
             f"{v_old} -> {v_new}",
             v_new,
-            results[v_new].deprecated_control_properties.keys() - results[v_old].deprecated_control_properties.keys(),
+            analyses[v_new].deprecated_control_properties.keys() - analyses[v_old].deprecated_control_properties.keys(),
         )
         for v_old, v_new in pairwise(state.versions)
     ]
@@ -123,7 +123,7 @@ def _generate_deprecation_rules(state: PipelineState) -> list[str]:
                 collector.next_id,
                 name,
                 since,
-                results[since].deprecated_control_properties[name],
+                analyses[since].deprecated_control_properties[name],
             )
             collector.add(rule)
         output_lines.append(format_summary(f"  {label}", *collector.take_counts(), "no deprecations"))
@@ -144,18 +144,18 @@ def _generate_breaking_rules(state: PipelineState) -> list[str]:
 
     """
     output_lines = ["  Removed control properties:"]
-    results = state.python_analysis_results
+    analyses = state.python_analysis_results
     collector = state.collector(RuleFile.python_control_properties_breaking)
 
     # Add a rule for each control property an OctoPrint version no longer reads, unless an equivalent rule exists
     for v_old, v_new in pairwise(state.versions):
-        for name in sorted(results[v_old].control_properties - results[v_new].control_properties):
+        for name in sorted(analyses[v_old].control_properties - analyses[v_new].control_properties):
             rule = _make_rule(
                 RuleFile.python_control_properties_breaking,
                 collector.next_id,
                 name,
                 v_new,
-                results[v_old].deprecated_control_properties.get(name),
+                analyses[v_old].deprecated_control_properties.get(name),
             )
             collector.add(rule)
         output_lines.append(format_summary(f"  {v_old} -> {v_new}", *collector.take_counts(), "no removals"))
@@ -170,18 +170,18 @@ def _generate_breaking_rules(state: PipelineState) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _unknown_control_property_regex(control_properties: Iterable[str], removed: dict[str, str]) -> str:
+def _unknown_control_property_regex(known_control_properties: Iterable[str], removed_since: dict[str, str]) -> str:
     r"""Return a regex matching names that look like control properties, but are none of the given ones.
 
     Args:
-        control_properties (Iterable[str]): Names of the control properties,
+        known_control_properties (Iterable[str]): Names of the control properties,
             e.g. ``"__plugin_name__"``.
-        removed (dict[str, str]): Control properties that OctoPrint no longer
+        removed_since (dict[str, str]): Control properties that OctoPrint no longer
             reads, each mapped to the OctoPrint version that stopped reading it.
 
     Returns:
         str: PCRE extended-mode regex matching the names that look like control
-            properties, in any case, but are none of ``control_properties``.
+            properties, in any case, but are none of ``known_control_properties``.
 
     Examples:
         >>> print(_unknown_control_property_regex(["__plugin_name__", "__plugin_init__"], {"__plugin_init__": "1.6.0"}))
@@ -200,7 +200,7 @@ def _unknown_control_property_regex(control_properties: Iterable[str], removed: 
         )
 
     """
-    words = sorted(name.removeprefix("__plugin_").removesuffix("__") for name in control_properties)
+    words = sorted(name.removeprefix("__plugin_").removesuffix("__") for name in known_control_properties)
     return verbose_regex(
         [
             ("(?ix)", "i: ignore case, x: ignore spaces and `#` comments"),
@@ -210,7 +210,11 @@ def _unknown_control_property_regex(control_properties: Iterable[str], removed: 
             *[
                 (
                     f"    {'| ' if index else '  '}{word}",
-                    (f"(removed in OctoPrint {removed[name]})" if (name := f"__plugin_{word}__") in removed else None),
+                    (
+                        f"(removed in OctoPrint {removed_since[name]})"
+                        if (name := f"__plugin_{word}__") in removed_since
+                        else None
+                    ),
                 )
                 for index, word in enumerate(words)
             ],
@@ -227,21 +231,21 @@ def _unknown_control_property_regex(control_properties: Iterable[str], removed: 
 
 def _make_unknown_control_property_rule(
     rule_id: str,
-    control_properties: Iterable[str],
-    removed: dict[str, str],
+    known_control_properties: Iterable[str],
+    removed_since: dict[str, str],
 ) -> dict:
     """Create a Semgrep rule for names that look like plugin control properties, but that OctoPrint doesn't read.
 
     Args:
         rule_id (str): Unique rule ID (e.g. ``"QLT-PY-CTRL-0001"``).
-        control_properties (Iterable[str]): Names of the control properties,
+        known_control_properties (Iterable[str]): Names of the control properties,
             e.g. ``"__plugin_name__"``.
-        removed (dict[str, str]): Control properties that OctoPrint no longer
+        removed_since (dict[str, str]): Control properties that OctoPrint no longer
             reads, each mapped to the OctoPrint version that stopped reading it.
 
     Returns:
         dict: Semgrep rule dict flagging the definitions of names that look like
-            control properties but are none of ``control_properties``.
+            control properties but are none of ``known_control_properties``.
 
     """
     patterns = [
@@ -258,7 +262,7 @@ def _make_unknown_control_property_rule(
         # OctoPrint reads control properties only from the module
         {"pattern-not-inside": "class $CLASS:\n  ...\n"},
         {"pattern-not-inside": "class $CLASS(...):\n  ...\n"},
-        metavariable_regex("$NAME", _unknown_control_property_regex(control_properties, removed)),
+        metavariable_regex("$NAME", _unknown_control_property_regex(known_control_properties, removed_since)),
         # Report only the name, not the whole assignment or function
         {"focus-metavariable": "$NAME"},
     ]
@@ -293,31 +297,33 @@ def _update_unknown_control_property_rule(state: PipelineState) -> list[str]:
         list[str]: Log line telling whether the rule is new, updated or unchanged.
 
     """
-    results = state.python_analysis_results
+    analyses = state.python_analysis_results
 
     # Take the control properties read by any analyzed OctoPrint version, plus those removed
     # in versions analyzed earlier, as recorded by the breaking rules
     latest_control_properties = state.latest_python_analysis_result.control_properties
-    removed = {
+    removed_since = {
         ref: since_from_rule(rule)
         for ref, rule in rules_by_ref(state.rules[RuleFile.python_control_properties_breaking]).items()
         if ref not in latest_control_properties
     }
-    control_properties = set(removed).union(*(result.control_properties for result in results.values()))
+    known_control_properties = set(removed_since).union(
+        *(analysis.control_properties for analysis in analyses.values()),
+    )
 
     # Add the rule for unknown control properties, or update it in place
-    unknown_rules = state.rules[RuleFile.python_control_properties_quality]
-    index = next((i for i, r in enumerate(unknown_rules) if ref_from_rule(r) == _UNKNOWN_CONTROL_PROPERTY_REF), None)
+    quality_rules = state.rules[RuleFile.python_control_properties_quality]
+    index = next((i for i, r in enumerate(quality_rules) if ref_from_rule(r) == _UNKNOWN_CONTROL_PROPERTY_REF), None)
     if index is None:
         collector = state.collector(RuleFile.python_control_properties_quality)
-        collector.add(_make_unknown_control_property_rule(collector.next_id, control_properties, removed))
+        collector.add(_make_unknown_control_property_rule(collector.next_id, known_control_properties, removed_since))
         status = "1 new"
     else:
-        rule = _make_unknown_control_property_rule(unknown_rules[index]["id"], control_properties, removed)
-        status = "unchanged" if rule == unknown_rules[index] else "1 updated"
-        unknown_rules[index] = rule
+        rule = _make_unknown_control_property_rule(quality_rules[index]["id"], known_control_properties, removed_since)
+        status = "unchanged" if rule == quality_rules[index] else "1 updated"
+        quality_rules[index] = rule
 
-    return [f"  Unknown control properties: {status} ({len(control_properties)} control properties)"]
+    return [f"  Unknown control properties: {status} ({len(known_control_properties)} control properties)"]
 
 
 class PythonControlPropertiesProcessor(PipelineStep):
