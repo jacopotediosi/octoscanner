@@ -85,3 +85,56 @@ rules:
       suggestion: >
         Rename the key to `commitish`.
         See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
+  - id: QLT-PY-HOOK-0003
+    message: >
+      OctoPrint's Software Update plugin installs updates from this `pip` URL, which has
+      neither a `{target_version}` nor a `{target}` placeholder. Each update therefore
+      installs whatever the URL points to at that moment, e.g. the head of a branch or the
+      latest release, instead of the version offered to the user. When the two differ,
+      OctoPrint keeps offering the same update even after it has been installed.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # The `pip` value of a Software Update check
+      - pattern-either:
+          - pattern: $FUNC(..., pip=$PIP, ...)
+          - pattern: '{..., "pip": $PIP, ...}'
+          - pattern: '{..., **$BASE, ..., "pip": $PIP, ...}'
+          - pattern: $CHECK["pip"] = $PIP
+          - pattern: $CHECK.setdefault("pip", $PIP)
+      # whose source code is a URL without the expected placeholders
+      - metavariable-regex:
+          metavariable: $PIP
+          regex: |-
+            (?sx)
+            # A string literal, possibly in parentheses, at the start of the value
+            (?:\(\s*)* (?:[rRuU]|[fF][rR]?|[rR][fF])? ["']
+            # then a URL
+            (?=.*://)
+            # without placeholders
+            (?!.*\{target(?:_version)?(?:![rsa])?(?::[^{}]*)?\})
+      # Skip the values whose placeholder the regex above can't see in the source code, e.g.
+      # split across adjacent literals or held in a constant
+      - pattern-not: $FUNC(..., pip="=~/\{target(?:_version)?(?:![rsa])?(?::[^{}]*)?\}/", ...)
+      - pattern-not: '{..., "pip": "=~/\{target(?:_version)?(?:![rsa])?(?::[^{}]*)?\}/", ...}'
+      - pattern-not: '{..., **$BASE, ..., "pip": "=~/\{target(?:_version)?(?:![rsa])?(?::[^{}]*)?\}/", ...}'
+      - pattern-not: $CHECK["pip"] = "=~/\{target(?:_version)?(?:![rsa])?(?::[^{}]*)?\}/"
+      - pattern-not: $CHECK.setdefault("pip", "=~/\{target(?:_version)?(?:![rsa])?(?::[^{}]*)?\}/")
+      # Skip the checks whose offered version needs no release URL
+      - pattern-not: $FUNC(..., type="=~/^(?:\w+_commit|httpheader|jsondata|always_current|never_current)$/", ...)
+      - pattern-not: '{..., "type": "=~/^(?:\w+_commit|httpheader|jsondata|always_current|never_current)$/", ...}'
+      - pattern-not: '{..., **$BASE, ..., "type": "=~/^(?:\w+_commit|httpheader|jsondata|always_current|never_current)$/", ...}'
+      # Skip the checks that update with another method, which ignores `pip`
+      - pattern-not: $FUNC(..., method="=~/^(?!pip$)/", ...)
+      - pattern-not: '{..., "method": "=~/^(?!pip$)/", ...}'
+      - pattern-not: '{..., **$BASE, ..., "method": "=~/^(?!pip$)/", ...}'
+      - focus-metavariable: $PIP
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Put the `{target_version}` placeholder in the URL, e.g.
+        `https://github.com/<user>/<repo>/archive/{target_version}.zip`, or
+        `https://github.com/<user>/<repo>/releases/download/{target_version}/<asset>` for a
+        release asset, so that each update installs the version offered to the user.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-updatemethods.
