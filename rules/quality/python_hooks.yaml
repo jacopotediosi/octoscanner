@@ -4,7 +4,7 @@ rules:
   - id: QLT-PY-HOOK-0001
     message: >
       Plugin does not register the `octoprint.plugin.softwareupdate.check_config` hook,
-      so the OctoPrint's Software Update plugin cannot notify users about new releases.
+      so OctoPrint's Software Update plugin cannot notify users about new releases.
     languages: [generic]
     severity: MEDIUM
     patterns:
@@ -39,3 +39,49 @@ rules:
       suggestion: >
         Implement the `octoprint.plugin.softwareupdate.check_config` hook.
         See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-hooks-check-config.
+  - id: QLT-PY-HOOK-0002
+    message: >
+      OctoPrint's Software Update plugin ignores this key of a prerelease channel, which looks
+      like a misspelling of `commitish`, the list of branches whose prereleases the channel
+      offers. Users on this channel therefore only get the prereleases created from the
+      channel's `branch`.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      - pattern-either:
+          - pattern: $FUNC(..., prerelease_branches=$BRANCHES, ...)
+          - pattern: '{..., "prerelease_branches": $BRANCHES, ...}'
+          - pattern: '{..., **$BASE, ..., "prerelease_branches": $BRANCHES, ...}'
+          - pattern: $CONFIG["prerelease_branches"] = $BRANCHES
+          - pattern: $CONFIG["prerelease_branches"] += $BRANCHES
+          - pattern: $CONFIG["prerelease_branches"].$METHOD(..., $BRANCHES)
+      - metavariable-pattern:
+          metavariable: $BRANCHES
+          patterns:
+            - pattern-either:
+                - pattern: dict(..., $KEY=$VALUE, ...)
+                - pattern: '{..., "$KEY": $VALUE, ...}'
+                - pattern: '{..., **$BASE, ..., "$KEY": $VALUE, ...}'
+            # Skip the channels that also set `commitish`, e.g. to support both spellings
+            - pattern-not: dict(..., commitish=..., ...)
+            - pattern-not: '{..., "commitish": ..., ...}'
+            - pattern-not: '{..., **$BASE, ..., "commitish": ..., ...}'
+            - metavariable-regex:
+                metavariable: $KEY
+                regex: |-
+                  (?x)
+                  # Any key other than `commitish`
+                  (?!commitish$)
+                  # that looks like it, in any case
+                  (?i: .*? (?:
+                      com+it              # starting like it, e.g. `comittish` or `Committish`
+                    | it+ [-_]? i? s+ h   # ending like it, e.g. `cmmitish`
+                    | com+ .{0,4} s+ h    # with a typo in between, e.g. `commtish`
+                  ) )
+      - focus-metavariable: $KEY
+    metadata:
+      type: quality
+      since: 1.2.16
+      suggestion: >
+        Rename the key to `commitish`.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
