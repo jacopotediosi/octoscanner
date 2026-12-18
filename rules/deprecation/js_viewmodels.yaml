@@ -1,0 +1,40 @@
+# Octoscanner deprecation rules: JS viewmodels
+
+rules:
+  - id: DEP-JS-VM-0001
+    message: >
+      Since OctoPrint 1.3.0, registering a viewmodel as a list, e.g. `[MyViewModel,
+      dependencies, elements]`, is deprecated in favour of a configuration object.
+    languages: [js]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: OCTOPRINT_VIEWMODELS.push([...])
+      - pattern: ADDITIONAL_VIEWMODELS.push([...])
+      - pattern: window.OCTOPRINT_VIEWMODELS.push([...])
+      - pattern: window.ADDITIONAL_VIEWMODELS.push([...])
+    metadata:
+      type: deprecation
+      since: 1.3.0
+      suggestion: >
+        Register the viewmodel with a configuration object instead, e.g.
+        `OCTOPRINT_VIEWMODELS.push({construct: MyViewModel, dependencies: [...], elements: [...]})`,
+        with the list's fourth item, if any, in `optional`.
+        See https://docs.octoprint.org/en/dev/plugins/viewmodels.html.
+  - id: DEP-JS-VM-0002
+    message: >
+      Since OctoPrint 1.3.0, `gcodeFilesViewModel` is a deprecated name for `filesViewModel`.
+    languages: [js]
+    severity: MEDIUM
+    patterns:
+      # The name as a string, e.g. in the dependencies of a viewmodel, or as a property
+      - pattern-either:
+          - pattern: '"gcodeFilesViewModel"'
+          - pattern: $OBJECT.gcodeFilesViewModel
+      # The same name as text, so that the engines only parse the files that have it, and
+      # only report the places that spell it out, not the variables that hold it
+      - pattern-regex: \bgcodeFilesViewModel\b
+    metadata:
+      type: deprecation
+      since: 1.3.0
+      suggestion: >
+        Use `filesViewModel` instead.

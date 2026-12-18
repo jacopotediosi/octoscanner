@@ -22,6 +22,7 @@
     - [x] Packaging: plugin not declaring an OctoPrint plugin entry-point
 - [x] Deprecation
     - [x] Templates: plugin using templates without prefix (legacy template loader)
+    - [x] JS: usage of deprecated global variables or deprecated viewmodels
 - [ ] Quality
     - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
     - [x] Hooks: softwareupdate hook not implemented or implemented wrong
