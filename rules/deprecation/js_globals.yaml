@@ -1,0 +1,30 @@
+# Octoscanner deprecation rules: JS globals
+
+rules:
+  - id: DEP-JS-GLB-0001
+    message: >
+      Since OctoPrint 1.3.11, the `UI_API_KEY` global variable is deprecated and always
+      empty, so it adds nothing to the plugin's requests.
+    languages: [generic]
+    severity: MEDIUM
+    patterns:
+      - pattern-regex: \bUI_API_KEY\b
+      # Skip the JavaScript line comments
+      - pattern-not-regex: (?m)^\h*//\N*
+      # Skip the files that declare their own variable with this name
+      - pattern-not-regex: |-
+          (?sx)
+          \A (?= .*? \b (?: var | let | const ) \s++ UI_API_KEY \b ) .*
+    paths:
+      include:
+        - "*.js"
+        - "*.jinja2"
+        - "*.jinja"
+        - "*.j2"
+    metadata:
+      type: deprecation
+      since: 1.3.11
+      suggestion: >
+        Remove it, together with the `X-Api-Key` header or the `apikey` URL parameter that
+        sends it: OctoPrint's web interface already authenticates the plugin's requests
+        through the user's session.

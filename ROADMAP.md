@@ -78,6 +78,9 @@
             - `OctoPrintClient.deprecatedMethod` removed
             - `OctoPrintClient.deprecatedVariable` signature change
         - [ ] Detect usage of removed viewmodels (e.g. `usersViewModel`) (e.g., if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
+        - [ ] Also diff the global variables defined by the inline scripts of OctoPrint's templates (e.g. `BASEURL` in
+            `initscript.jinja2`), which jsdoc on the static JS files doesn't see. When OctoPrint removes `UI_API_KEY`,
+            drop the handcrafted deprecation rule for it (`deprecation/js_globals.yaml`)
     - [ ] Breaking: Jinja usage of removed viewmodels or deprecated/removed viewmodel members,
             e.g. `bedlevelvisualizer_tab.jinja2` uses the removed `settingsViewModel.webcam_rotate90()`
     - [ ] Breaking: JS, CSS or Jinja usage of DOM element ids removed from OctoPrint's templates
