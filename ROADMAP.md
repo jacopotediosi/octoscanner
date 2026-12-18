@@ -24,7 +24,8 @@
     - [x] Templates: plugin using templates without prefix (legacy template loader)
 - [ ] Quality
     - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
-    - [x] Hooks: softwareupdate hook not implemented
+    - [x] Hooks: softwareupdate hook not implemented or implemented wrong
+    - [x] Unused boilerplates from the cookiecutter template
     - [ ] Common code quality issues - TBD
 
 ### Automatically generated rules
@@ -79,6 +80,11 @@
         - [ ] Detect usage of removed viewmodels (e.g. `usersViewModel`) (e.g., if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
     - [ ] Breaking: Jinja usage of removed viewmodels or deprecated/removed viewmodel members,
             e.g. `bedlevelvisualizer_tab.jinja2` uses the removed `settingsViewModel.webcam_rotate90()`
+    - [ ] Breaking: JS, CSS or Jinja usage of DOM element ids removed from OctoPrint's templates
+        - [ ] Diff the element ids of OctoPrint's templates between versions to generate the rules (`breaking/dom_ids.yaml`)
+            Check to detect at least:
+            - `#job_progressBar`
+            - `#gcode_upload_sd`
 
 - [x] Python symbols
     - [x] Deprecation: plugin using deprecated functions

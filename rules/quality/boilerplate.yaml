@@ -1,0 +1,139 @@
+# Octoscanner quality rules: boilerplate
+
+rules:
+  - id: QLT-BOIL-0001
+    message: >
+      This viewmodel is still the empty skeleton of the cookiecutter template: it does
+      nothing and likely can be removed.
+    languages: [js]
+    severity: MEDIUM
+    patterns:
+      # A viewmodel constructor that does nothing but set `self`
+      - pattern-either:
+          - pattern: |
+              function $VIEWMODEL(...) {
+                  var self = this;
+              }
+          - pattern: |
+              function $VIEWMODEL(...) {
+                  let self = this;
+              }
+          - pattern: |
+              function $VIEWMODEL(...) {
+                  const self = this;
+              }
+      # The same constructor as text, so that the engines only parse the files that have one
+      - pattern-regex: |-
+          (?x)
+          \bfunction \s++ \w++ \s*+ \( [^)]*+ \) \s*+ \{
+          (?> \s++ | //\N*+ | /\* (?> [^*]++ | \*(?!/) )*+ \*/ )*+
+          (?: var | let | const ) \s++ self \s*+ = \s*+ this \s*+ ;?+
+          (?> \s++ | //\N*+ | /\* (?> [^*]++ | \*(?!/) )*+ \*/ )*+
+          \}
+      # registered as the cookiecutter template does it
+      - pattern-either:
+          - pattern-inside: |
+              function $VIEWMODEL(...) {...}
+              ...
+              $VIEWMODELS.push({..., construct: $VIEWMODEL, ..., elements: [], ...});
+          - pattern-inside: |
+              function $VIEWMODEL(...) {...}
+              ...
+              $VIEWMODELS.push([$VIEWMODEL, $DEPENDENCIES, []]);
+      - metavariable-regex:
+          metavariable: $VIEWMODELS
+          regex: ^(?:window\.)?(?:OCTOPRINT|ADDITIONAL)_VIEWMODELS$
+    metadata:
+      type: quality
+      suggestion: >
+        Remove the viewmodel and its registration. If nothing else is left in the
+        JavaScript file, remove the file too, together with its entry in `get_assets()`, if
+        any.
+  - id: QLT-BOIL-0002
+    message: >
+      This stylesheet is still the empty placeholder of the cookiecutter template: it holds
+      no styles and likely can be removed.
+    languages: [generic]
+    severity: MEDIUM
+    pattern-regex: |-
+      (?x)
+      # The whole file, possibly with a byte order mark
+      \A \x{FEFF}?+ \s*+
+      (?:
+          /\* \h*+ (?: TODO: \h++ )?+ Have\ your\ plugin's\ CSS\ files\ generated\ to\ here\. \h*+ \*/  # the CSS placeholder
+        | // \h*+ (?: TODO: \h++ )?+ Put\ your\ plugin's\ LESS\ here,\ have\ it\ generated\ to\ \.\./css\. \h*+  # the LESS placeholder
+      )
+      \s*+ \z
+    paths:
+      include:
+        - "*.css"
+        - "*.less"
+      exclude:
+        - "_site/"
+    metadata:
+      type: quality
+      suggestion: >
+        Remove the file and its entry in `get_assets()`, and also the `css` or `less` key if
+        it is left empty.
+  - id: QLT-BOIL-0003
+    message: >
+      This README.txt is still a placeholder of the cookiecutter template: it does nothing
+      and likely can be removed.
+    languages: [generic]
+    severity: MEDIUM
+    pattern-regex: |-
+      (?sx)
+      # The whole file, possibly with a byte order mark
+      \A \x{FEFF}?+ \s*+
+      (?:
+          Put\ your\ plugin's\ Jinja2\ templates\ here\.
+        | Put\ your\ plugin's\ javascript\ files\ here\.
+        | Have\ your\ plugin's\ (?: CSS | LESS )\ files\ generated\ to\ here\.
+        | Put\ your\ plugin's\ LESS\ files\ here,\ have\ them\ generated\ to\ \.\./css\.
+        | Your\ plugin's\ translations\ will\ reside\ here\.\ The\ provided\ setup\.py\ supports\b
+          .*? ready\ to\ be\ used\ within \s++ OctoPrint\.
+      )
+      \s*+ \z
+    paths:
+      include:
+        - "templates/README.txt"
+        - "static/*/README.txt"
+        - "translations/README.txt"
+      exclude:
+        - "_site/"
+    metadata:
+      type: quality
+      suggestion: >
+        Remove the file.
+  - id: QLT-BOIL-0004
+    message: >
+      The README still holds this placeholder from the cookiecutter template.
+    languages: [generic]
+    severity: MEDIUM
+    pattern-regex: |-
+      (?mx)
+      # The placeholder at the start of a line, possibly after a byte order mark
+      ^ \x{FEFF}?+ \*\*TODO:\*\* \h++
+      Describe \h++ (?: what\  | how\ to\ install\  )?+ your\ plugin \b \N*+
+      (?: \n the\ plugin\ manager\. \h*+ \r?+ $ )?+
+    paths:
+      include:
+        - README.md
+    metadata:
+      type: quality
+      suggestion: >
+        Remove the placeholder and ensure that your README includes all the necessary
+        information.
+  - id: QLT-BOIL-0005
+    message: >
+      This comment comes from the cookiecutter template: it does nothing
+      and likely can be removed.
+    languages: [python]
+    severity: MEDIUM
+    pattern-regex: |-
+      (?mx)
+      ^ \x{FEFF}?+ \h*+ \#++ \h*+ \(Don't\ forget\ to\ remove\ me\) \N*+
+    metadata:
+      type: quality
+      suggestion: >
+        Remove the "(Don't forget to remove me)" line and any possible additional instruction below it.
