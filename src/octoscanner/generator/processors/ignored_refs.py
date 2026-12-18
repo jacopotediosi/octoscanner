@@ -11,13 +11,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import yaml
+from rich.console import Group
 from typing_extensions import override
 
+from octoscanner.generator.output import StepTable, note, rule_origin_cell, text_column
 from octoscanner.generator.pipeline_step import PipelineStep
 from octoscanner.generator.rules.identity import ref_from_rule
 from octoscanner.generator.rules.registry import RuleFile
 
+from .models import ReworkedRule, RuleRework
+
 if TYPE_CHECKING:
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
 
 
@@ -74,7 +80,7 @@ def _is_ignored_ref(ref: str, rule_file: RuleFile) -> bool:
     return False
 
 
-def _drop_ignored_rules(state: PipelineState, rule_file: RuleFile) -> list[tuple[str, str]]:
+def _drop_ignored_rules(state: PipelineState, rule_file: RuleFile) -> list[ReworkedRule]:
     """Drop the rules of a rule file whose ref is ignored.
 
     Args:
@@ -82,34 +88,41 @@ def _drop_ignored_rules(state: PipelineState, rule_file: RuleFile) -> list[tuple
         rule_file (RuleFile): Rule file to drop the ignored rules from.
 
     Returns:
-        list[tuple[str, str]]: ``(rule_id, ref)`` of each dropped rule.
+        list[ReworkedRule]: The dropped rules.
 
     """
     ignored_rules = state.drop_rules(rule_file, lambda rule: _is_ignored_ref(ref_from_rule(rule), rule_file))
-    return [(rule["id"], ref_from_rule(rule)) for rule in ignored_rules]
+    return [ReworkedRule.from_rule(rule_file, rule, RuleRework.DROPPED) for rule in ignored_rules]
 
 
 class IgnoredRefsProcessor(PipelineStep):
     """Pipeline processor that drops rules for ignored refs."""
 
-    title = "Applying ignored refs"
+    title = "Ignored refs"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
-        output_lines = []
+    def run(self, state: PipelineState) -> list[RenderableType]:
+        reworked_rules = [
+            reworked_rule for rule_file in RuleFile for reworked_rule in _drop_ignored_rules(state, rule_file)
+        ]
+        if not reworked_rules:
+            return [note("No rule dropped.")]
 
-        total_dropped = 0
-        for rule_file in RuleFile:
-            dropped = _drop_ignored_rules(state, rule_file)
-            total_dropped += len(dropped)
+        table = StepTable(
+            "Rules dropped because their ref is in ignored_refs.yaml",
+            text_column("Rule file"),
+            text_column("Ref", ratio=3),
+            text_column("Rule"),
+        )
+        for reworked_rule in sorted(reworked_rules, key=lambda rule: (rule.rule_file.path, rule.ref)):
+            loaded = state.is_loaded_from_file(reworked_rule.rule_file, reworked_rule.rule_id)
+            table.add_row(
+                reworked_rule.rule_file.path,
+                reworked_rule.ref,
+                rule_origin_cell(reworked_rule.rule_id, loaded=loaded),
+            )
 
-            if dropped:
-                output_lines.append(f"  {rule_file.path}: {len(dropped)} ignored")
-                output_lines.extend(f"    {rule_id} ({ref})" for rule_id, ref in dropped)
-            else:
-                output_lines.append(f"  {rule_file.path}: nothing ignored")
-
-        output_lines.append("  ---")
-        output_lines.append(f"  Total: {total_dropped} ignored")
-
-        return output_lines
+        rule_files_with_reworked_rules = {reworked_rule.rule_file for reworked_rule in reworked_rules}
+        if len(rule_files_with_reworked_rules) == len(RuleFile):
+            return [table]
+        return [Group(table, note("No rule dropped from the other rule files."))]

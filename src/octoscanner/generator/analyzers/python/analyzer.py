@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, cast
 import griffe
 from typing_extensions import override
 
+from octoscanner.generator.output import StepTable, count_cell, count_column, step_title, text_column
 from octoscanner.generator.pipeline_step import PipelineStep
 
 from .callable_shim_extension import GriffeCallableShimExtension
@@ -22,7 +23,29 @@ from .settings_extractor import extract_settings_paths
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
+
+
+def _without_exclusions(python_requires: str) -> str:
+    """Drop the exclusions from a version specifier.
+
+    Args:
+        python_requires (str): PEP 440 version specifier, e.g. ``">=2.7.9, !=3.0.*, <4"``.
+
+    Returns:
+        str: ``python_requires`` without its ``!=`` clauses.
+
+    Examples:
+        >>> _without_exclusions(">=2.7.9, !=3.0.*, !=3.1.*, <4")
+        '>=2.7.9, <4'
+        >>> _without_exclusions(">=3.9,<3.16")
+        '>=3.9, <3.16'
+
+    """
+    clauses = (clause.strip() for clause in python_requires.split(","))
+    return ", ".join(clause for clause in clauses if not clause.startswith("!="))
 
 
 def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
@@ -118,10 +141,10 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
 class PythonAnalyzer(PipelineStep):
     """Pipeline analyzer for OctoPrint's Python source code."""
 
-    title = "Analyzing OctoPrint python sources"
+    title = "Python analyzer"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
+    def run(self, state: PipelineState) -> list[RenderableType]:
         """Run Python analysis on OctoPrint source directories.
 
         Populates ``state.python_analysis_results`` with analysis results
@@ -131,10 +154,27 @@ class PythonAnalyzer(PipelineStep):
             state (PipelineState): Pipeline state to populate.
 
         Returns:
-            list[str]: Log lines describing analysis results.
+            list[RenderableType]: Tables with what the analysis found in each version.
 
         """
-        output_lines = []
+        symbols_and_settings_table = StepTable(
+            step_title(self.title, "symbols and settings"),
+            text_column("Version", no_wrap=True),
+            count_column("Classes"),
+            count_column("Deprecated symbols"),
+            count_column("Callable property shims"),
+            count_column("Settings paths"),
+            count_column("Compat overlay settings paths"),
+        )
+        plugin_interface_table = StepTable(
+            step_title(self.title, "plugin interface"),
+            text_column("Version", no_wrap=True),
+            count_column("Control properties"),
+            count_column("Deprecated control properties"),
+            count_column("Supported hooks"),
+            count_column("Obsolete hooks"),
+            text_column("Python required", no_wrap=True),
+        )
 
         versions = list(state.source_dirs.keys())
         paths = list(state.source_dirs.values())
@@ -154,13 +194,21 @@ class PythonAnalyzer(PipelineStep):
             deprecated_control_properties_count = len(analysis.deprecated_control_properties)
             supported_hooks_count = len(analysis.supported_hooks)
             obsolete_hooks_count = len(analysis.obsolete_hooks)
-            output_lines.append(
-                f"  {version}: {class_count} classes, {deprecation_count} deprecations, "
-                f"{settings_paths_count} settings paths, {compat_settings_paths_count} compat settings paths, "
-                f"{callable_shim_count} callable property shims, {control_properties_count} control properties "
-                f"({deprecated_control_properties_count} deprecated), "
-                f"{supported_hooks_count} supported hooks, {obsolete_hooks_count} obsolete hooks, "
-                f"Python {analysis.python_requires} required",
+            symbols_and_settings_table.add_row(
+                version,
+                count_cell(class_count),
+                count_cell(deprecation_count),
+                count_cell(callable_shim_count),
+                count_cell(settings_paths_count),
+                count_cell(compat_settings_paths_count),
+            )
+            plugin_interface_table.add_row(
+                version,
+                count_cell(control_properties_count),
+                count_cell(deprecated_control_properties_count),
+                count_cell(supported_hooks_count),
+                count_cell(obsolete_hooks_count),
+                _without_exclusions(analysis.python_requires),
             )
 
-        return output_lines
+        return [symbols_and_settings_table, plugin_interface_table]

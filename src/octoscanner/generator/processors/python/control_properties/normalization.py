@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.processors.formatting import format_section
+from octoscanner.generator.processors.models import NormalizationPassResult, ReworkedRule, RuleRework
 from octoscanner.generator.rules.identity import ref_from_rule
 from octoscanner.generator.rules.registry import RuleFile
 
@@ -12,14 +12,14 @@ if TYPE_CHECKING:
     from octoscanner.generator.pipeline_state import PipelineState
 
 
-def drop_stale_python_control_properties_deprecation_rules(state: PipelineState) -> list[str]:
+def drop_stale_python_control_properties_deprecation_rules(state: PipelineState) -> NormalizationPassResult:
     """Drop control property deprecation rules for control properties that are not deprecated.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the dropped rules.
+        NormalizationPassResult: What the pass does, and the rules it dropped.
 
     """
     latest_analysis = state.latest_python_analysis_result
@@ -28,21 +28,23 @@ def drop_stale_python_control_properties_deprecation_rules(state: PipelineState)
         lambda rule: ref_from_rule(rule) not in latest_analysis.deprecated_control_properties,
     )
 
-    return format_section(
-        f"Stale control property deprecations ({len(stale_rules)} rules whose control "
-        f"property is removed or no longer deprecated in {state.latest_version}):",
-        [rule["id"] for rule in stale_rules],
+    return NormalizationPassResult(
+        f"Control property deprecations removed or undone by {state.latest_version}",
+        [
+            ReworkedRule.from_rule(RuleFile.python_control_properties_deprecation, rule, RuleRework.DROPPED)
+            for rule in stale_rules
+        ],
     )
 
 
-def drop_stale_python_control_properties_breaking_rules(state: PipelineState) -> list[str]:
+def drop_stale_python_control_properties_breaking_rules(state: PipelineState) -> NormalizationPassResult:
     """Drop control property breaking rules for control properties that OctoPrint reads.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the dropped rules.
+        NormalizationPassResult: What the pass does, and the rules it dropped.
 
     """
     latest_analysis = state.latest_python_analysis_result
@@ -51,8 +53,10 @@ def drop_stale_python_control_properties_breaking_rules(state: PipelineState) ->
         lambda rule: ref_from_rule(rule) in latest_analysis.control_properties,
     )
 
-    return format_section(
-        f"Restored control properties ({len(stale_rules)} rules whose control property "
-        f"is read again in {state.latest_version}):",
-        [rule["id"] for rule in stale_rules],
+    return NormalizationPassResult(
+        f"Control property removals read again in {state.latest_version}",
+        [
+            ReworkedRule.from_rule(RuleFile.python_control_properties_breaking, rule, RuleRework.DROPPED)
+            for rule in stale_rules
+        ],
     )

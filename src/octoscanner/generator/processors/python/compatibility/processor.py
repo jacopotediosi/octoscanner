@@ -18,8 +18,8 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from typing_extensions import override
 
+from octoscanner.generator.output import RuleGenerationRow, rule_generation_table, step_title
 from octoscanner.generator.pipeline_step import PipelineStep
-from octoscanner.generator.processors.formatting import format_summary, format_total
 from octoscanner.generator.processors.python.semgrep_utils import (
     FIRST_PLUGIN_CONTROL_PROPERTY_REGEX,
     module_with_top_level_string_assignment_regex,
@@ -30,6 +30,8 @@ from octoscanner.generator.rules.regex import integers_up_to_regex, verbose_rege
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
 
 _REF_PREFIX = "python>="
@@ -227,22 +229,23 @@ def _make_rule(rule_id: str, since: str, python_requires: str, default_pythoncom
 class PythonCompatibilityProcessor(PipelineStep):
     """Pipeline processor that generates rules for plugins incompatible with the Python versions OctoPrint supports."""
 
-    title = "Generating python compatibility rules"
+    title = "Python compatibility processor"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
-        output_lines = []
-
+    def run(self, state: PipelineState) -> list[RenderableType]:
         collector = state.collector(RuleFile.python_compatibility_breaking)
 
+        rows = []
         for v_old, v_new in pairwise(state.versions):
             old_min_python = _min_python(state.python_analysis_results[v_old].python_requires)
             new_analysis = state.python_analysis_results[v_new]
             new_min_python = _min_python(new_analysis.python_requires)
 
-            label = f"{v_old} -> {v_new}"
+            label = f"{v_old} → {v_new}"
             if new_min_python <= old_min_python:
-                output_lines.append(f"  {label}: no minimum Python change")
+                rows.append(
+                    RuleGenerationRow(label, 0, collector.take_counts(), detail=f">={new_min_python}, no change"),
+                )
                 continue
 
             rule = _make_rule(
@@ -253,12 +256,17 @@ class PythonCompatibilityProcessor(PipelineStep):
             )
             collector.add(rule)
 
-            output_lines.append(
-                format_summary(label, *collector.take_counts(), "no minimum Python change")
-                + f" (Python >={old_min_python} -> >={new_min_python})",
+            rows.append(
+                RuleGenerationRow(label, 1, collector.take_counts(), detail=f">={old_min_python} → >={new_min_python}"),
             )
 
-        output_lines.append("  ---")
-        output_lines.append(format_total(collector))
-
-        return output_lines
+        return [
+            rule_generation_table(
+                step_title(self.title, "minimum Python"),
+                collector,
+                rows,
+                label_header="Versions",
+                detail_header="Minimum Python",
+                found_header="Changes found",
+            ),
+        ]

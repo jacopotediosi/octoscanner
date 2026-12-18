@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.processors.formatting import format_section
+from octoscanner.generator.processors.models import NormalizationPassResult, ReworkedRule, RuleRework
 from octoscanner.generator.rules.identity import ref_from_rule
 from octoscanner.generator.rules.registry import RuleFile
 
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from octoscanner.generator.pipeline_state import PipelineState
 
 
-def promote_python_settings_deprecation_rules(state: PipelineState) -> list[str]:
+def promote_python_settings_deprecation_rules(state: PipelineState) -> NormalizationPassResult:
     """Promote settings deprecations whose compat layer is gone in the latest version.
 
     For each settings deprecation rule whose path is no longer covered by the
@@ -29,7 +29,8 @@ def promote_python_settings_deprecation_rules(state: PipelineState) -> list[str]
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the promoted settings paths.
+        NormalizationPassResult: What the pass does, and the deprecation rules
+            it promoted and the breaking rules it dropped.
 
     """
     latest_compat_settings_paths = state.latest_python_analysis_result.compat_settings_paths
@@ -49,20 +50,38 @@ def promote_python_settings_deprecation_rules(state: PipelineState) -> list[str]
 
     # Append fresh full-coverage breaking rules, without reusing the IDs of the dropped ones
     collector = state.collector(RuleFile.python_settings_breaking, other_rules=set_only_rules)
-    promoted_pairs = []
+    breaking_rule_id_by_ref = {}
     for ref in sorted(refs_to_promote):
         rule_id = collector.next_id
         collector.add(make_rule(SettingsAccess.ANY, rule_id, tuple(ref.split(".")), state.latest_version))
-        promoted_pairs.append((ref, rule_id))
+        breaking_rule_id_by_ref[ref] = rule_id
 
-    return format_section(
-        f"Promoted settings deprecations ({len(promoted_pairs)} paths whose compat layer "
-        f"was dropped in {state.latest_version}):",
-        [f"{path} -> {rule_id}" for path, rule_id in promoted_pairs],
+    return NormalizationPassResult(
+        f"Settings deprecations promoted to removals in {state.latest_version}",
+        [
+            *(
+                ReworkedRule.from_rule(
+                    RuleFile.python_settings_deprecation,
+                    rule,
+                    RuleRework.PROMOTED,
+                    superseded_by=breaking_rule_id_by_ref[ref_from_rule(rule)],
+                )
+                for rule in promoted_deprecation_rules
+            ),
+            *(
+                ReworkedRule.from_rule(
+                    RuleFile.python_settings_breaking,
+                    rule,
+                    RuleRework.DROPPED,
+                    superseded_by=breaking_rule_id_by_ref[ref_from_rule(rule)],
+                )
+                for rule in set_only_rules
+            ),
+        ],
     )
 
 
-def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list[str]:
+def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> NormalizationPassResult:
     """Drop settings breaking rules covered by a more general ancestor rule.
 
     When a parent path (e.g. ``serial``) is covered by a rule, all descendant
@@ -72,14 +91,17 @@ def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the dropped rules.
+        NormalizationPassResult: What the pass does, and the rules it dropped.
 
     """
     settings_breaking_rules = state.rules[RuleFile.python_settings_breaking]
     settings_paths = [tuple(ref_from_rule(rule).split(".")) for rule in settings_breaking_rules]
     covered_settings_paths = set(settings_paths)
+    rule_id_by_settings_path = {
+        settings_path: rule["id"] for settings_path, rule in zip(settings_paths, settings_breaking_rules, strict=True)
+    }
 
-    kept_rules, superseded_pairs = [], []
+    kept_rules, reworked_rules = [], []
     for settings_path, rule in zip(settings_paths, settings_breaking_rules, strict=True):
         covering_ancestor = next(
             (settings_path[:i] for i in range(1, len(settings_path)) if settings_path[:i] in covered_settings_paths),
@@ -88,11 +110,15 @@ def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> list
         if covering_ancestor is None:
             kept_rules.append(rule)
         else:
-            superseded_pairs.append((".".join(settings_path), ".".join(covering_ancestor)))
+            reworked_rules.append(
+                ReworkedRule.from_rule(
+                    RuleFile.python_settings_breaking,
+                    rule,
+                    RuleRework.DROPPED,
+                    superseded_by=rule_id_by_settings_path[covering_ancestor],
+                ),
+            )
 
     state.rules[RuleFile.python_settings_breaking] = kept_rules
 
-    return format_section(
-        f"Superseded settings ({len(superseded_pairs)} rules covered by a parent rule):",
-        [f"{child} -> {ancestor}" for child, ancestor in superseded_pairs],
-    )
+    return NormalizationPassResult("Settings removals covered by a parent path", reworked_rules)

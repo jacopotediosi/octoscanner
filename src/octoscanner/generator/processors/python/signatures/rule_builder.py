@@ -294,7 +294,7 @@ def generate_rules(
         >>> collector = RuleCollector(RuleFile.python_signatures_breaking, [])
         >>> generate_rules(breakages=breakages, collector=collector, class_hierarchy={})
         >>> collector.take_counts()
-        (1, 0)
+        RuleCounts(new=1, existing=0, repeated=0)
 
     """
     receivers_map = get_receivers_map(class_hierarchy)

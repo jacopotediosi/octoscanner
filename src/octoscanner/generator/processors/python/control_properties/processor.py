@@ -15,15 +15,26 @@ Three kinds of rules are generated:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from octoscanner.generator.output import (
+    RuleGenerationRow,
+    StepTable,
+    count_cell,
+    count_column,
+    rule_generation_table,
+    rules_after_caption,
+    step_title,
+    text_column,
+)
 from octoscanner.generator.pipeline_step import PipelineStep
-from octoscanner.generator.processors.formatting import format_summary, format_total
 from octoscanner.generator.processors.python.semgrep_utils import definition_pattern_body
 from octoscanner.generator.rules.builder import build_rule, metavariable_regex
+from octoscanner.generator.rules.changes import RuleFileChange
 from octoscanner.generator.rules.identity import ref_from_rule, rules_by_ref, since_from_rule
 from octoscanner.generator.rules.regex import verbose_regex
 from octoscanner.generator.rules.registry import RuleFile
@@ -31,7 +42,10 @@ from octoscanner.generator.rules.registry import RuleFile
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
+    from octoscanner.generator.rules.collector import RuleCollector
 
 _UNKNOWN_CONTROL_PROPERTY_REF = "__plugin_<name>__"
 """Ref of the rule for names that look like control properties, but that OctoPrint doesn't read."""
@@ -89,26 +103,27 @@ def _make_rule(rule_file: RuleFile, rule_id: str, name: str, since: str, replace
     )
 
 
-def _generate_deprecation_rules(state: PipelineState) -> list[str]:
+def _generate_deprecation_rules(state: PipelineState, collector: RuleCollector) -> list[RuleGenerationRow]:
     """Add a deprecation rule for each control property that an OctoPrint version declares deprecated.
 
     Args:
         state (PipelineState): Shared pipeline state.
+        collector (RuleCollector): Collector to add the rules to.
 
     Returns:
-        list[str]: Log lines counting the rules added for each OctoPrint version.
+        list[RuleGenerationRow]: For the oldest OctoPrint version and each pair of
+            consecutive ones, the control properties declared deprecated for the
+            first time and the rules offered for them.
 
     """
-    output_lines = ["  Deprecated control properties:"]
     analyses = state.python_analysis_results
-    collector = state.collector(RuleFile.python_control_properties_deprecation)
 
     # Take the control properties each OctoPrint version declares deprecated for the first time
     oldest_version = state.versions[0]
     changes = [(oldest_version, oldest_version, set(analyses[oldest_version].deprecated_control_properties))]
     changes += [
         (
-            f"{v_old} -> {v_new}",
+            f"{v_old} → {v_new}",
             v_new,
             analyses[v_new].deprecated_control_properties.keys() - analyses[v_old].deprecated_control_properties.keys(),
         )
@@ -116,6 +131,7 @@ def _generate_deprecation_rules(state: PipelineState) -> list[str]:
     ]
 
     # Add a rule for each of them, unless an equivalent rule exists
+    rows = []
     for label, since, names in changes:
         for name in sorted(names):
             rule = _make_rule(
@@ -126,30 +142,31 @@ def _generate_deprecation_rules(state: PipelineState) -> list[str]:
                 analyses[since].deprecated_control_properties[name],
             )
             collector.add(rule)
-        output_lines.append(format_summary(f"  {label}", *collector.take_counts(), "no deprecations"))
+        rows.append(RuleGenerationRow(label, len(names), collector.take_counts()))
 
-    output_lines.append(f"  {format_total(collector)}")
-
-    return output_lines
+    return rows
 
 
-def _generate_breaking_rules(state: PipelineState) -> list[str]:
+def _generate_breaking_rules(state: PipelineState, collector: RuleCollector) -> list[RuleGenerationRow]:
     """Add a breaking rule for each control property that an OctoPrint version no longer reads.
 
     Args:
         state (PipelineState): Shared pipeline state.
+        collector (RuleCollector): Collector to add the rules to.
 
     Returns:
-        list[str]: Log lines counting the rules added for each pair of consecutive OctoPrint versions.
+        list[RuleGenerationRow]: For each pair of consecutive OctoPrint versions,
+            the control properties the newer one no longer reads and the rules
+            offered for them.
 
     """
-    output_lines = ["  Removed control properties:"]
     analyses = state.python_analysis_results
-    collector = state.collector(RuleFile.python_control_properties_breaking)
 
     # Add a rule for each control property an OctoPrint version no longer reads, unless an equivalent rule exists
+    rows = []
     for v_old, v_new in pairwise(state.versions):
-        for name in sorted(analyses[v_old].control_properties - analyses[v_new].control_properties):
+        names = sorted(analyses[v_old].control_properties - analyses[v_new].control_properties)
+        for name in names:
             rule = _make_rule(
                 RuleFile.python_control_properties_breaking,
                 collector.next_id,
@@ -158,11 +175,9 @@ def _generate_breaking_rules(state: PipelineState) -> list[str]:
                 analyses[v_old].deprecated_control_properties.get(name),
             )
             collector.add(rule)
-        output_lines.append(format_summary(f"  {v_old} -> {v_new}", *collector.take_counts(), "no removals"))
+        rows.append(RuleGenerationRow(f"{v_old} → {v_new}", len(names), collector.take_counts()))
 
-    output_lines.append(f"  {format_total(collector)}")
-
-    return output_lines
+    return rows
 
 
 # ---------------------------------------------------------------------------
@@ -287,14 +302,32 @@ def _make_unknown_control_property_rule(
     )
 
 
-def _update_unknown_control_property_rule(state: PipelineState) -> list[str]:
+@dataclass(frozen=True)
+class _UnknownControlPropertyRuleUpdate:
+    """What updating the rule for names that look like control properties, but that OctoPrint doesn't read, did.
+
+    Attributes:
+        rule_id (str): ID of the rule.
+        known_count (int): Number of control properties the rule knows.
+        read_count (int): Number of those that an analyzed OctoPrint version reads.
+        result (RuleFileChange): How the rule changed.
+
+    """
+
+    rule_id: str
+    known_count: int
+    read_count: int
+    result: RuleFileChange
+
+
+def _update_unknown_control_property_rule(state: PipelineState) -> _UnknownControlPropertyRuleUpdate:
     """Add the rule for names that look like control properties but that OctoPrint doesn't read, or update it in place.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log line telling whether the rule is new, updated or unchanged.
+        _UnknownControlPropertyRuleUpdate: What updating the rule did.
 
     """
     analyses = state.python_analysis_results
@@ -307,34 +340,80 @@ def _update_unknown_control_property_rule(state: PipelineState) -> list[str]:
         for ref, rule in rules_by_ref(state.rules[RuleFile.python_control_properties_breaking]).items()
         if ref not in latest_control_properties
     }
-    known_control_properties = set(removed_since).union(
-        *(analysis.control_properties for analysis in analyses.values()),
-    )
+    read_control_properties: set[str] = set().union(*(analysis.control_properties for analysis in analyses.values()))
+    known_control_properties = set(removed_since) | read_control_properties
 
     # Add the rule for unknown control properties, or update it in place
     quality_rules = state.rules[RuleFile.python_control_properties_quality]
     index = next((i for i, r in enumerate(quality_rules) if ref_from_rule(r) == _UNKNOWN_CONTROL_PROPERTY_REF), None)
     if index is None:
         collector = state.collector(RuleFile.python_control_properties_quality)
-        collector.add(_make_unknown_control_property_rule(collector.next_id, known_control_properties, removed_since))
-        status = "1 new"
+        rule_id = collector.next_id
+        collector.add(_make_unknown_control_property_rule(rule_id, known_control_properties, removed_since))
+        result = RuleFileChange.ADDED
     else:
-        rule = _make_unknown_control_property_rule(quality_rules[index]["id"], known_control_properties, removed_since)
-        status = "unchanged" if rule == quality_rules[index] else "1 updated"
+        rule_id = quality_rules[index]["id"]
+        rule = _make_unknown_control_property_rule(rule_id, known_control_properties, removed_since)
+        result = RuleFileChange.UNCHANGED if rule == quality_rules[index] else RuleFileChange.UPDATED
         quality_rules[index] = rule
 
-    return [f"  Unknown control properties: {status} ({len(known_control_properties)} control properties)"]
+    return _UnknownControlPropertyRuleUpdate(
+        rule_id=rule_id,
+        known_count=len(known_control_properties),
+        read_count=len(read_control_properties),
+        result=result,
+    )
 
 
 class PythonControlPropertiesProcessor(PipelineStep):
     """Pipeline processor that generates rules for plugin control properties OctoPrint deprecates or doesn't read."""
 
-    title = "Generating python control property rules"
+    title = "Python control properties processor"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
+    def run(self, state: PipelineState) -> list[RenderableType]:
+        deprecation_collector = state.collector(RuleFile.python_control_properties_deprecation)
+        deprecation_rows = _generate_deprecation_rules(state, deprecation_collector)
+
+        breaking_collector = state.collector(RuleFile.python_control_properties_breaking)
+        breaking_rows = _generate_breaking_rules(state, breaking_collector)
+
+        # The rule for unknown names reads the breaking rules, so it is updated after them
+        quality_rules = state.rules[RuleFile.python_control_properties_quality]
+        quality_rules_before = len(quality_rules)
+        update = _update_unknown_control_property_rule(state)
+
+        unknown_names_table = StepTable(
+            f"{step_title(self.title, 'unknown names')} → {RuleFile.python_control_properties_quality.path}",
+            text_column("Rule", no_wrap=True),
+            count_column("Known control properties"),
+            count_column("Read by an analyzed version"),
+            count_column("Only in removal rules"),
+            text_column("Result", no_wrap=True),
+            caption=rules_after_caption(quality_rules_before, len(quality_rules)),
+        )
+        unknown_names_table.add_row(
+            update.rule_id,
+            count_cell(update.known_count),
+            count_cell(update.read_count),
+            count_cell(update.known_count - update.read_count),
+            update.result.value,
+        )
+
         return [
-            *_generate_deprecation_rules(state),
-            *_generate_breaking_rules(state),
-            *_update_unknown_control_property_rule(state),
+            rule_generation_table(
+                step_title(self.title, "deprecations"),
+                deprecation_collector,
+                deprecation_rows,
+                label_header="Versions",
+                found_header="Deprecations found",
+            ),
+            rule_generation_table(
+                step_title(self.title, "removals"),
+                breaking_collector,
+                breaking_rows,
+                label_header="Versions",
+                found_header="Removals found",
+            ),
+            unknown_names_table,
         ]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .identity import pattern_sig_from_rule
@@ -11,6 +12,29 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from .registry import RuleFile
+
+
+@dataclass(frozen=True)
+class RuleCounts:
+    """Counts of the rules offered to a collector, by what the collector did with them.
+
+    Attributes:
+        new (int): Rules added.
+        existing (int): Rules not added, since they match the same code as a rule
+            there before any rule was added.
+        repeated (int): Rules not added, since they match the same code as a rule
+            added earlier.
+
+    """
+
+    new: int
+    existing: int
+    repeated: int
+
+    @property
+    def total(self) -> int:
+        """Number of rules offered to the collector."""
+        return self.new + self.existing + self.repeated
 
 
 def _next_rule_number(existing_rules: list[dict], prefix: str) -> int:
@@ -54,7 +78,7 @@ class RuleCollector:
         >>> [rule["id"] for rule in collector.rules]
         ['BRK-PY-HOOK-0001', 'BRK-PY-HOOK-0002']
         >>> collector.take_counts()
-        (1, 1)
+        RuleCounts(new=1, existing=1, repeated=1)
 
     """
 
@@ -91,8 +115,11 @@ class RuleCollector:
         self._untaken_new_count = 0
         """Number of rules added since the counts were last taken."""
 
-        self._untaken_unchanged_count = 0
-        """Number of rules found already there since the counts were last taken."""
+        self._untaken_existing_count = 0
+        """Number of rules matching a rule there before any was added, since the counts were last taken."""
+
+        self._untaken_repeated_count = 0
+        """Number of rules matching a rule added earlier, since the counts were last taken."""
 
     @property
     def next_id(self) -> str:
@@ -108,9 +135,10 @@ class RuleCollector:
         """
         pattern_sig = pattern_sig_from_rule(rule)
         if pattern_sig in self._added_patterns:
+            self._untaken_repeated_count += 1
             return
         if pattern_sig in self._existing_patterns:
-            self._untaken_unchanged_count += 1
+            self._untaken_existing_count += 1
             return
 
         self._added_patterns.add(pattern_sig)
@@ -119,14 +147,18 @@ class RuleCollector:
         self.new_count += 1
         self._untaken_new_count += 1
 
-    def take_counts(self) -> tuple[int, int]:
-        """Count the rules added, and the rules that were already there, since the counts were last taken.
+    def take_counts(self) -> RuleCounts:
+        """Count the rules offered to the collector since the counts were last taken.
 
         Returns:
-            tuple[int, int]: A ``(new_count, unchanged_count)`` tuple, where ``new_count``
-                counts the added rules and ``unchanged_count`` the rules that were already there.
+            RuleCounts: Counts of the rules offered since the counts were last
+                taken, by what the collector did with them.
 
         """
-        counts = (self._untaken_new_count, self._untaken_unchanged_count)
-        self._untaken_new_count = self._untaken_unchanged_count = 0
+        counts = RuleCounts(
+            new=self._untaken_new_count,
+            existing=self._untaken_existing_count,
+            repeated=self._untaken_repeated_count,
+        )
+        self._untaken_new_count = self._untaken_existing_count = self._untaken_repeated_count = 0
         return counts

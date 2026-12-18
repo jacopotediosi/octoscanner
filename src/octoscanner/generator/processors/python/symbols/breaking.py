@@ -139,7 +139,7 @@ def generate_removal_rules(
         >>> deprecated_refs = {"octoprint.access.User.getApiKey": "1.9.0"}
         >>> generate_removal_rules(removals, collector, hierarchy, deprecated_refs_since_map=deprecated_refs)
         >>> collector.take_counts()
-        (1, 0)
+        RuleCounts(new=1, existing=0, repeated=0)
 
     """
     receivers_map = get_receivers_map(class_hierarchy)

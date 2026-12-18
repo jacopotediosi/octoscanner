@@ -29,12 +29,14 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from octoscanner.generator.output import RuleGenerationRow, rule_generation_table, step_title
 from octoscanner.generator.pipeline_step import PipelineStep
-from octoscanner.generator.processors.formatting import format_summary
 from octoscanner.generator.rules.builder import build_rule, metavariable_regex
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
     from octoscanner.generator.rules.collector import RuleCollector
 
@@ -342,25 +344,20 @@ def _generate_rules(
 class PythonSettingsProcessor(PipelineStep):
     """Pipeline processor that generates rules for removed and deprecated settings."""
 
-    title = "Generating python settings breaking and deprecation rules"
+    title = "Python settings processor"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
-        output_lines = []
-
+    def run(self, state: PipelineState) -> list[RenderableType]:
         breaking_collector = state.collector(RuleFile.python_settings_breaking)
         deprecation_collector = state.collector(RuleFile.python_settings_deprecation)
 
+        breaking_rows, deprecation_rows = [], []
         for v_old, v_new in pairwise(state.versions):
             old_settings_paths = state.python_analysis_results[v_old].settings_paths
             new_settings_paths = state.python_analysis_results[v_new].settings_paths
             new_compat_settings_paths = state.python_analysis_results[v_new].compat_settings_paths
 
             removed_settings_paths = _find_removed_settings_paths(old_settings_paths, new_settings_paths)
-
-            if not removed_settings_paths:
-                output_lines.append(f"  {v_old} -> {v_new}: no settings removals/deprecations")
-                continue
 
             _generate_rules(
                 removed_paths=removed_settings_paths,
@@ -369,23 +366,27 @@ class PythonSettingsProcessor(PipelineStep):
                 breaking_collector=breaking_collector,
                 deprecation_collector=deprecation_collector,
             )
-            new_breaking_count, unchanged_breaking_count = breaking_collector.take_counts()
-            new_deprecation_count, unchanged_deprecation_count = deprecation_collector.take_counts()
 
-            output_lines.append(
-                format_summary(
-                    f"{v_old} -> {v_new}",
-                    new_breaking_count + new_deprecation_count,
-                    unchanged_breaking_count + unchanged_deprecation_count,
-                    "no settings removals/deprecations",
-                )
-                + f" (breaking: {new_breaking_count}, deprecations: {new_deprecation_count})",
-            )
+            # Every removed path gets a breaking rule, and those kept by a compat overlay a deprecation rule too
+            label = f"{v_old} → {v_new}"
+            breaking_counts = breaking_collector.take_counts()
+            deprecation_counts = deprecation_collector.take_counts()
+            breaking_rows.append(RuleGenerationRow(label, breaking_counts.total, breaking_counts))
+            deprecation_rows.append(RuleGenerationRow(label, deprecation_counts.total, deprecation_counts))
 
-        output_lines.append("  ---")
-        output_lines.append(
-            f"  Total: {breaking_collector.new_count} new breaking ({len(breaking_collector.rules)} total), "
-            f"{deprecation_collector.new_count} new deprecations ({len(deprecation_collector.rules)} total)",
-        )
-
-        return output_lines
+        return [
+            rule_generation_table(
+                step_title(self.title, "removals"),
+                breaking_collector,
+                breaking_rows,
+                label_header="Versions",
+                found_header="Removals found",
+            ),
+            rule_generation_table(
+                step_title(self.title, "deprecations"),
+                deprecation_collector,
+                deprecation_rows,
+                label_header="Versions",
+                found_header="Deprecations found",
+            ),
+        ]

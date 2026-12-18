@@ -25,6 +25,8 @@ class PipelineState:
         rules (dict[RuleFile, list[dict]]): Rule file -> list of rule dicts.
         python_analysis_results (dict[str, PythonAnalysisResult]): Python analysis
             result of each OctoPrint version.
+        rules_loaded_from_files (dict[RuleFile, list[dict]]): Rules that each
+            rule file had when the run started.
 
     """
 
@@ -32,6 +34,24 @@ class PipelineState:
     source_dirs: dict[str, Path]
     rules: dict[RuleFile, list[dict]]
     python_analysis_results: dict[str, PythonAnalysisResult] = field(default_factory=dict)
+    rules_loaded_from_files: dict[RuleFile, list[dict]] = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Record the rules that each rule file has when the run starts."""
+        self.rules_loaded_from_files = {rule_file: list(rules) for rule_file, rules in self.rules.items()}
+
+    def is_loaded_from_file(self, rule_file: RuleFile, rule_id: str) -> bool:
+        """Tell whether a rule was loaded from its rule file, rather than generated in this run.
+
+        Args:
+            rule_file (RuleFile): Rule file of the rule.
+            rule_id (str): ID of the rule.
+
+        Returns:
+            bool: Whether ``rule_file`` had a rule with ID ``rule_id`` when the run started.
+
+        """
+        return any(rule["id"] == rule_id for rule in self.rules_loaded_from_files.get(rule_file, []))
 
     @property
     def latest_version(self) -> str:

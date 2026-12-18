@@ -29,9 +29,9 @@ The following cleanup passes are applied in order:
    deprecation rules for plugin control properties that the latest OctoPrint
    version no longer reads (a breaking rule replaces the deprecation) or reads
    without declaring them deprecated.
-10. **Restored control properties**: drop control property breaking rules for
+10. **Stale control properties**: drop control property breaking rules for
     plugin control properties that the latest OctoPrint version reads again.
-11. **Restored hooks**: drop hook breaking rules for plugin hooks that the
+11. **Stale hooks**: drop hook breaking rules for plugin hooks that the
     latest OctoPrint version supports again without declaring them obsolete.
 """
 
@@ -41,6 +41,14 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from octoscanner.generator.output import (
+    StepTable,
+    count_cell,
+    count_column,
+    missing_cell,
+    rule_origin_cell,
+    text_column,
+)
 from octoscanner.generator.pipeline_step import PipelineStep
 
 from .python.compatibility.normalization import drop_superseded_python_compatibility_breaking_rules
@@ -66,9 +74,13 @@ from .python.symbols.normalization import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
 
-NORMALIZATION_PASSES: list[Callable[[PipelineState], list[str]]] = [
+    from .models import NormalizationPassResult
+
+NORMALIZATION_PASSES: list[Callable[[PipelineState], NormalizationPassResult]] = [
     drop_superseded_python_symbols_deprecation_rules,
     drop_stale_python_symbols_deprecation_rules,
     drop_superseded_python_signatures_breaking_rules,
@@ -84,11 +96,59 @@ NORMALIZATION_PASSES: list[Callable[[PipelineState], list[str]]] = [
 """Normalization passes, in the order they must run."""
 
 
+def _details_table(number: int, result: NormalizationPassResult, state: PipelineState) -> StepTable:
+    """Create the table of the rules a normalization pass reworked.
+
+    Args:
+        number (int): Number of the pass, in the order the passes run.
+        result (NormalizationPassResult): What the pass did.
+        state (PipelineState): Shared pipeline state.
+
+    Returns:
+        StepTable: The table, with a row for each rule the pass reworked.
+
+    """
+    table = StepTable(
+        f"Details of pass #{number} · {result.title}",
+        text_column("Ref", ratio=3),
+        text_column("Rule"),
+        text_column("Outcome", no_wrap=True),
+        text_column("Superseded by", no_wrap=True),
+    )
+    for reworked_rule in result.reworked_rules:
+        loaded = state.is_loaded_from_file(reworked_rule.rule_file, reworked_rule.rule_id)
+        table.add_row(
+            reworked_rule.ref,
+            rule_origin_cell(reworked_rule.rule_id, loaded=loaded),
+            reworked_rule.rework.value,
+            reworked_rule.superseded_by or missing_cell(),
+        )
+    return table
+
+
 class NormalizationProcessor(PipelineStep):
     """Pipeline processor that normalizes the generated Python rules."""
 
-    title = "Python rules normalization"
+    title = "Normalization"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
-        return [line for normalization_pass in NORMALIZATION_PASSES for line in normalization_pass(state)]
+    def run(self, state: PipelineState) -> list[RenderableType]:
+        results = [normalization_pass(state) for normalization_pass in NORMALIZATION_PASSES]
+
+        summary_table = StepTable(
+            "Summary of the passes, in the order they run",
+            text_column("#", no_wrap=True),
+            text_column("Pass", ratio=1),
+            count_column("Rules affected"),
+        )
+        for number, result in enumerate(results, start=1):
+            summary_table.add_row(str(number), result.title, count_cell(len(result.reworked_rules)))
+
+        return [
+            summary_table,
+            *(
+                _details_table(number, result, state)
+                for number, result in enumerate(results, start=1)
+                if result.reworked_rules
+            ),
+        ]

@@ -7,12 +7,14 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from octoscanner.generator.output import RuleGenerationRow, rule_generation_table, step_title
 from octoscanner.generator.pipeline_step import PipelineStep
-from octoscanner.generator.processors.formatting import format_summary, format_total
 from octoscanner.generator.rules.builder import build_rule
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
+    from rich.console import RenderableType
+
     from octoscanner.generator.pipeline_state import PipelineState
 
 _FNMATCH_SPECIAL_CHARACTERS = "*?["
@@ -69,12 +71,10 @@ def _make_rule(rule_id: str, hook: str, since: str, *, obsolete: bool) -> dict:
 class PythonHooksProcessor(PipelineStep):
     """Pipeline processor that generates rules for plugin hooks OctoPrint no longer supports."""
 
-    title = "Generating python hook breaking rules"
+    title = "Python hooks processor"
 
     @override
-    def run(self, state: PipelineState) -> list[str]:
-        output_lines = []
-
+    def run(self, state: PipelineState) -> list[RenderableType]:
         collector = state.collector(RuleFile.python_hooks_breaking)
 
         oldest_version = state.versions[0]
@@ -86,21 +86,27 @@ class PythonHooksProcessor(PipelineStep):
             new_analysis = state.python_analysis_results[v_new]
             changes.append(
                 (
-                    f"{v_old} -> {v_new}",
+                    f"{v_old} → {v_new}",
                     v_new,
                     new_analysis.obsolete_hooks - old_analysis.obsolete_hooks,
                     old_analysis.supported_hooks - new_analysis.supported_hooks,
                 ),
             )
 
+        rows = []
         for label, since, obsolete_hooks, removed_hooks in changes:
             hooks = [(hook, True) for hook in sorted(obsolete_hooks)]
             hooks += [(hook, False) for hook in sorted(removed_hooks)]
             for hook, obsolete in hooks:
                 collector.add(_make_rule(collector.next_id, hook, since, obsolete=obsolete))
-            output_lines.append(format_summary(label, *collector.take_counts(), "no hook removals"))
+            rows.append(RuleGenerationRow(label, len(hooks), collector.take_counts()))
 
-        output_lines.append("  ---")
-        output_lines.append(format_total(collector))
-
-        return output_lines
+        return [
+            rule_generation_table(
+                step_title(self.title, "removals"),
+                collector,
+                rows,
+                label_header="Versions",
+                found_header="Removals found",
+            ),
+        ]

@@ -2,7 +2,7 @@
 
 Processors run after analyzers in the generator pipeline, transforming
 analysis data (e.g., class hierarchy, deprecation markers) into Semgrep
-rule definitions.
+rule definitions, then filtering and normalizing the rules as a whole.
 """
 
 from octoscanner.generator.pipeline_step import PipelineStep
@@ -16,7 +16,7 @@ from .python.settings.processor import PythonSettingsProcessor
 from .python.signatures.processor import PythonSignaturesProcessor
 from .python.symbols.processor import PythonSymbolsBreakingProcessor, PythonSymbolsDeprecationProcessor
 
-PROCESSORS: list[PipelineStep] = [
+GENERATION_PROCESSORS: list[PipelineStep] = [
     PythonSymbolsDeprecationProcessor(),
     PythonSymbolsBreakingProcessor(),
     PythonSignaturesProcessor(),
@@ -24,9 +24,17 @@ PROCESSORS: list[PipelineStep] = [
     PythonCompatibilityProcessor(),
     PythonControlPropertiesProcessor(),
     PythonHooksProcessor(),
+]
+"""Processors that generate the rules, in the order they must run."""
+
+FILTERING_PROCESSORS: list[PipelineStep] = [
     IgnoredRefsProcessor(),
+]
+"""Processors that filter the rules, in the order they must run."""
+
+NORMALIZATION_PROCESSORS: list[PipelineStep] = [
     NormalizationProcessor(),
 ]
-"""Pipeline processors, in the order they must run."""
+"""Processors that normalize the rules, in the order they must run."""
 
-__all__ = ["PROCESSORS"]
+__all__ = ["FILTERING_PROCESSORS", "GENERATION_PROCESSORS", "NORMALIZATION_PROCESSORS"]

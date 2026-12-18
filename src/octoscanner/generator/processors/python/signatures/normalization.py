@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from packaging.version import Version
 
 from octoscanner.generator.analyzers.python.griffe_utils import griffe_class_name, griffe_module_path
-from octoscanner.generator.processors.formatting import format_section
+from octoscanner.generator.processors.models import NormalizationPassResult, ReworkedRule, RuleRework
 from octoscanner.generator.processors.python.models import SignatureBreakage, SignatureBreakageKind
 from octoscanner.generator.processors.python.receivers import get_receivers_map
 from octoscanner.generator.rules.identity import pattern_sig_from_rule, ref_from_rule, rules_by_ref, since_from_rule
@@ -97,7 +97,7 @@ def _restate_signature_change_rule(rule: dict, state: PipelineState) -> dict | N
     return make_rule(rule["id"], restated_breakage, receivers_map) or rule
 
 
-def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
+def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> NormalizationPassResult:
     """Drop signature change rules superseded by a corresponding removal rule.
 
     A removal rule already covers every use of a member, so a signature change
@@ -107,7 +107,7 @@ def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> li
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the dropped rules.
+        NormalizationPassResult: What the pass does, and the rules it dropped.
 
     """
     removal_by_ref = rules_by_ref(state.rules[RuleFile.python_symbols_breaking])
@@ -117,49 +117,52 @@ def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> li
         lambda rule: ref_from_rule(rule) in removal_by_ref,
     )
 
-    return format_section(
-        f"Signature change rules superseded by removals ({len(superseded_rules)} rules "
-        "whose member was later removed):",
-        [f"{rule['id']} -> {removal_by_ref[ref_from_rule(rule)]['id']}" for rule in superseded_rules],
+    return NormalizationPassResult(
+        "Signature changes of members removed in a later version",
+        [
+            ReworkedRule.from_rule(
+                RuleFile.python_signatures_breaking,
+                rule,
+                RuleRework.DROPPED,
+                superseded_by=removal_by_ref[ref_from_rule(rule)]["id"],
+            )
+            for rule in superseded_rules
+        ],
     )
 
 
-def restate_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
+def restate_python_signatures_breaking_rules(state: PipelineState) -> NormalizationPassResult:
     """Restate signature change rules for the latest OctoPrint version.
 
     Args:
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the rewritten rules and the dropped ones.
+        NormalizationPassResult: What the pass does, and the rules it changed by
+            restating them or dropped.
 
     """
-    restated_rules, rewritten_ids, stale_ids = [], [], []
+    restated_rules, reworked_rules = [], []
 
     for rule in state.rules[RuleFile.python_signatures_breaking]:
         restated_rule = _restate_signature_change_rule(rule, state)
         if restated_rule is None:
-            stale_ids.append(rule["id"])
+            reworked_rules.append(
+                ReworkedRule.from_rule(RuleFile.python_signatures_breaking, rule, RuleRework.DROPPED),
+            )
             continue
         if restated_rule != rule:
-            rewritten_ids.append(rule["id"])
+            reworked_rules.append(
+                ReworkedRule.from_rule(RuleFile.python_signatures_breaking, rule, RuleRework.RESTATED),
+            )
         restated_rules.append(restated_rule)
 
     state.rules[RuleFile.python_signatures_breaking] = restated_rules
 
-    return [
-        *format_section(
-            f"Rewritten signature change rules ({len(rewritten_ids)} rules updated for {state.latest_version}):",
-            rewritten_ids,
-        ),
-        *format_section(
-            f"Stale signature change rules ({len(stale_ids)} rules no longer valid in {state.latest_version}):",
-            stale_ids,
-        ),
-    ]
+    return NormalizationPassResult(f"Signature changes restated for {state.latest_version}", reworked_rules)
 
 
-def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> list[str]:
+def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> NormalizationPassResult:
     """Drop signature change rules matching the same code as another rule.
 
     Among the rules with the same patterns, the one with the earliest ``since``,
@@ -169,7 +172,7 @@ def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> lis
         state (PipelineState): Shared pipeline state.
 
     Returns:
-        list[str]: Log lines listing the dropped rules.
+        NormalizationPassResult: What the pass does, and the rules it dropped.
 
     """
     signature_change_rules = state.rules[RuleFile.python_signatures_breaking]
@@ -183,7 +186,15 @@ def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> lis
         lambda rule: kept_rule_by_pattern[pattern_sig_from_rule(rule)] is not rule,
     )
 
-    return format_section(
-        f"Duplicate signature change rules ({len(duplicate_rules)} rules matching the same code as another):",
-        [f"{rule['id']} -> {kept_rule_by_pattern[pattern_sig_from_rule(rule)]['id']}" for rule in duplicate_rules],
+    return NormalizationPassResult(
+        "Signature changes matching the same code as another rule",
+        [
+            ReworkedRule.from_rule(
+                RuleFile.python_signatures_breaking,
+                rule,
+                RuleRework.DROPPED,
+                superseded_by=kept_rule_by_pattern[pattern_sig_from_rule(rule)]["id"],
+            )
+            for rule in duplicate_rules
+        ],
     )
