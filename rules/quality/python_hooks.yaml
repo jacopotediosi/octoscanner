@@ -138,3 +138,27 @@ rules:
         `https://github.com/<user>/<repo>/releases/download/{target_version}/<asset>` for a
         release asset, so that each update installs the version offered to the user.
         See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-updatemethods.
+  - id: QLT-PY-HOOK-0004
+    message: >
+      This Software Update check sets `prerelease` to true, so every user gets prereleases
+      by default, without having chosen a prerelease channel.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A Software Update check that offers release channels and sets `prerelease`
+      - pattern-either:
+          - pattern: $FUNC(..., prerelease=$PRERELEASE, ..., stable_branch=$STABLE, ...)
+          - pattern: '{..., "prerelease": $PRERELEASE, ..., "stable_branch": $STABLE, ...}'
+          - pattern: '{..., **$BASE, ..., "prerelease": $PRERELEASE, ..., "stable_branch": $STABLE, ...}'
+      # to true
+      - metavariable-comparison:
+          metavariable: $PRERELEASE
+          comparison: $PRERELEASE == True
+      - focus-metavariable: $PRERELEASE
+    metadata:
+      type: quality
+      since: 1.5.0
+      suggestion: >
+        Remove `prerelease` and `prerelease_channel` from the check: OctoPrint sets them when
+        the user picks a release channel in its settings.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
