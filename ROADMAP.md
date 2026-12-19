@@ -20,9 +20,11 @@
     - [x] XSS: template autoescape disabled, PNotify injections, Knockout HTML bindings
 - [x] Breaking
     - [x] Packaging: plugin not declaring an OctoPrint plugin entry-point
+    - [x] Python stdlib: usages of removed python standard lib features
 - [x] Deprecation
     - [x] Templates: plugin using templates without prefix (legacy template loader)
     - [x] JS: usage of deprecated global variables or deprecated viewmodels
+    - [x] Python stdlib: usages of deprecated python standard lib features
 - [ ] Quality
     - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
     - [x] Hooks: softwareupdate hook not implemented or implemented wrong

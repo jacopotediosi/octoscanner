@@ -1,0 +1,294 @@
+# Octoscanner deprecation rules: Python stdlib
+# Checked against the Python standard library up to Python 3.15.
+
+# Shared by the rules below
+# Skip the code guarded by a try statement or by a condition, e.g. a fallback for older versions
+_in_try: &in_try |
+  try:
+      ...
+  except ...:
+      ...
+_in_if: &in_if |
+  if $CONDITION:
+      ...
+
+rules:
+  - id: DEP-PY-STD-0001
+    message: >
+      Python 2.3 deprecated `tempfile.mktemp()` because it is insecure: another process can
+      create a file with the returned name before the plugin does.
+    languages: [python]
+    severity: MEDIUM
+    pattern: tempfile.mktemp
+    metadata:
+      type: deprecation
+      since: 1.4.0
+      suggestion: >
+        Use `tempfile.NamedTemporaryFile()`, or `tempfile.mkstemp()` and close the file
+        descriptor that it returns, instead. If a function needs a file name to create the
+        file itself, give it a name inside a folder from `tempfile.mkdtemp()`. See
+        https://docs.python.org/2.7/library/tempfile.html#tempfile.mktemp.
+  - id: DEP-PY-STD-0002
+    message: >
+      Python 3.3 deprecated `warn()`, an alias of `warning()`.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: logging.warn(...)
+      - pattern: logging.getLogger(...).warn(...)
+      - patterns:
+          - pattern: $LOGGER.warn(...)
+          - metavariable-regex:
+              metavariable: $LOGGER
+              regex: |-
+                (?xi)
+                ^ (?: .* [._] )? log $    # log, _log, self.log, self._log
+                | ^ .* logger $           # logger, self._logger, self._console_logger
+    metadata:
+      type: deprecation
+      since: 1.4.0
+      suggestion: >
+        Use `warning()` instead. See
+        https://docs.python.org/3.3/library/logging.html#logging.Logger.warning.
+  - id: DEP-PY-STD-0003
+    message: >
+      Python 3.2 deprecated `zipfile.BadZipfile`, an alias of `zipfile.BadZipFile`.
+    languages: [python]
+    severity: MEDIUM
+    pattern: zipfile.BadZipfile
+    metadata:
+      type: deprecation
+      since: 1.4.0
+      suggestion: >
+        Use `zipfile.BadZipFile`, with a capital `F`, instead. See
+        https://docs.python.org/3.2/library/zipfile.html#zipfile.BadZipfile.
+  - id: DEP-PY-STD-0004
+    message: >
+      Python 3.6 and 3.7 deprecated the `ssl.PROTOCOL_SSLv23` and `ssl.PROTOCOL_TLSv1*`
+      constants and the `ssl.OP_NO_SSL*` and `ssl.OP_NO_TLS*` options.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      - pattern-either:
+          - pattern: ssl.PROTOCOL_SSLv23
+          - pattern: ssl.PROTOCOL_TLSv1
+          - pattern: ssl.PROTOCOL_TLSv1_1
+          - pattern: ssl.PROTOCOL_TLSv1_2
+          - pattern: ssl.OP_NO_SSLv2
+          - pattern: ssl.OP_NO_SSLv3
+          - pattern: ssl.OP_NO_TLSv1
+          - pattern: ssl.OP_NO_TLSv1_1
+          - pattern: ssl.OP_NO_TLSv1_2
+          - pattern: ssl.OP_NO_TLSv1_3
+      - pattern-not-inside: *in_try
+    metadata:
+      type: deprecation
+      since: 1.4.0
+      suggestion: >
+        Use `ssl.PROTOCOL_TLS_CLIENT` or `ssl.PROTOCOL_TLS_SERVER` with the context's
+        `minimum_version` and `maximum_version` instead, e.g.
+        `context.minimum_version = ssl.TLSVersion.TLSv1_2`. See
+        https://docs.python.org/3.6/library/ssl.html#ssl.PROTOCOL_TLSv1 and
+        https://docs.python.org/3.7/library/ssl.html#ssl.OP_NO_TLSv1.
+  - id: DEP-PY-STD-0005
+    message: >
+      Python 3.10 deprecated the camelCase functions and methods of `threading`.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: threading.currentThread
+      - pattern: threading.activeCount
+      - pattern: threading.current_thread().getName()
+      - pattern: threading.current_thread().setName(...)
+      - pattern: $EVENT.isSet()
+      - pattern: $THREAD.setDaemon(...)
+      - pattern: $THREAD.isDaemon()
+      - pattern: $CONDITION.notifyAll()
+    metadata:
+      type: deprecation
+      since: 1.8.0
+      suggestion: >
+        Use `current_thread()`, `active_count()`, `is_set()` and `notify_all()` instead, and
+        the `daemon` and `name` attributes instead of `setDaemon()`, `isDaemon()`,
+        `getName()` and `setName()`. See
+        https://docs.python.org/3.10/whatsnew/3.10.html#deprecated.
+  - id: DEP-PY-STD-0006
+    message: >
+      Python 3.10 deprecated `ssl.PROTOCOL_TLS`, `ssl.SSLContext()` without a protocol and the
+      `ssl.TLSVersion` members older than TLS 1.2.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: ssl.PROTOCOL_TLS
+      - pattern: ssl.SSLContext()
+      - pattern: ssl.TLSVersion.SSLv3
+      - pattern: ssl.TLSVersion.TLSv1
+      - pattern: ssl.TLSVersion.TLSv1_1
+    metadata:
+      type: deprecation
+      since: 1.8.0
+      suggestion: >
+        Use `ssl.PROTOCOL_TLS_CLIENT` or `ssl.PROTOCOL_TLS_SERVER` instead, also where a
+        library takes the protocol as an argument, or `ssl.create_default_context()`, and set
+        the context's `minimum_version` to `ssl.TLSVersion.TLSv1_2` or later. See
+        https://docs.python.org/3.10/library/ssl.html#ssl.PROTOCOL_TLS and
+        https://docs.python.org/3.10/library/ssl.html#ssl.TLSVersion.
+  - id: DEP-PY-STD-0007
+    message: >
+      Python 3.12 deprecated `datetime.utcnow()` and `datetime.utcfromtimestamp()`:
+      they return naive datetimes, which are easy to mistake for local time.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: datetime.datetime.utcnow
+      - pattern: datetime.datetime.utcfromtimestamp
+    metadata:
+      type: deprecation
+      since: 1.10.0
+      suggestion: >
+        Use timezone-aware datetimes instead, e.g. `datetime.now(timezone.utc)` or
+        `datetime.fromtimestamp(timestamp, timezone.utc)`, and update the code that compares
+        them with naive datetimes or appends a `Z` to their `isoformat()`, which already ends
+        with `+00:00`. See
+        https://docs.python.org/3.12/library/datetime.html#datetime.datetime.utcnow.
+  - id: DEP-PY-STD-0008
+    message: >
+      Python 3.12 deprecated `calendar.January` and `calendar.February`.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: calendar.January
+      - pattern: calendar.February
+    metadata:
+      type: deprecation
+      since: 1.10.0
+      suggestion: >
+        Use `calendar.JANUARY` and `calendar.FEBRUARY` instead. See
+        https://docs.python.org/3.12/whatsnew/3.12.html#deprecated.
+  - id: DEP-PY-STD-0009
+    message: >
+      Python 3.14 deprecated `codecs.open()`.
+    languages: [python]
+    severity: MEDIUM
+    pattern: codecs.open
+    metadata:
+      type: deprecation
+      since: 2.0.0
+      suggestion: >
+        Use the built-in `open()` in text mode instead, with the `encoding` argument and
+        `newline=""`, e.g. `open(path, encoding="utf-8", newline="")`. Without `newline=""`,
+        `open()` reads `\r\n` line endings as `\n`, unlike `codecs.open()`: with CRLF files
+        each line is one character shorter, which breaks byte counts and file offsets computed
+        from the text. Remove any `b` from the mode, because the built-in `open()` doesn't
+        accept an encoding in binary mode. See
+        https://docs.python.org/3.14/library/codecs.html#codecs.open.
+  - id: DEP-PY-STD-0010
+    message: >
+      Python 3.15 deprecated `os.path.commonprefix()`: it works a character at a time, e.g. it
+      returns `/usr/l` for `/usr/lib` and `/usr/local/lib`, so it isn't safe to use for path
+      prefixes and makes it easy to introduce path traversal vulnerabilities.
+    languages: [python]
+    severity: MEDIUM
+    pattern: os.path.commonprefix
+    metadata:
+      type: deprecation
+      since: 2.0.0
+      suggestion: >
+        Use `os.path.commonpath()` on paths resolved with `os.path.realpath()` instead, e.g.
+        `os.path.commonpath([folder, path]) == folder` to check that `path` is inside
+        `folder`. See https://docs.python.org/3.15/library/os.path.html#os.path.commonprefix.
+  - id: DEP-PY-STD-0011
+    message: >
+      Python 3.15 deprecated the `profile` module, and Python 3.17 will remove it.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      - pattern-either:
+          - pattern: import $MODULE
+          - pattern: from $MODULE import $NAME
+      - metavariable-regex: {metavariable: $MODULE, regex: '^profile$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: deprecation
+      since: 2.0.0
+      suggestion: >
+        Use `cProfile` instead, which has the same interface. See
+        https://docs.python.org/3.15/library/profile.html#module-profile.
+  - id: DEP-PY-STD-0012
+    message: >
+      Python 3.14 deprecated the `nturl2path` module, and Python 3.19 will remove it.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      - pattern-either:
+          - pattern: import $MODULE
+          - pattern: from $MODULE import $NAME
+      - metavariable-regex: {metavariable: $MODULE, regex: '^nturl2path$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: deprecation
+      since: 2.0.0
+      suggestion: >
+        Use `urllib.request.url2pathname()` and `urllib.request.pathname2url()` instead. See
+        https://docs.python.org/3.14/whatsnew/3.14.html#deprecated.
+  - id: DEP-PY-STD-0013
+    message: >
+      Python 3.14 deprecated this name, and Python 3.16 will remove it.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: asyncio.AbstractEventLoopPolicy
+      - pattern: asyncio.DefaultEventLoopPolicy
+      - pattern: asyncio.WindowsSelectorEventLoopPolicy
+      - pattern: asyncio.WindowsProactorEventLoopPolicy
+      - pattern: asyncio.get_event_loop_policy
+      - pattern: asyncio.set_event_loop_policy
+      - pattern: asyncio.iscoroutinefunction
+      - pattern: shutil.ExecError
+    metadata:
+      type: deprecation
+      since: 2.0.0
+      suggestion: >
+        Use `inspect.iscoroutinefunction()` instead of `asyncio.iscoroutinefunction()`, and
+        `RuntimeError` instead of `shutil.ExecError`. Instead of an event loop policy, pass the
+        event loop class as `loop_factory` to `asyncio.Runner` (Python 3.11 and later) or
+        `asyncio.run()` (Python 3.12 and later). See
+        https://docs.python.org/3.14/whatsnew/3.14.html#deprecated.
+  - id: DEP-PY-STD-0014
+    message: >
+      Python 3.14 or 3.15 deprecated this version attribute, and Python 3.20 will remove it.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      - pattern: argparse.__version__
+      - pattern: csv.__version__
+      - pattern: ctypes.__version__
+      - pattern: ctypes.macholib.__version__
+      - pattern: decimal.__version__
+      - pattern: http.server.__version__
+      - pattern: imaplib.__version__
+      - pattern: ipaddress.__version__
+      - pattern: json.__version__
+      - pattern: logging.__version__
+      - pattern: logging.__date__
+      - pattern: optparse.__version__
+      - pattern: platform.__version__
+      - pattern: re.__version__
+      - pattern: socketserver.__version__
+      - pattern: tabnanny.__version__
+      - pattern: tarfile.version
+      - pattern: tkinter.font.__version__
+      - pattern: tkinter.ttk.__version__
+      - pattern: wsgiref.simple_server.__version__
+      - pattern: xml.etree.ElementTree.VERSION
+      - pattern: xml.sax.expatreader.version
+      - pattern: xml.sax.handler.version
+      - pattern: zlib.__version__
+    metadata:
+      type: deprecation
+      since: 2.0.0
+      suggestion: >
+        Use `sys.version_info` instead, or `decimal.SPEC_VERSION` for `decimal`. See
+        https://docs.python.org/3.15/deprecations/index.html#pending-removal-in-python-3-20.

@@ -1,0 +1,1328 @@
+# Octoscanner breaking rules: Python stdlib
+# Checked against the Python standard library up to Python 3.15.
+
+# Shared by the rules below
+# Skip the imports guarded by a try statement or by a condition
+_in_try: &in_try |
+  try:
+      ...
+  except ...:
+      ...
+_in_if: &in_if |
+  if $CONDITION:
+      ...
+# Skip the uses guarded by a check on the Python version or on the name, e.g. with `hasattr()`
+_in_version_check: &in_version_check |
+  if <... sys.version_info ...>:
+      ...
+_in_hasattr_check: &in_hasattr_check |
+  if <... hasattr(...) ...>:
+      ...
+# Only the names written after a dot: Semgrep also matches the names imported with `from`,
+# which are flagged on their import
+_dotted_name: &dotted_name (?<![\w.])\w+(?:\s*\.\s*\w+)+
+
+rules:
+  - id: BRK-PY-STD-0001
+    message: >
+      Python 3.0 renamed or removed this module or name, so this import fails on Python 3.0
+      and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex:
+                  metavariable: $MODULE
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        __builtin__ | _winreg | anydbm | audiodev | BaseHTTPServer | Bastion | bsddb |
+                        bsddb185 | Canvas | CGIHTTPServer | cl | commands | compiler | ConfigParser | Cookie |
+                        cookielib | copy_reg | cPickle | cStringIO | dbhash | Dialog | dircache | dl |
+                        DocXMLRPCServer | dumbdbm | dummy_thread | email\.base64MIME | email\.Charset |
+                        email\.Encoders | email\.Errors | email\.FeedParser | email\.Generator |
+                        email\.Header | email\.Iterators | email\.Message | email\.MIMEAudio |
+                        email\.MIMEBase | email\.MIMEImage | email\.MIMEMessage | email\.MIMEMultipart |
+                        email\.MIMENonMultipart | email\.MIMEText | email\.Parser | email\.quopriMIME |
+                        email\.Utils | exceptions | FileDialog | fpformat | future_builtins | gdbm | hotshot |
+                        htmlentitydefs | htmllib | HTMLParser | httplib | ihooks | imageop | imputil |
+                        linuxaudiodev | markupbase | md5 | mhlib | mimetools | MimeWriter | mimify |
+                        multifile | mutex | new | popen2 | posixfile | Queue | repr | rexec | rfc822 |
+                        robotparser | ScrolledText | sets | sha | SimpleDialog | SimpleHTTPServer |
+                        SimpleXMLRPCServer | SocketServer | sre | statvfs | StringIO | stringold | strop |
+                        sunaudio | sunaudiodev | thread | timing | Tix | tkColorChooser | tkCommonDialog |
+                        Tkconstants | Tkdnd | tkFileDialog | tkFont | Tkinter | tkMessageBox |
+                        tkSimpleDialog | toaiff | ttk | urllib2 | urlparse | user | UserDict | UserList |
+                        UserString | whichdb | xmllib | xmlrpclib
+                    ) (?: \. | $ )
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:email)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        base64MIME | Charset | Encoders | Errors | FeedParser | Generator | Header |
+                        Iterators | Message | MIMEAudio | MIMEBase | MIMEImage | MIMEMessage | MIMEMultipart |
+                        MIMENonMultipart | MIMEText | Parser | quopriMIME | Utils
+                    ) $
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:hashlib)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:algorithms)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:itertools)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:ifilter|ifilterfalse|imap|izip|izip_longest)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:ntpath|os\.path|posixpath)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:walk)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:operator)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        delslice | div | getslice | idiv | irepeat | isCallable | isMappingType |
+                        isNumberType | isSequenceType | repeat | sequenceIncludes | setslice
+                    ) $
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:os)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:getcwdu|popen2|popen3|popen4|tempnam|tmpfile|tmpnam)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:plistlib)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:readPlistFromString|writePlistToString)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:random)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:jumpahead|WichmannHill)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:string)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        atof | atof_error | atoi | atoi_error | atol | atol_error | capitalize | center |
+                        count | expandtabs | find | index | index_error | join | joinfields | letters |
+                        ljust | lower | lowercase | lstrip | replace | rfind | rindex | rjust | rsplit |
+                        rstrip | split | splitfields | strip | swapcase | translate | upper | uppercase |
+                        zfill
+                    ) $
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:sys)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        exc_clear | exc_traceback | exc_type | exc_value | exitfunc | long_info | maxint |
+                        py3kwarning | setdefaultencoding | subversion
+                    ) $
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:types)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        BooleanType | BufferType | ClassType | ComplexType | DictionaryType | DictProxyType |
+                        DictType | FileType | FloatType | InstanceType | IntType | ListType | LongType |
+                        ObjectType | SliceType | StringType | StringTypes | TupleType | TypeType |
+                        UnboundMethodType | UnicodeType | XRangeType
+                    ) $
+          # Python 3's `urllib` is a package with only these submodules, so any other name is a
+          # Python 2 `urllib` function or class
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:urllib)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?!(?:error|parse|request|response|robotparser)$)
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise import its Python 3
+        replacement instead and adapt the code that uses it, e.g. `queue` instead of `Queue`,
+        `io.StringIO` instead of `StringIO.StringIO`, or `urllib.parse.urlencode()` instead of
+        `urllib.urlencode()`. If there is none, rewrite the code that uses it. See
+        https://docs.python.org/3.0/whatsnew/3.0.html#library-changes.
+  - id: BRK-PY-STD-0002
+    message: >
+      Python 3.0 renamed or removed this name, so this code fails on Python 3.0 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: email.base64MIME
+          - pattern: email.Charset
+          - pattern: email.Encoders
+          - pattern: email.Errors
+          - pattern: email.FeedParser
+          - pattern: email.Generator
+          - pattern: email.Header
+          - pattern: email.Iterators
+          - pattern: email.Message
+          - pattern: email.MIMEAudio
+          - pattern: email.MIMEBase
+          - pattern: email.MIMEImage
+          - pattern: email.MIMEMessage
+          - pattern: email.MIMEMultipart
+          - pattern: email.MIMENonMultipart
+          - pattern: email.MIMEText
+          - pattern: email.Parser
+          - pattern: email.quopriMIME
+          - pattern: email.Utils
+          - pattern: hashlib.algorithms
+          - pattern: itertools.ifilter
+          - pattern: itertools.ifilterfalse
+          - pattern: itertools.imap
+          - pattern: itertools.izip
+          - pattern: itertools.izip_longest
+          - pattern: ntpath.walk
+          - pattern: operator.delslice
+          - pattern: operator.div
+          - pattern: operator.getslice
+          - pattern: operator.idiv
+          - pattern: operator.irepeat
+          - pattern: operator.isCallable
+          - pattern: operator.isMappingType
+          - pattern: operator.isNumberType
+          - pattern: operator.isSequenceType
+          - pattern: operator.repeat
+          - pattern: operator.sequenceIncludes
+          - pattern: operator.setslice
+          - pattern: os.getcwdu
+          - pattern: os.popen2
+          - pattern: os.popen3
+          - pattern: os.popen4
+          - pattern: os.tempnam
+          - pattern: os.tmpfile
+          - pattern: os.tmpnam
+          - pattern: os.path.walk
+          - pattern: plistlib.readPlistFromString
+          - pattern: plistlib.writePlistToString
+          - pattern: posixpath.walk
+          - pattern: random.jumpahead
+          - pattern: random.WichmannHill
+          - pattern: string.atof
+          - pattern: string.atof_error
+          - pattern: string.atoi
+          - pattern: string.atoi_error
+          - pattern: string.atol
+          - pattern: string.atol_error
+          - pattern: string.index_error
+          - pattern: string.joinfields
+          - pattern: string.letters
+          - pattern: string.lowercase
+          - pattern: string.splitfields
+          - pattern: string.uppercase
+          - pattern: sys.exc_clear
+          - pattern: sys.exc_traceback
+          - pattern: sys.exc_type
+          - pattern: sys.exc_value
+          - pattern: sys.exitfunc
+          - pattern: sys.long_info
+          - pattern: sys.maxint
+          - pattern: sys.py3kwarning
+          - pattern: sys.setdefaultencoding
+          - pattern: sys.subversion
+          - pattern: types.BooleanType
+          - pattern: types.BufferType
+          - pattern: types.ClassType
+          - pattern: types.ComplexType
+          - pattern: types.DictionaryType
+          - pattern: types.DictProxyType
+          - pattern: types.DictType
+          - pattern: types.FileType
+          - pattern: types.FloatType
+          - pattern: types.InstanceType
+          - pattern: types.IntType
+          - pattern: types.ListType
+          - pattern: types.LongType
+          - pattern: types.ObjectType
+          - pattern: types.SliceType
+          - pattern: types.StringType
+          - pattern: types.StringTypes
+          - pattern: types.TupleType
+          - pattern: types.TypeType
+          - pattern: types.UnboundMethodType
+          - pattern: types.UnicodeType
+          - pattern: types.XRangeType
+          - pattern: urllib.addbase
+          - pattern: urllib.addclosehook
+          - pattern: urllib.addinfo
+          - pattern: urllib.addinfourl
+          - pattern: urllib.basejoin
+          - pattern: urllib.ContentTooShortError
+          - pattern: urllib.FancyURLopener
+          - pattern: urllib.ftperrors
+          - pattern: urllib.ftpwrapper
+          - pattern: urllib.getproxies
+          - pattern: urllib.localhost
+          - pattern: urllib.pathname2url
+          - pattern: urllib.proxy_bypass
+          - pattern: urllib.quote
+          - pattern: urllib.quote_plus
+          - pattern: urllib.splitattr
+          - pattern: urllib.splithost
+          - pattern: urllib.splitnport
+          - pattern: urllib.splitpasswd
+          - pattern: urllib.splitport
+          - pattern: urllib.splitquery
+          - pattern: urllib.splittag
+          - pattern: urllib.splittype
+          - pattern: urllib.splituser
+          - pattern: urllib.splitvalue
+          - pattern: urllib.thishost
+          - pattern: urllib.unquote
+          - pattern: urllib.unquote_plus
+          - pattern: urllib.unwrap
+          - pattern: urllib.url2pathname
+          - pattern: urllib.urlcleanup
+          - pattern: urllib.urlencode
+          - pattern: urllib.urlopen
+          - pattern: urllib.URLopener
+          - pattern: urllib.urlretrieve
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Use its Python 3 replacement instead, e.g. `string.ascii_letters` instead of
+        `string.letters`, `sys.maxsize` instead of `sys.maxint`, or `urllib.parse.urlencode()`
+        instead of `urllib.urlencode()`. See
+        https://docs.python.org/3.0/whatsnew/3.0.html#library-changes.
+  - id: BRK-PY-STD-0003
+    message: >
+      Python 3.2 removed this name, so this import fails on Python 3.2 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:contextlib)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:nested)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:string)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:maketrans)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. a `with` statement with several context managers instead of
+        `contextlib.nested()`, or `str.maketrans()` instead of `string.maketrans()`. See
+        https://docs.python.org/3.2/whatsnew/3.2.html#porting-to-python-3-2.
+  - id: BRK-PY-STD-0004
+    message: >
+      Python 3.2 removed this name, so this code fails on Python 3.2 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: contextlib.nested
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Use a `with` statement with several context managers instead of `contextlib.nested()`.
+        See https://docs.python.org/3.2/whatsnew/3.2.html#porting-to-python-3-2.
+  - id: BRK-PY-STD-0005
+    message: >
+      Python 3.3 removed this name, so this import fails on Python 3.3 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:time)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:accept2dyear)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise rewrite the code that uses
+        it. See https://docs.python.org/3.3/whatsnew/3.3.html#porting-python-code.
+  - id: BRK-PY-STD-0006
+    message: >
+      Python 3.3 removed this name, so this code fails on Python 3.3 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: time.accept2dyear
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Rewrite the code that uses it. See
+        https://docs.python.org/3.3/whatsnew/3.3.html#porting-python-code.
+  - id: BRK-PY-STD-0007
+    message: >
+      Python 3.5 removed this name, so this import fails on Python 3.5 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:asyncio)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:JoinableQueue)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:ftplib)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:Netrc)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:html\.parser)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:HTMLParseError)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `asyncio.Queue` instead of `asyncio.JoinableQueue`, or the `netrc` module instead
+        of `ftplib.Netrc`. If there is none, rewrite the code that uses it. See
+        https://docs.python.org/3.5/whatsnew/3.5.html.
+  - id: BRK-PY-STD-0008
+    message: >
+      Python 3.5 removed this name, so this code fails on Python 3.5 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: asyncio.JoinableQueue
+          - pattern: ftplib.Netrc
+          - pattern: html.parser.HTMLParseError
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Use its replacement instead, e.g. `asyncio.Queue` instead of `asyncio.JoinableQueue`,
+        or the `netrc` module instead of `ftplib.Netrc`. If there is none, rewrite the code
+        that uses it. See https://docs.python.org/3.5/whatsnew/3.5.html.
+  - id: BRK-PY-STD-0009
+    message: >
+      Python 3.6 removed this module or name, so this import fails on Python 3.6 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:CDROM|DLFCN|IN|TYPES)(?:\.|$)'}
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:inspect)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:getmoduleinfo|ModuleInfo)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `inspect.getmodulename()` instead of `inspect.getmoduleinfo()`. If there is none,
+        rewrite the code that uses it. See
+        https://docs.python.org/3.6/whatsnew/3.6.html#removed.
+  - id: BRK-PY-STD-0010
+    message: >
+      Python 3.6 removed this name, so this code fails on Python 3.6 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: inspect.getmoduleinfo
+          - pattern: inspect.ModuleInfo
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Use `inspect.getmodulename()` instead of `inspect.getmoduleinfo()`. See
+        https://docs.python.org/3.6/whatsnew/3.6.html#removed.
+  - id: BRK-PY-STD-0011
+    message: >
+      Python 3.7 removed this module or name, so this import fails on Python 3.7 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:fpectl|macurl2path)(?:\.|$)'}
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:asyncio)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:selectors)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:ntpath|os\.path|posixpath)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:splitunc)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:os)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:errno|stat_float_times)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:plistlib)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:Dict|Plist)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `import errno` instead of `os.errno`, or `os.path.splitdrive()` instead of
+        `os.path.splitunc()`. If there is none, rewrite the code that uses it. See
+        https://docs.python.org/3.7/whatsnew/3.7.html.
+  - id: BRK-PY-STD-0012
+    message: >
+      Python 3.7 removed this name, so this code fails on Python 3.7 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: asyncio.selectors
+          - pattern: ntpath.splitunc
+          - pattern: os.errno
+          - pattern: os.stat_float_times
+          - pattern: os.path.splitunc
+          - pattern: plistlib.Dict
+          - pattern: plistlib.Plist
+          - pattern: posixpath.splitunc
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Use its replacement instead, e.g. `import errno` instead of `os.errno`, or
+        `os.path.splitdrive()` instead of `os.path.splitunc()`. If there is none, rewrite the
+        code that uses it. See https://docs.python.org/3.7/whatsnew/3.7.html.
+  - id: BRK-PY-STD-0013
+    message: >
+      Python 3.8 removed this module or name, so this import fails on Python 3.8 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:macpath)(?:\.|$)'}
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:cgi)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:escape|parse_qs|parse_qsl)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:platform)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:DEV_NULL|dist|linux_distribution|popen)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:sys)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:get_coroutine_wrapper|set_coroutine_wrapper)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:tarfile)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:filemode)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:time)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:clock)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `time.perf_counter()` or `time.process_time()` instead of `time.clock()`, or
+        `html.escape()` instead of `cgi.escape()`. If there is none, rewrite the code that
+        uses it. See https://docs.python.org/3.8/whatsnew/3.8.html#api-and-feature-removals.
+  - id: BRK-PY-STD-0014
+    message: >
+      Python 3.8 removed this name, so this code fails on Python 3.8 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: cgi.escape
+          - pattern: cgi.parse_qs
+          - pattern: cgi.parse_qsl
+          - pattern: platform.DEV_NULL
+          - pattern: platform.dist
+          - pattern: platform.linux_distribution
+          - pattern: platform.popen
+          - pattern: sys.get_coroutine_wrapper
+          - pattern: sys.set_coroutine_wrapper
+          - pattern: tarfile.filemode
+          - pattern: time.clock
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.4.0
+      suggestion: >
+        Use its replacement instead, e.g. `time.perf_counter()` or `time.process_time()`
+        instead of `time.clock()`, or `html.escape()` instead of `cgi.escape()`. If there is
+        none, rewrite the code that uses it. See
+        https://docs.python.org/3.8/whatsnew/3.8.html#api-and-feature-removals.
+  - id: BRK-PY-STD-0015
+    message: >
+      Python 3.9 removed this module or name, so this import fails on Python 3.9 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex:
+                  metavariable: $MODULE
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        _dummy_thread | dummy_threading
+                    ) (?: \. | $ )
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:aifc|sunau|wave)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:openfp)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:base64)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:decodestring|encodestring)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:fractions)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:gcd)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:plistlib)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:Data|readPlist|readPlistFromBytes|writePlist|writePlistToBytes)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:sys)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:callstats|getcheckinterval|setcheckinterval)$
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.8.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise import its replacement
+        instead, e.g. `base64.encodebytes()` instead of `base64.encodestring()`, or
+        `math.gcd()` instead of `fractions.gcd()`. If there is none, rewrite the code that
+        uses it. See https://docs.python.org/3.9/whatsnew/3.9.html#removed.
+  - id: BRK-PY-STD-0016
+    message: >
+      Python 3.9 removed this name or method, so this code fails on Python 3.9 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - patterns:
+              - pattern-either:
+                  - pattern: aifc.openfp
+                  - pattern: asyncio.Task.all_tasks
+                  - pattern: asyncio.Task.current_task
+                  - pattern: base64.decodestring
+                  - pattern: base64.encodestring
+                  - pattern: fractions.gcd
+                  - pattern: plistlib.Data
+                  - pattern: plistlib.readPlist
+                  - pattern: plistlib.readPlistFromBytes
+                  - pattern: plistlib.writePlist
+                  - pattern: plistlib.writePlistToBytes
+                  - pattern: sunau.openfp
+                  - pattern: sys.callstats
+                  - pattern: sys.getcheckinterval
+                  - pattern: sys.setcheckinterval
+                  - pattern: wave.openfp
+              - pattern-regex: *dotted_name
+          # Removed methods
+          - pattern: $THREAD.isAlive
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.8.0
+      suggestion: >
+        Use its replacement instead, e.g. `is_alive()` instead of the threads' `isAlive()`, or
+        `base64.encodebytes()` instead of `base64.encodestring()`. See
+        https://docs.python.org/3.9/whatsnew/3.9.html#removed.
+  - id: BRK-PY-STD-0017
+    message: >
+      Python 3.10 removed this module or name, so this import fails on Python 3.10 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:formatter|parser|symbol)(?:\.|$)'}
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:collections)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        AsyncGenerator | AsyncIterable | AsyncIterator | Awaitable | ByteString | Callable |
+                        Collection | Container | Coroutine | Generator | Hashable | ItemsView | Iterable |
+                        Iterator | KeysView | Mapping | MappingView | MutableMapping | MutableSequence |
+                        MutableSet | Reversible | Sequence | Set | Sized | ValuesView
+                    ) $
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.8.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise import its replacement
+        instead, e.g. the abstract base classes from `collections.abc` instead of
+        `collections`, or the `ast` module instead of `parser`. If there is none, rewrite the
+        code that uses it. See https://docs.python.org/3.10/whatsnew/3.10.html#removed.
+  - id: BRK-PY-STD-0018
+    message: >
+      Python 3.10 removed this name, so this code fails on Python 3.10 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: collections.AsyncGenerator
+          - pattern: collections.AsyncIterable
+          - pattern: collections.AsyncIterator
+          - pattern: collections.Awaitable
+          - pattern: collections.ByteString
+          - pattern: collections.Callable
+          - pattern: collections.Collection
+          - pattern: collections.Container
+          - pattern: collections.Coroutine
+          - pattern: collections.Generator
+          - pattern: collections.Hashable
+          - pattern: collections.ItemsView
+          - pattern: collections.Iterable
+          - pattern: collections.Iterator
+          - pattern: collections.KeysView
+          - pattern: collections.Mapping
+          - pattern: collections.MappingView
+          - pattern: collections.MutableMapping
+          - pattern: collections.MutableSequence
+          - pattern: collections.MutableSet
+          - pattern: collections.Reversible
+          - pattern: collections.Sequence
+          - pattern: collections.Set
+          - pattern: collections.Sized
+          - pattern: collections.ValuesView
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.8.0
+      suggestion: >
+        Use the abstract base classes from `collections.abc` instead of `collections`. See
+        https://docs.python.org/3.10/whatsnew/3.10.html#removed.
+  - id: BRK-PY-STD-0019
+    message: >
+      Python 3.11 removed this module or name, so this import fails on Python 3.11 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:binhex)(?:\.|$)'}
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:asyncio)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:coroutine)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:asyncio\.coroutines)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:coroutine|CoroWrapper)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:binascii)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:a2b_hqx|b2a_hqx|rlecode_hqx|rledecode_hqx)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:gettext)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:bind_textdomain_codeset|ldgettext|ldngettext|lgettext|lngettext)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:inspect)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:ArgSpec|formatargspec|getargspec)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.9.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `async def` instead of `@asyncio.coroutine`, or `inspect.signature()` instead of
+        `inspect.getargspec()`. If there is none, rewrite the code that uses it. See
+        https://docs.python.org/3.11/whatsnew/3.11.html#removed.
+  - id: BRK-PY-STD-0020
+    message: >
+      Python 3.11 removed this name, so this code fails on Python 3.11 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: asyncio.coroutine
+          - pattern: asyncio.coroutines.coroutine
+          - pattern: asyncio.coroutines.CoroWrapper
+          - pattern: binascii.a2b_hqx
+          - pattern: binascii.b2a_hqx
+          - pattern: binascii.rlecode_hqx
+          - pattern: binascii.rledecode_hqx
+          - pattern: gettext.bind_textdomain_codeset
+          - pattern: gettext.ldgettext
+          - pattern: gettext.ldngettext
+          - pattern: gettext.lgettext
+          - pattern: gettext.lngettext
+          - pattern: inspect.ArgSpec
+          - pattern: inspect.formatargspec
+          - pattern: inspect.getargspec
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.9.0
+      suggestion: >
+        Use its replacement instead, e.g. `inspect.signature()` or `inspect.getfullargspec()`
+        instead of `inspect.getargspec()`, or `async def` instead of `@asyncio.coroutine`. See
+        https://docs.python.org/3.11/whatsnew/3.11.html#removed.
+  - id: BRK-PY-STD-0021
+    message: >
+      Python 3.12 removed this module or name, so this import fails on Python 3.12 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex:
+                  metavariable: $MODULE
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        distutils\.bcppcompiler | distutils\.command\.register | distutils\.command\.upload |
+                        distutils\.config | distutils\.msvc9compiler | distutils\.msvccompiler
+                    ) (?: \. | $ )
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:configparser)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:SafeConfigParser)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:distutils)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:bcppcompiler|config|msvc9compiler|msvccompiler)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:distutils\.command)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:register|upload)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:importlib)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:find_loader)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:importlib\.abc)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:Finder)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:importlib\.util)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:module_for_loader|set_loader|set_package)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:io)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:OpenWrapper)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:locale)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:format)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:pkgutil)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:ImpImporter|ImpLoader)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:sqlite3)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:enable_shared_cache|OptimizedUnicode)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:sqlite3\.dbapi2)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:enable_shared_cache)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:ssl)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:match_hostname|RAND_pseudo_bytes|wrap_socket)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:unittest)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:_TextTestResult)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:webbrowser)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:Galeon|Grail|Netscape)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.10.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `configparser.ConfigParser` instead of `SafeConfigParser`, or
+        `SSLContext.wrap_socket()` instead of `ssl.wrap_socket()`. The `distutils` that
+        setuptools provides lacks `distutils.config`, the `register` and `upload` commands and
+        the old compiler modules: to tell compilers apart, compare `compiler.compiler_type`
+        with names such as `"msvc"` instead of importing their classes. See
+        https://docs.python.org/3.12/whatsnew/3.12.html#removed.
+  - id: BRK-PY-STD-0022
+    message: >
+      Python 3.12 removed this name or method, so this code fails on Python 3.12 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - patterns:
+              - pattern-either:
+                  - pattern: configparser.SafeConfigParser
+                  - pattern: importlib.find_loader
+                  - pattern: importlib.abc.Finder
+                  - pattern: importlib.util.module_for_loader
+                  - pattern: importlib.util.set_loader
+                  - pattern: importlib.util.set_package
+                  - pattern: io.OpenWrapper
+                  - pattern: locale.format
+                  - pattern: pkgutil.ImpImporter
+                  - pattern: pkgutil.ImpLoader
+                  - pattern: sqlite3.enable_shared_cache
+                  - pattern: sqlite3.OptimizedUnicode
+                  - pattern: sqlite3.dbapi2.enable_shared_cache
+                  - pattern: ssl.match_hostname
+                  - pattern: ssl.RAND_pseudo_bytes
+                  - pattern: ssl.wrap_socket
+                  - pattern: unittest._TextTestResult
+                  - pattern: webbrowser.Galeon
+                  - pattern: webbrowser.Grail
+                  - pattern: webbrowser.Netscape
+              - pattern-regex: *dotted_name
+          # Removed methods
+          - pattern: $PARSER.readfp
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.10.0
+      suggestion: >
+        Use its replacement instead, e.g. `read_file()` instead of the config parsers'
+        `readfp()`, `configparser.ConfigParser` instead of `configparser.SafeConfigParser`, or
+        `SSLContext.wrap_socket()` instead of `ssl.wrap_socket()`. If `versioneer.py` uses
+        them, update it to its latest release. See
+        https://docs.python.org/3.12/whatsnew/3.12.html#removed.
+  - id: BRK-PY-STD-0023
+    message: >
+      Python 3.13 removed this module or name, so this import fails on Python 3.13 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex:
+                  metavariable: $MODULE
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        lib2to3 | msilib | nis | ossaudiodev | spwd | tkinter\.tix | typing\.io | typing\.re
+                    ) (?: \. | $ )
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:configparser)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:LegacyInterpolation)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:locale)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:resetlocale)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:re)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:T|TEMPLATE|template)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:tkinter)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:tix)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:turtle)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:settiltangle)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:typing)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:io|re)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:unittest|unittest\.loader)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:findTestCases|getTestCaseNames|makeSuite)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:webbrowser)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:MacOSX)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 1.11.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. the names in `typing` instead of `typing.io` and `typing.re`, or `TestLoader`
+        methods instead of `unittest.makeSuite()`. If there is none, rewrite the code that
+        uses it. See https://docs.python.org/3.13/whatsnew/3.13.html#removed-modules-and-apis.
+  - id: BRK-PY-STD-0024
+    message: >
+      Python 3.13 removed this name, so this code fails on Python 3.13 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: configparser.LegacyInterpolation
+          - pattern: locale.resetlocale
+          - pattern: re.T
+          - pattern: re.TEMPLATE
+          - pattern: re.template
+          - pattern: turtle.settiltangle
+          - pattern: typing.io
+          - pattern: typing.re
+          - pattern: unittest.findTestCases
+          - pattern: unittest.getTestCaseNames
+          - pattern: unittest.makeSuite
+          - pattern: unittest.loader.findTestCases
+          - pattern: unittest.loader.getTestCaseNames
+          - pattern: unittest.loader.makeSuite
+          - pattern: webbrowser.MacOSX
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 1.11.0
+      suggestion: >
+        Use its replacement instead, e.g. `locale.setlocale(locale.LC_ALL, "")` instead of
+        `locale.resetlocale()`, or `TestLoader` methods instead of `unittest.makeSuite()`. See
+        https://docs.python.org/3.13/whatsnew/3.13.html#removed-modules-and-apis.
+  - id: BRK-PY-STD-0025
+    message: >
+      Python 3.14 removed this name, so this import fails on Python 3.14 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:ast)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:Bytes|Ellipsis|NameConstant|Num|Str)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:asyncio)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        AbstractChildWatcher | FastChildWatcher | get_child_watcher | MultiLoopChildWatcher |
+                        PidfdChildWatcher | SafeChildWatcher | set_child_watcher | ThreadedChildWatcher
+                    ) $
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:asyncio\.unix_events)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        AbstractChildWatcher | BaseChildWatcher | FastChildWatcher | MultiLoopChildWatcher |
+                        PidfdChildWatcher | SafeChildWatcher | ThreadedChildWatcher
+                    ) $
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:importlib\.abc)$'}
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: ^(?:ResourceReader|Traversable|TraversableResources)$
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:pkgutil)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:find_loader|get_loader)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:pty)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:master_open|slave_open)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:sqlite3|sqlite3\.dbapi2)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:version|version_info)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:urllib\.parse)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:Quoter)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:urllib\.request)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:FancyURLopener|URLopener)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 2.0.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. `ast.Constant` instead of `ast.Num` and `ast.Str`. If there is none, rewrite the
+        code that uses it. See https://docs.python.org/3.14/whatsnew/3.14.html#removed.
+  - id: BRK-PY-STD-0026
+    message: >
+      Python 3.14 removed this name, so this code fails on Python 3.14 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: ast.Bytes
+          - pattern: ast.Ellipsis
+          - pattern: ast.NameConstant
+          - pattern: ast.Num
+          - pattern: ast.Str
+          - pattern: asyncio.AbstractChildWatcher
+          - pattern: asyncio.FastChildWatcher
+          - pattern: asyncio.get_child_watcher
+          - pattern: asyncio.MultiLoopChildWatcher
+          - pattern: asyncio.PidfdChildWatcher
+          - pattern: asyncio.SafeChildWatcher
+          - pattern: asyncio.set_child_watcher
+          - pattern: asyncio.ThreadedChildWatcher
+          - pattern: asyncio.unix_events.AbstractChildWatcher
+          - pattern: asyncio.unix_events.BaseChildWatcher
+          - pattern: asyncio.unix_events.FastChildWatcher
+          - pattern: asyncio.unix_events.MultiLoopChildWatcher
+          - pattern: asyncio.unix_events.PidfdChildWatcher
+          - pattern: asyncio.unix_events.SafeChildWatcher
+          - pattern: asyncio.unix_events.ThreadedChildWatcher
+          - pattern: importlib.abc.ResourceReader
+          - pattern: importlib.abc.Traversable
+          - pattern: importlib.abc.TraversableResources
+          - pattern: pkgutil.find_loader
+          - pattern: pkgutil.get_loader
+          - pattern: pty.master_open
+          - pattern: pty.slave_open
+          - pattern: sqlite3.version
+          - pattern: sqlite3.version_info
+          - pattern: sqlite3.dbapi2.version
+          - pattern: sqlite3.dbapi2.version_info
+          - pattern: urllib.parse.Quoter
+          - pattern: urllib.request.FancyURLopener
+          - pattern: urllib.request.URLopener
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 2.0.0
+      suggestion: >
+        Use its replacement instead, e.g. `ast.Constant` instead of `ast.Num` and `ast.Str`.
+        See https://docs.python.org/3.14/whatsnew/3.14.html#removed.
+  - id: BRK-PY-STD-0027
+    message: >
+      Python 3.15 removed this module or name, so this import fails on Python 3.15 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed modules
+          - patterns:
+              - pattern-either:
+                  - pattern: import $MODULE
+                  - pattern: from $MODULE import $NAME
+              - metavariable-regex:
+                  metavariable: $MODULE
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        sre_compile | sre_constants | sre_parse
+                    ) (?: \. | $ )
+          # Removed names
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:ctypes)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:SetPointerType)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:glob)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:glob0|glob1)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:http\.server)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:CGIHTTPRequestHandler)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:platform)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:java_ver)$'}
+          - patterns:
+              - pattern: from $MODULE import $NAME
+              - metavariable-regex: {metavariable: $MODULE, regex: '^(?:typing)$'}
+              - metavariable-regex: {metavariable: $NAME, regex: '^(?:no_type_check_decorator)$'}
+      - pattern-not-inside: *in_try
+      - pattern-not-inside: *in_if
+    metadata:
+      type: breaking
+      since: 2.0.0
+      suggestion: >
+        Remove the import if the plugin doesn't use it, otherwise use its replacement instead,
+        e.g. the public `re` API instead of `sre_compile`, `sre_constants` and `sre_parse`, or
+        `glob.glob()` with `root_dir` instead of `glob.glob1()`. If there is none, rewrite the
+        code that uses it. See https://docs.python.org/3.15/whatsnew/3.15.html#removed.
+  - id: BRK-PY-STD-0028
+    message: >
+      Python 3.15 removed this name, so this code fails on Python 3.15 and later.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # Removed names
+          - pattern: ctypes.SetPointerType
+          - pattern: glob.glob0
+          - pattern: glob.glob1
+          - pattern: http.server.CGIHTTPRequestHandler
+          - pattern: platform.java_ver
+          - pattern: typing.no_type_check_decorator
+      - pattern-regex: *dotted_name
+      - pattern-not-inside: *in_version_check
+      - pattern-not-inside: *in_hasattr_check
+    metadata:
+      type: breaking
+      since: 2.0.0
+      suggestion: >
+        Use its replacement instead, e.g. `glob.glob()` with `root_dir` instead of
+        `glob.glob1()`. See https://docs.python.org/3.15/whatsnew/3.15.html#removed.
