@@ -18,6 +18,7 @@
 - [x] Security
     - [x] HTTP API: routes without authentication and CSRF protection
     - [x] XSS: template autoescape disabled, PNotify injections, Knockout HTML bindings
+    - [x] External resources: plugin making requests to external resources without encryption
 - [x] Breaking
     - [x] Packaging: plugin not declaring an OctoPrint plugin entry-point
     - [x] Python stdlib: usages of removed python standard lib features

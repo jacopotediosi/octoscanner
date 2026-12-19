@@ -1,0 +1,82 @@
+# Octoscanner security rules: external resources
+
+_message: &message >
+  This URL uses an unencrypted connection, so anyone on the network path to that server can read
+  or change what is exchanged with it.
+_suggestion: &suggestion >
+  Use `https://` instead of `http://`, and `wss://` instead of `ws://`. Write `https://` also for
+  a URL without a scheme, e.g. `//example.com/...`.
+
+_unencrypted_url: &unencrypted_url |-
+  (?x)
+  (?:
+      # An unencrypted scheme
+      \b (?i: http | ws ) : //
+      # A URL without a scheme
+    | (?<= ["'`=] | \b (?i: url ) \( ) //
+  )
+  # Possibly with a user name and a password
+  (?: [^\s"'`<>/?#@\\]++ @ )?+
+  # A host written in the URL, neither local, nor on a private network, nor naming an
+  # XML vocabulary
+  (?! (?i: localhost | 127\. | 0\.0\.0\.0 | 10\. | 192\.168\. | 172\. (?: 1[6-9] | 2\d | 3[01] ) \. | 169\.254\. ) )
+  (?! (?i: (?: www\. )?+ w3\.org | purl\.org | json-schema\.org | ns\.adobe\.com | xmlns\.com ) [/:"'] )
+  (?! [\w.-]*? (?i: \.local ) (?! [\w.-] ) )
+  [\w-]++ (?: \. [\w-]++ )++ [^\s"'`<>)\\]*+
+
+rules:
+  - id: SEC-EXT-0001
+    message: *message
+    languages: [generic]
+    severity: CRITICAL
+    paths:
+      include:
+        - "*.jinja2"
+        - "*.jinja"
+        - "*.j2"
+        - "*.js"
+        - "*.mjs"
+        - "*.cjs"
+        - "*.jsx"
+        - "*.ts"
+        - "*.tsx"
+        - "*.css"
+        - "*.less"
+        - "*.scss"
+      exclude:
+        - "_site/"
+    patterns:
+      - pattern-regex: *unencrypted_url
+      # Skip the XML namespaces
+      - pattern-not-regex: |-
+          (?x)
+          \b xmlns (?: : [\w-]++ )?+ \s*+ = \s*+ ["'] [^"']*+
+      # Skip the comments
+      - pattern-not-regex: |-
+          (?x)
+          <!-- (?: [^-]++ | - (?! -> ) )*+ (?: --> | \z )
+          | \{\# (?: [^\#]++ | \# (?! \} ) )*+ (?: \#\} | \z )
+          | /\* [^*]*+ (?: \*++ [^*/] [^*]*+ )*+ (?: \*++ / | \*++ \z | \z )
+          | (?: (?m: ^ ) [ \t]*+ | (?<= [\s;,)}\]] ) ) // [^\n]*+
+    metadata:
+      type: security
+      suggestion: *suggestion
+  - id: SEC-EXT-0002
+    message: *message
+    languages: [python]
+    severity: CRITICAL
+    paths:
+      exclude:
+        - "_site/"
+    patterns:
+      - pattern-regex: *unencrypted_url
+      # Skip the comments, the docstrings and the license notice in `__license__`
+      - pattern-not-regex: |-
+          (?x)
+          (?m: ^ ) [ \t]*+ __license__ \s*+ = [^\n]*+
+          | (?m: ^ ) [ \t]*+ \# [^\n]*+
+          | (?m: ^ ) [ \t]*+ [rRuU]?+
+            (?: """ (?: [^"]++ | " (?! "" ) )*+ (?: """ | \z ) | ''' (?: [^']++ | ' (?! '' ) )*+ (?: ''' | \z ) )
+    metadata:
+      type: security
+      suggestion: *suggestion
