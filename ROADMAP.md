@@ -21,6 +21,7 @@
 - [x] Breaking
     - [x] Packaging: plugin not declaring an OctoPrint plugin entry-point
     - [x] Python stdlib: usages of removed python standard lib features
+    - [x] Terminal: plugin using old "Send" and "Recv" as terminal prefixes instead of the new ">>>" and "<<<"
 - [x] Deprecation
     - [x] Templates: plugin using templates without prefix (legacy template loader)
     - [x] JS: usage of deprecated global variables or deprecated viewmodels

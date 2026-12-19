@@ -1,0 +1,110 @@
+# Octoscanner breaking rules: terminal
+
+rules:
+  - id: BRK-TERM-0001
+    message: >
+      Since OctoPrint 2.0.0, the terminal log marks the lines sent to the printer with `>>> ` and
+      the lines received from it with `<<< ` instead of `Send: ` and `Recv: `, so this check no
+      longer matches them.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # A string method that checks a line against an old prefix
+          - patterns:
+              - pattern-either:
+                  # The prefix as a string or a constant
+                  - pattern: $LINE.$METHOD("=~/(?:Send|Recv):/", ...)
+                  # The prefix in a tuple, e.g. `line.startswith(("Send:", "Recv:"))`
+                  - pattern: $LINE.$METHOD((..., "=~/(?:Send|Recv):/", ...), ...)
+                  # The prefix in an f-string, or in a string built with `format`, `%` or `+`
+                  - patterns:
+                      - pattern: $LINE.$METHOD($ARG, ...)
+                      - metavariable-regex: {metavariable: $ARG, regex: '^[A-Za-z]*["''].*(?:Send|Recv):'}
+              # Only the methods that look for the prefix
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        count | find | index | lstrip | partition | removeprefix | replace | rfind |
+                        rindex | rpartition | rsplit | split | startswith | strip
+                    ) $
+          # A check with `in` or `not in`
+          - pattern: '"=~/(?:Send|Recv):/" in $LINE'
+          - pattern: '"=~/(?:Send|Recv):/" not in $LINE'
+          # A comparison, with the prefix on either side
+          - pattern: $LINE == "=~/(?:Send|Recv):/"
+          - pattern: '"=~/(?:Send|Recv):/" == $LINE'
+          - pattern: $LINE != "=~/(?:Send|Recv):/"
+          - pattern: '"=~/(?:Send|Recv):/" != $LINE'
+          # A function of the `re` module, with the prefix in its regex
+          - pattern: re.$FUNCTION("=~/(?:Send|Recv):/", ...)
+      # Only the files that have an old prefix
+      - pattern-regex: (?s)\A.*(?:Send|Recv):.*\z
+      # Skip the lines that also check the new prefixes, e.g. `^(?:Recv:|<<<) `
+      - pattern-not-regex: (?m)^.*(?:>>>|<<<).*$
+    metadata:
+      type: breaking
+      since: 2.0.0
+      suggestion: >
+        Check both prefixes, `Recv: ` or `<<< ` for the received lines and `Send: ` or `>>> `
+        for the sent ones, e.g. with the regexes `^(?:Recv:|<<<) ` and `^(?:Send:|>>>) `.
+  - id: BRK-TERM-0002
+    message: >
+      Since OctoPrint 2.0.0, the terminal log marks the lines sent to the printer with `>>> ` and
+      the lines received from it with `<<< ` instead of `Send: ` and `Recv: `, so this check no
+      longer matches them.
+    languages: [javascript]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # A string method that checks a line against an old prefix
+          - patterns:
+              - pattern-either:
+                  # The prefix as a string or a constant
+                  - pattern: $LINE.$METHOD("=~/(?:Send|Recv):/", ...)
+                  # The prefix in a template literal
+                  - patterns:
+                      - pattern: $LINE.$METHOD($ARG, ...)
+                      - metavariable-regex: {metavariable: $ARG, regex: '^`.*(?:Send|Recv):'}
+              # Only the methods that look for the prefix
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: |-
+                    (?x)
+                    ^ (?:
+                        includes | indexOf | lastIndexOf | match | matchAll | replace | replaceAll |
+                        search | split | startsWith
+                    ) $
+          # A comparison, with the prefix on either side
+          - pattern: $LINE === "=~/(?:Send|Recv):/"
+          - pattern: '"=~/(?:Send|Recv):/" === $LINE'
+          - pattern: $LINE == "=~/(?:Send|Recv):/"
+          - pattern: '"=~/(?:Send|Recv):/" == $LINE'
+          - pattern: $LINE !== "=~/(?:Send|Recv):/"
+          - pattern: '"=~/(?:Send|Recv):/" !== $LINE'
+          - pattern: $LINE != "=~/(?:Send|Recv):/"
+          - pattern: '"=~/(?:Send|Recv):/" != $LINE'
+          # A regex built from the prefix, given as a string, a constant or a template literal
+          - pattern: new RegExp("=~/(?:Send|Recv):/", ...)
+          - pattern: RegExp("=~/(?:Send|Recv):/", ...)
+          - patterns:
+              - pattern-either:
+                  - pattern: new RegExp($ARG, ...)
+                  - pattern: RegExp($ARG, ...)
+              - metavariable-regex: {metavariable: $ARG, regex: '^`.*(?:Send|Recv):'}
+          # A regex literal with the prefix, wherever it is
+          - patterns:
+              - pattern: $RE
+              - metavariable-regex: {metavariable: $RE, regex: '^/.*(?:Send|Recv):.*/[a-z]*$'}
+      # From the line with the first old prefix to the end of the file
+      - pattern-regex: (?m)^.*(?:Send|Recv):[\s\S]*
+      # Skip the lines that also check the new prefixes, e.g. `/^(?:Recv:|<<<) /`
+      - pattern-not-regex: (?m)^.*(?:>>>|<<<).*$
+    metadata:
+      type: breaking
+      since: 2.0.0
+      suggestion: >
+        Check both prefixes, `Recv: ` or `<<< ` for the received lines and `Send: ` or `>>> `
+        for the sent ones, e.g. with the regexes `/^(?:Recv:|<<<) /` and `/^(?:Send:|>>>) /`.
