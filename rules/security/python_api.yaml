@@ -1,5 +1,49 @@
 # Octoscanner security rules: Python API
 
+# Calls that control the printer, change the settings or change the files
+_state_change_patterns: &state_change_patterns
+  # Printer control, e.g. `self._printer.commands("G28")`
+  - patterns:
+      - pattern-either:
+          - pattern: self._printer.$METHOD(...)
+          - pattern: self.$PLUGIN._printer.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: |-
+            (?x)
+            ^ (?: commands | script | jog | home | extrude | change_tool | set_temperature (?: _offset )?
+                | feed_rate | flow_rate | emergency_stop | connect | disconnect | select_file | unselect_file
+                | set_job (?: _on_hold )? | start_print | pause_print | resume_print | toggle_pause_print
+                | cancel_print ) $
+  # Settings changes, e.g. `self._settings.set(["key"], value)`
+  - patterns:
+      - pattern-either:
+          - pattern: self._settings.$METHOD(...)
+          - pattern: self.$PLUGIN._settings.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(?:(?:global_)?(?:set(?:_boolean|_int|_float|Boolean|Int|Float)?|remove)|save)$
+  - pattern: self.on_settings_save(...)
+  # Printer and slicing profile changes, e.g. `self._printer_profile_manager.save(profile)`
+  - patterns:
+      - pattern: self._printer_profile_manager.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(?:save|remove|set_default)$
+  - patterns:
+      - pattern: self._slicing_manager.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(?:save|delete|set_default)_profile$
+  # File changes, e.g. `self._file_manager.remove_file("local", path)`
+  - patterns:
+      - pattern-either:
+          - pattern: self._file_manager.$METHOD(...)
+          - pattern: self.$PLUGIN._file_manager.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(?:add|remove|copy|move)_(?:file|folder)$
+
 rules:
   - id: SEC-PY-API-0001
     message: >
@@ -203,3 +247,72 @@ rules:
         `permission_and_fresh_credentials_validator`). If the route is
         intentionally public (e.g. serving static plugin assets), document the
         decision explicitly.
+  - id: SEC-PY-API-0008
+    message: >
+      This API handler controls the printer, changes the settings or changes the files without
+      checking the user's permissions, so any logged-in user, even one with read-only access, can
+      make it do so.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # A command or GET request of a `SimpleApiPlugin`, unless only admins can send them
+          - patterns:
+              - pattern: |
+                  def $HANDLER(...):
+                    $...BODY
+              - metavariable-regex:
+                  metavariable: $HANDLER
+                  regex: ^on_api_(?:command|get)$
+              - pattern-not-inside: |
+                  class $CLASS(...):
+                    ...
+                    def is_api_adminonly(...):
+                      ...
+                      return True
+                    ...
+          # An endpoint of a `BlueprintPlugin`
+          - pattern: |
+              @octoprint.plugin.BlueprintPlugin.route(...)
+              def $HANDLER(...):
+                $...BODY
+      # That controls the printer, changes the settings or changes the files
+      - metavariable-pattern:
+          metavariable: $...BODY
+          pattern-either: *state_change_patterns
+      # Without checking permissions in its body
+      - metavariable-regex:
+          metavariable: $...BODY
+          regex: |-
+            (?six)
+            ^ (?! .*?
+                (?: permission              # e.g. `Permissions.CONTROL`, `self._has_permission()`
+                  | \.can \(                # e.g. `admin_permission.can()`
+                  | \.require \(
+                  | abort \( \s* 40[13]     # `abort(403)`
+                  | admin                   # e.g. `current_user.is_admin`
+                  | current_user
+                )
+            )
+      # Or in its decorators, e.g. `@Permissions.CONTROL.require(403)`
+      - pattern-not: |
+          @$PERMISSION.require(...)
+          def $HANDLER(...):
+            ...
+      # Or in a decorator of its own, e.g. `@admin_required` or `@check_permission("control")`
+      - pattern-not-regex: |-
+          (?ix)
+          @ [\w.]* (?: permission | admin ) \w* \b [^\n]* \n    # the decorator
+          (?: [ \t]* @ [^\n]* \n )*                           # other decorators
+          [ \t]* (?: async [ \t]+ )? def [ \t]+ \w+           # up to the handler's name
+      - focus-metavariable: $HANDLER
+    metadata:
+      type: security
+      since: 1.4.0
+      suggestion: >
+        Check the permission that the action needs before performing it, e.g.
+        `if not Permissions.CONTROL.can(): abort(403)`, or decorate the endpoint with
+        `@Permissions.CONTROL.require(403)`. For actions specific to the plugin, add a permission
+        through the `octoprint.access.permissions` hook and check that one. If only admins should
+        use a `SimpleApiPlugin`, return `True` from `is_api_adminonly()` instead. See
+        https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hook-permissions.

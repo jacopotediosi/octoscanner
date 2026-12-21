@@ -16,7 +16,9 @@
 ### Handcrafted rules
 
 - [x] Security
-    - [x] HTTP API: routes without authentication and CSRF protection
+    - [x] HTTP API
+        - [x] Endpoints without authentication or CSRF protection
+        - [x] Endpoints that change state without checking the user's permissions
     - [x] XSS: template autoescape disabled, PNotify injections, Knockout HTML bindings
     - [x] External resources: plugin making requests to external resources without encryption
 - [x] Breaking
