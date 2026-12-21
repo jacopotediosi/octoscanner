@@ -247,3 +247,50 @@ rules:
       suggestion: >
         Remove the spaces from the name.
         See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
+  - id: QLT-PY-HOOK-0008
+    message: >
+      This hook handler lacks `*args` or `**kwargs`, which OctoPrint's documentation asks every
+      hook handler to accept, so it breaks if a future OctoPrint version passes the hook more
+      arguments.
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.py"
+    pattern-either:
+      # A handler defined before its registration
+      - pattern-regex: |-
+          (?mx)
+          # Parentheses, up to two levels deep
+          (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )
+          ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(
+          # Without both `*args` and `**kwargs`
+          (?! (?: [^()] | (?&parens) )*? (?<! \* ) \* \s*+ \w
+              (?: [^()] | (?&parens) )*? \*\* \s*+ \w )
+          # Registered later
+          (?= (?: ["'] [^"'\#]*+    # a string
+                | \# [^\n]*+        # a comment
+                | [^"'\#]++         # code
+              )*?
+              ["'] octoprint \. (?: (?! plugin ) \w++ | plugin \. (?: backup | pluginmanager ) ) \. [\w.]++ ["']
+              \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+ \k<name> \b (?! \s*+ \( ) )
+      # A handler defined after its registration
+      - pattern-regex: |-
+          (?mx)
+          # Parentheses, up to two levels deep
+          (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )
+          # At the start of a line or after the previous handler
+          (?: ^ | \G ) [^\#\n]*?
+          ["'] octoprint \. (?: (?! plugin ) \w++ | plugin \. (?: backup | pluginmanager ) ) \. [\w.]++ ["']
+          \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+ \K (?<name> \w++ ) \b (?! \s*+ \( )
+          # Defined later, without both `*args` and `**kwargs`
+          (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(
+              (?! (?: [^()] | (?&parens) )*? (?<! \* ) \* \s*+ \w
+                  (?: [^()] | (?&parens) )*? \*\* \s*+ \w ) )
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Add `*args, **kwargs`, or the one of them that is missing, at the end of its parameters,
+        e.g. `def on_gcode_received(self, comm, line, *args, **kwargs):`.
+        See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.

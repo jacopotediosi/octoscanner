@@ -29,7 +29,7 @@
     - [x] Python stdlib: usages of deprecated python standard lib features
 - [ ] Quality
     - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
-    - [x] Hooks: softwareupdate hook not implemented or implemented wrong
+    - [x] Hooks: softwareupdate hook not implemented or misconfigured, hooks not accepting `*args`/`**kwargs`
     - [x] Unused boilerplates from the cookiecutter template
     - [x] External resources: plugin including/calling external resources
     - [ ] Common code quality issues - TBD
