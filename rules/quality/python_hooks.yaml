@@ -162,3 +162,88 @@ rules:
         Remove `prerelease` and `prerelease_channel` from the check: OctoPrint sets them when
         the user picks a release channel in its settings.
         See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
+  - id: QLT-PY-HOOK-0005
+    message: >
+      This Software Update check uses `updateplugindemo`, the key of the example in OctoPrint's
+      documentation, instead of the plugin's identifier.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      - pattern-either:
+          - pattern: '{..., "updateplugindemo": $CHECK, ...}'
+          - pattern: dict(..., updateplugindemo=$CHECK, ...)
+          - pattern: $CHECKS["updateplugindemo"] = $CHECK
+      - focus-metavariable: $CHECK
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use the plugin's identifier as the key, e.g. `self._identifier`.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-hooks-check-config.
+  - id: QLT-PY-HOOK-0006
+    message: >
+      The `user` and `repo` of this Software Update check name a different GitHub repository
+      than its `pip` URL. OctoPrint looks for new versions in the first and installs them from
+      the second, so one of the two is probably wrong or outdated.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A Software Update check on GitHub with a `pip` URL
+      - pattern-either:
+          - pattern: '{..., $KEY: $CHECK, ...}'
+          - pattern: dict(..., $KEY=$CHECK, ...)
+      - metavariable-pattern:
+          metavariable: $CHECK
+          pattern-either:
+            - pattern: '{..., "type": "=~/^github_/", ..., "pip": $PIP, ...}'
+            - pattern: dict(..., type="=~/^github_/", ..., pip=$PIP, ...)
+      # whose `user` and `repo` name another repository than the URL.
+      - metavariable-pattern:
+          metavariable: $CHECK
+          language: generic
+          pattern-regex: |-
+            (?x)
+            \A
+            # The user and the repository where the check looks for releases, on a line that
+            # isn't commented out
+            (?= (?: [^\n]*+ \n )*? [^\#\n]*? (?: ["']user["'] \s*+ : | \b user \s*+ = ) \s*+ [A-Za-z]{0,2} ["'] (?<user> [\w.-]++ ) ["'] )
+            (?= (?: [^\n]*+ \n )*? [^\#\n]*? (?: ["']repo["'] \s*+ : | \b repo \s*+ = ) \s*+ [A-Za-z]{0,2} ["'] (?<repo> [\w.-]++ ) ["'] )
+            # and a `pip` URL on GitHub, possibly in parentheses,
+            (?= (?: [^\n]*+ \n )*? [^\#\n]*? (?: ["']pip["'] \s*+ : | \b pip \s*+ = ) \s*+ (?: \( \s*+ )?+ [A-Za-z]{0,2} ["']
+                (?: git\+ )?+ https?:// (?: www\. )?+ github\.com /
+                # whose user and repository are written out in the same string, e.g. not
+                # interpolated or split across literals,
+                (?= [\w.-]++ / [\w.-]++ [/@#?] )
+                # that names another repository, in any case
+                (?! (?i) \k<user> / \k<repo> (?: \.git )?+ [/@#?] ) )
+      - focus-metavariable: $PIP
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Make `user`, `repo` and the `pip` URL name the same, current repository, e.g.
+        `user="<user>"` and `repo="<repo>"` with
+        `https://github.com/<user>/<repo>/archive/{target_version}.zip`.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
+  - id: QLT-PY-HOOK-0007
+    message: >
+      This `user` or `repo` of a Software Update check contains a space, which owner and
+      repository names can't contain, so OctoPrint's update check for the plugin fails.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # The `user` or the `repo` of a Software Update check on GitHub, Bitbucket or Forgejo
+      - pattern-either:
+          - pattern: '{..., "type": "=~/^(?:github|bitbucket|forgejo|codeberg)_/", ..., "user": $NAME, ...}'
+          - pattern: '{..., "type": "=~/^(?:github|bitbucket|forgejo|codeberg)_/", ..., "repo": $NAME, ...}'
+          - pattern: dict(..., type="=~/^(?:github|bitbucket|forgejo|codeberg)_/", ..., user=$NAME, ...)
+          - pattern: dict(..., type="=~/^(?:github|bitbucket|forgejo|codeberg)_/", ..., repo=$NAME, ...)
+      # written as a string with a space, e.g. a trailing one
+      - metavariable-pattern: {metavariable: $NAME, pattern: '"=~/\s/"'}
+      - focus-metavariable: $NAME
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Remove the spaces from the name.
+        See https://docs.octoprint.org/en/dev/bundledplugins/softwareupdate.html#sec-bundledplugins-softwareupdate-configuration-versionchecks.
