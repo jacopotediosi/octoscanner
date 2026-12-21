@@ -31,6 +31,7 @@
     - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
     - [x] Hooks: softwareupdate hook not implemented or implemented wrong
     - [x] Unused boilerplates from the cookiecutter template
+    - [x] External resources: plugin including/calling external resources
     - [ ] Common code quality issues - TBD
 
 ### Automatically generated rules

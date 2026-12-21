@@ -1,0 +1,389 @@
+# Octoscanner quality rules: external resources
+
+# Resources: files that the browser loads from another server to build the plugin's interface,
+# e.g. scripts, stylesheets, fonts and images. The plugin can ship them instead
+_resource_message: &resource_message >
+  The browser loads this file from another server, so it fails whenever that server can't be
+  reached, e.g. on a local network without internet access.
+_resource_suggestion_css: &resource_suggestion_css >
+  Ship the file with the plugin, in its `static` folder, and refer to it with a relative URL,
+  e.g. `url("../fonts/roboto.woff2")`. For a web font, download its files and declare them with
+  `@font-face`.
+_resource_suggestion_template: &resource_suggestion_template >
+  Ship the file with the plugin, in its `static` folder, and load it from there, e.g. with
+  `src="{{ url_for('plugin.<identifier>.static', filename='img/logo.png') }}"`. Scripts and
+  stylesheets can also be listed in `get_assets()`, by their path inside `static`. For a service
+  that can't be shipped, e.g. a chat or analytics widget, load it only after the user enables
+  it.
+_resource_suggestion_js: &resource_suggestion_js >
+  Ship the file with the plugin, in its `static` folder, and load it from there, e.g. from
+  `BASEURL + "plugin/<identifier>/static/js/library.js"`. Scripts and stylesheets can also be
+  listed in `get_assets()`, by their path inside `static`. For a service that can't be shipped,
+  e.g. a chat or analytics widget, load it only after the user enables it.
+_resource_pattern_css: &resource_pattern_css
+  # A file imported or used by CSS
+  pattern-regex: |-
+    (?x)
+    (?:
+        # An imported stylesheet, possibly with LESS options, e.g. `@import (css) ...`
+        @import \s++ (?: \( [^)]*+ \) \s*+ )?+ (?: (?i: url ) \( \s*+ )?+
+        # A font or an image, but not a JavaScript `new URL(...)`
+      | (?<! [\w.$] ) (?<! \b new \s ) (?i: url | image-set ) \( \s*+
+    )
+    # Possibly a LESS escaped string, e.g. `url(~"...")`
+    ~?+ \\?+ ["'`]?+ \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+_resource_pattern_template_elements: &resource_pattern_template_elements
+  # An element created by an inline script of a template to load a file
+  pattern-regex: |-
+    (?x)
+    createElement \( \s*+
+    # The tag name, or a variable holding it
+    (?: ["'] (?i: script | img | link | video | audio | source | track | embed | object ) ["']
+      | [A-Za-z_$][\w$]*+ )
+    \s*+ \)
+    # The rest of the script, up to the first absolute URL, but not past the end of the
+    # script or the next element it creates
+    (?:
+        [^<"'`c]++                                    # text without `<`, quotes or `c`
+      | < (?! (?i: /script ) )                        # a `<` that doesn't end the script
+      | c (?! reateElement \b )                      # a `c` that starts no `createElement`
+      | ["'`] (?! (?i: https?: )?+ // [^\s"'`<>)\\] )  # a quote that opens no absolute URL
+    )*+
+    ["'`] \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+_resource_patterns_html_js: &resource_patterns_html_js
+  # An HTML tag that loads a file from its `src`, or from a similar attribute
+  - pattern-regex: |-
+      (?x)
+      < (?! (?i: a | i?frame ) [\s/>] ) [a-zA-Z][\w:-]*+ (?= [\s/"'`] ) [^<>]{0,4000}?
+      \b (?i: src | srcset | poster | data | background ) \s*+ = \s*+
+      \\?+ ["'`]?+ \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # An HTML tag that loads a file from its `href`
+  - pattern-regex: |-
+      (?x)
+      (?:
+          # A link that loads a file, e.g. a stylesheet or an icon, or that prepares the
+          # connection to its server, e.g. `dns-prefetch` or `preconnect`
+          < (?i: link ) \b
+          (?= [^<>]{0,4000}? \b (?i: rel ) \s*+ = \s*+ \\?+ ["']?+ [^"'<>]*?
+              \b (?i: stylesheet | icon | preload | prefetch | preconnect | modulepreload | manifest ) \b )
+          # An SVG image or script, or the base of all the relative URLs of the page
+        | < (?i: image | use | feImage | script | base ) \b
+      )
+      [^<>]{0,4000}? \b (?: xlink: )?+ (?i: href ) \s*+ = \s*+
+      \\?+ ["'`]?+ \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # A `src` set in a JavaScript object or in a Knockout binding
+  - pattern-regex: |-
+      (?x)
+      \b (?i: src | srcset | poster ) \\?+ ["']?+ \s*+ : \s*+
+      \\?+ ["'`] \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # A `src` set with jQuery
+  - pattern-regex: |-
+      (?x)
+      \. (?: attr | prop ) \( \s*+ ["'] (?i: src | srcset | poster ) ["'] \s*+ , \s*+
+      \\?+ ["'`]?+ \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # An image or a sound created in JavaScript
+  - pattern-regex: |-
+      (?x)
+      \b new \s++
+      (?: (?: Image | Audio ) \( [^()]*+ \) \s*+ \)?+ \s*+ \. src \s*+ = (?! = ) | Audio \( ) \s*+
+      \\?+ ["'`]?+ \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # A script loaded from JavaScript
+  - pattern-regex: |-
+      (?x)
+      \b (?: getScript | importScripts ) \( \s*+
+      \\?+ ["'`]?+ \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # A JavaScript module imported from a URL
+  - pattern-regex: |-
+      (?x)
+      (?<! @ ) \b (?: import | export ) \b (?: [^;"'`()]{0,500}? \b from \b )?+
+      \s*+ (?: \( \s*+ )?+
+      ["'`] \K (?i: https?: )?+ // [^\s"'`<>)\\]++
+  # A file imported or used by CSS
+  - *resource_pattern_css
+_resource_patterns_js_elements: &resource_patterns_js_elements
+  # An element created in JavaScript to load a file
+  - patterns:
+      - pattern-either:
+          # The URL set as a property
+          - patterns:
+              - pattern-either:
+                  - pattern: |
+                      $E = document.createElement("=~/^(?i:script|img|link|video|audio|source|track|embed|object)$/");
+                      ...
+                      $E.$ATTR = $URL;
+                  - pattern: |
+                      $E = new Image(...);
+                      ...
+                      $E.$ATTR = $URL;
+                  - pattern: |
+                      $E = new Audio(...);
+                      ...
+                      $E.$ATTR = $URL;
+              - metavariable-regex: {metavariable: $ATTR, regex: '^(?:src|href|srcset|poster|data)$'}
+          # The URL set as an attribute
+          - pattern: |
+              $E = document.createElement("=~/^(?i:script|img|link|video|audio|source|track|embed|object)$/");
+              ...
+              $E.setAttribute("=~/^(?i:src|href|srcset|poster|data)$/", $URL);
+      # An absolute URL, possibly without its scheme
+      - metavariable-regex: {metavariable: $URL, regex: '^["''`](?i:https?:)?//'}
+      - focus-metavariable: $URL
+  # Only the files that set such a URL, so that the engines skip large bundled libraries
+  - pattern-regex: |-
+      (?x)
+      (?:
+          (?<! (?i: frame ) ) \. (?: src | href | srcset | poster | data ) \s*+ = \s*+
+        | setAttribute \( \s*+ ["'] (?i: src | href | srcset | poster | data ) ["'] \s*+ , \s*+
+      )
+      ["'`] (?i: https?: )?+ // [\s\S]*
+
+# Services: servers that the browser or the plugin exchanges data with, e.g. APIs, WebSockets and
+# pages embedded in an iframe. The plugin listing should declare them (e.g., with the `cloud` attribute).
+_service_message: &service_message >
+  The plugin contacts this external service, so it may not work without internet access. Make
+  sure that the plugin declares the `cloud` attribute in its listing and informs the user
+  properly, e.g. by providing a privacy policy, with `privacypolicy` in the listing and
+  `__plugin_privacypolicy__` in the plugin code, and by letting the user control the data collected.
+_service_suggestion: &service_suggestion >
+  If the plugin needs this service to work, add the `cloud` attribute to its listing on
+  plugins.octoprint.org. If it sends the user's data to the service, link the plugin's privacy
+  policy, with `privacypolicy` in the listing and `__plugin_privacypolicy__` in the plugin code.
+  If possible, contact the service only after the user authorizes it (opt-in), and let the user
+  disable the tracking or the online features.
+_service_patterns_browser: &service_patterns_browser
+  # An HTTP request from JavaScript
+  - pattern-regex: |-
+      (?x)
+      (?:
+          (?: \b window \. | (?<! [\w$.] ) ) fetch \(
+        | \. open \( \s*+ ["'] (?i: get | post | put | patch | delete | head | options ) ["'] \s*+ ,
+        | (?: \$ | \b jQuery ) \. (?: ajax | get | post | getJSON ) \(
+        | (?: \$ | \b jQuery ) \. ajax \( \s*+ \{ [^{}]{0,2000}? \b url \s*+ :
+        | \b axios (?: \. (?: get | post | put | patch | delete | head | request ) )?+ \(
+      )
+      \s*+ \\?+ ["'`] \K (?: (?i: https? | wss? ) : )?+ //
+      # A host written in the URL, neither local nor on a private network
+      (?! (?i: localhost | 127\. | 0\.0\.0\.0 | 10\. | 192\.168\. | 172\. (?: 1[6-9] | 2\d | 3[01] ) \. | 169\.254\. | \[ ) )
+      (?! [^\s"'`/:@]*? (?i: \.local ) \b )
+      [\w-] [^\s"'`<>)\\]*+
+  # A connection or a beacon opened from JavaScript
+  - pattern-regex: |-
+      (?x)
+      (?: \b new \s++ (?: WebSocket | EventSource ) | \b sendBeacon ) \(
+      \s*+ \\?+ ["'`] \K (?: (?i: https? | wss? ) : )?+ //
+      # A host written in the URL, neither local nor on a private network
+      (?! (?i: localhost | 127\. | 0\.0\.0\.0 | 10\. | 192\.168\. | 172\. (?: 1[6-9] | 2\d | 3[01] ) \. | 169\.254\. | \[ ) )
+      (?! [^\s"'`/:@]*? (?i: \.local ) \b )
+      [\w-] [^\s"'`<>)\\]*+
+  # A page of another site embedded in an iframe
+  - pattern-regex: |-
+      (?x)
+      (?:
+          < (?i: i?frame ) [\s/] [^<>]{0,4000}? \b (?i: src ) \s*+ =
+        | (?<= (?i: frame ) ) \. src \s*+ = (?! = )
+        | \$ \( \s*+ ["'] [^"']*? (?i: frame ) [^"']*+ ["'] \s*+
+          (?: , \s*+ \{ [^{}]{0,2000}? \b src \s*+ : | \) \s*+ \. (?: attr | prop ) \( \s*+ ["'] src ["'] \s*+ , )
+          # Created as an element, from the `src` that the next lines set
+        | createElement \( \s*+ ["'] (?i: i?frame ) ["'] \s*+ \) [^<]{0,1000}? \. src \s*+ = (?! = )
+      )
+      \s*+ \\?+ ["'`]?+ \K (?: (?i: https? | wss? ) : )?+ //
+      # A host written in the URL, neither local nor on a private network
+      (?! (?i: localhost | 127\. | 0\.0\.0\.0 | 10\. | 192\.168\. | 172\. (?: 1[6-9] | 2\d | 3[01] ) \. | 169\.254\. | \[ ) )
+      (?! [^\s"'`/:@]*? (?i: \.local ) \b )
+      [\w-] [^\s"'`<>)\\]*+
+_service_patterns_python: &service_patterns_python
+  # A client called with a URL
+  - patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $CLIENT.$CALL($URL, ...)
+                  - pattern: $CLIENT.$CALL(..., url=$URL, ...)
+                  - pattern: $CALL($URL, ...)
+              - metavariable-regex:
+                  metavariable: $CALL
+                  regex: ^(?:get|post|put|patch|delete|head|options|stream|urlopen|urlretrieve|Request|WebSocketApp|create_connection|connect|ws_connect|ServerProxy)$
+          - pattern: $CLIENT.request($METHOD, $URL, ...)
+          - pattern: $CLIENT.$CALL(..., base_url=$URL, ...)
+          - pattern: sentry_sdk.init($URL, ...)
+          - pattern: sentry_sdk.init(..., dsn=$URL, ...)
+      # A URL whose host is neither local nor on a private network
+      - metavariable-pattern:
+          metavariable: $URL
+          pattern-either:
+            - pattern: '"=~/^(?i:https?|wss?):\/\/(?!(?i:localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|\[))(?![^\/:@]*?(?i:\.local)(?:[\/:]|$))[\w-]/"'
+            - pattern-regex: |-
+                (?x)
+                # The string prefix, e.g. `f`, and the opening quote
+                ^ [A-Za-z]* ["'] (?i: https? | wss? ) ://
+                (?! (?i: localhost | 127\. | 0\.0\.0\.0 | 10\. | 192\.168\. | 172\. (?: 1[6-9] | 2\d | 3[01] ) \. | 169\.254\. | \[ ) )
+                (?! [^/:@]*? (?i: \.local ) (?: [/:] | $ ) )
+                [\w-]
+      - focus-metavariable: $URL
+  # A client called with a host name
+  - patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $CLIENT.$CALL($HOST, ...)
+                  - pattern: $CALL($HOST, ...)
+              - metavariable-regex:
+                  metavariable: $CALL
+                  regex: ^(?:SMTP|SMTP_SSL|FTP|FTP_TLS|HTTPConnection|HTTPSConnection)$
+          # An MQTT broker, with its port
+          - patterns:
+              - pattern: $CLIENT.connect($HOST, $PORT, ...)
+              - metavariable-regex: {metavariable: $PORT, regex: '^\d+$'}
+              - pattern-not: sqlite3.connect(...)
+          - pattern: socket.create_connection(($HOST, $PORT), ...)
+      - metavariable-pattern:
+          metavariable: $HOST
+          pattern: '"=~/^(?!(?i:localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.))(?!.*\.(?i:local|db|sqlite3?|json|txt|log|ya?ml|xml|csv|ini|cfg|conf|py|gcode)$)(?:[\w-]+\.)+(?:[a-zA-Z]{2,}|\d+)$/"'
+      - focus-metavariable: $HOST
+
+# Code that the rules skip
+# The comments of the stylesheets
+_skip_css_comments: &skip_css_comments |-
+  (?x)
+  /\* [^*]*+ (?: \*++ [^*/] [^*]*+ )*+ (?: \*++ / | \*++ \z | \z )
+  | (?: (?m: ^ ) [ \t]*+ | (?<= [\s;,)}\]] ) ) // [^\n]*+
+# The XML namespaces of the stylesheets, which only name an XML vocabulary
+_skip_css_namespaces: &skip_css_namespaces |-
+  (?x)
+  @namespace \b [^;]*+
+# The HTML, Jinja and JavaScript comments of the templates
+_skip_template_comments: &skip_template_comments |-
+  (?x)
+  <!-- (?: [^-]++ | - (?! -> ) )*+ (?: --> | \z )
+  | \{\# (?: [^\#]++ | \# (?! \} ) )*+ (?: \#\} | \z )
+  | (?: (?m: ^ ) [ \t]*+ | (?<= [\s;,)}\]] ) ) // [^\n]*+
+# The comments of JavaScript
+_skip_js_comments: &skip_js_comments |-
+  (?x)
+  /\* [^*]*+ (?: \*++ [^*/] [^*]*+ )*+ (?: \*++ / | \*++ \z | \z )
+  | (?: (?m: ^ ) [ \t]*+ | (?<= [\s;,)}\]] ) ) // [^\n]*+
+# The iframes set with jQuery
+_skip_jquery_iframes: &skip_jquery_iframes |-
+  (?x)
+  \$ \( \s*+ ["'] [^"']*? (?i: frame ) [^"']*+ ["'] \s*+
+  (?: \) \s*+ \. (?: attr | prop ) \( [^)]*+ \) | , \s*+ \{ [^{}]*+ \} )
+
+rules:
+  - id: QLT-EXT-0001
+    message: *resource_message
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.jinja2"
+        - "*.jinja"
+        - "*.j2"
+      exclude:
+        - "_site/"
+    patterns:
+      - pattern-either:
+          - pattern-either: *resource_patterns_html_js
+          - *resource_pattern_template_elements
+      - pattern-not-regex: *skip_jquery_iframes
+      - pattern-not-regex: *skip_template_comments
+    metadata:
+      type: quality
+      suggestion: *resource_suggestion_template
+  - id: QLT-EXT-0002
+    message: *resource_message
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.css"
+        - "*.less"
+        - "*.scss"
+      exclude:
+        - "_site/"
+    patterns:
+      - *resource_pattern_css
+      - pattern-not-regex: *skip_css_comments
+      - pattern-not-regex: *skip_css_namespaces
+    metadata:
+      type: quality
+      suggestion: *resource_suggestion_css
+  - id: QLT-EXT-0003
+    message: *resource_message
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.js"
+        - "*.mjs"
+        - "*.cjs"
+        - "*.jsx"
+        - "*.ts"
+        - "*.tsx"
+      exclude:
+        - "_site/"
+    patterns:
+      - pattern-either: *resource_patterns_html_js
+      - pattern-not-regex: *skip_jquery_iframes
+      - pattern-not-regex: *skip_js_comments
+    metadata:
+      type: quality
+      suggestion: *resource_suggestion_js
+  - id: QLT-EXT-0004
+    message: *resource_message
+    languages: [js]
+    severity: MEDIUM
+    paths:
+      exclude:
+        - "_site/"
+    patterns: *resource_patterns_js_elements
+    metadata:
+      type: quality
+      suggestion: *resource_suggestion_js
+  - id: QLT-EXT-0005
+    message: *service_message
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.jinja2"
+        - "*.jinja"
+        - "*.j2"
+      exclude:
+        - "_site/"
+    patterns:
+      - pattern-either: *service_patterns_browser
+      - pattern-not-regex: *skip_template_comments
+    metadata:
+      type: quality
+      suggestion: *service_suggestion
+  - id: QLT-EXT-0006
+    message: *service_message
+    languages: [generic]
+    severity: MEDIUM
+    paths:
+      include:
+        - "*.js"
+        - "*.mjs"
+        - "*.cjs"
+        - "*.jsx"
+        - "*.ts"
+        - "*.tsx"
+      exclude:
+        - "_site/"
+    patterns:
+      - pattern-either: *service_patterns_browser
+      - pattern-not-regex: *skip_js_comments
+    metadata:
+      type: quality
+      suggestion: *service_suggestion
+  - id: QLT-EXT-0007
+    message: *service_message
+    languages: [python]
+    severity: MEDIUM
+    paths:
+      exclude:
+        - "_site/"
+    pattern-either: *service_patterns_python
+    metadata:
+      type: quality
+      suggestion: *service_suggestion
