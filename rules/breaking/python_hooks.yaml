@@ -2,7 +2,7 @@
 
 _octoscanner:
   octoscanner_version: 0.1.0
-  generated_at: '2026-12-16T12:19:53+00:00'
+  generated_at: '2026-12-21T22:02:54+00:00'
   octoprint_versions:
   - 1.4.0
   - 1.5.0
@@ -33,3 +33,883 @@ rules:
     suggestion: Remove the handler for the `octoprint.comm.protocol.gcode` hook, moving
       its logic to the hook replacing it, if any.
     _ref: octoprint.comm.protocol.gcode
+- id: BRK-PY-HOOK-0002
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.atcommand.queuing`
+    hook receive the `tags` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                              # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                                 # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.atcommand\.queuing ["'] )  # if, somewhere after it, `octoprint.comm.protocol.atcommand.queuing` is quoted
+      .*                                                                 # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                                # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                      # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                        # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) )                                 # without `**kwargs` or a `tags` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                                  # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.atcommand\.queuing ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.atcommand.queuing`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                           # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.atcommand\.queuing ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.atcommand.queuing`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                              # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                      # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) ) )                       # without `**kwargs` or a `tags` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.atcommand.queuing(tags=)
+- id: BRK-PY-HOOK-0003
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.atcommand.sending`
+    hook receive the `tags` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                              # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                                 # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.atcommand\.sending ["'] )  # if, somewhere after it, `octoprint.comm.protocol.atcommand.sending` is quoted
+      .*                                                                 # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                                # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                      # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                        # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) )                                 # without `**kwargs` or a `tags` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                                  # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.atcommand\.sending ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.atcommand.sending`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                           # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.atcommand\.sending ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.atcommand.sending`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                              # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                      # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) ) )                       # without `**kwargs` or a `tags` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.atcommand.sending(tags=)
+- id: BRK-PY-HOOK-0004
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.queued`
+    hook receive the `subcode` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                         # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                            # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.queued ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.queued` is quoted
+      .*                                                            # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                           # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                 # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                   # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) )                         # without `**kwargs` or a `subcode` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                             # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.queued ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queued`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                       # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                             # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                      # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.queued ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queued`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                         # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                 # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) ) )               # without `**kwargs` or a `subcode` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.queued(subcode=)
+- id: BRK-PY-HOOK-0005
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.queued`
+    hook receive the `tags` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                         # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                            # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.queued ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.queued` is quoted
+      .*                                                            # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                           # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                 # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                   # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) )                            # without `**kwargs` or a `tags` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                             # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.queued ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queued`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                       # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                             # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                      # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.queued ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queued`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                         # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                 # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) ) )                  # without `**kwargs` or a `tags` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.queued(tags=)
+- id: BRK-PY-HOOK-0006
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.queuing`
+    hook receive the `subcode` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                          # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                             # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.queuing ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.queuing` is quoted
+      .*                                                             # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                    # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) )                          # without `**kwargs` or a `subcode` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                              # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.queuing ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queuing`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                        # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                              # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                       # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.queuing ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queuing`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                          # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                  # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) ) )                # without `**kwargs` or a `subcode` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.queuing(subcode=)
+- id: BRK-PY-HOOK-0007
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.queuing`
+    hook receive the `tags` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                          # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                             # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.queuing ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.queuing` is quoted
+      .*                                                             # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                    # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) )                             # without `**kwargs` or a `tags` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                              # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.queuing ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queuing`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                        # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                              # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                       # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.queuing ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.queuing`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                          # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                  # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) ) )                   # without `**kwargs` or a `tags` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.queuing(tags=)
+- id: BRK-PY-HOOK-0008
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.sending`
+    hook receive the `subcode` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                          # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                             # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.sending ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.sending` is quoted
+      .*                                                             # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                    # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) )                          # without `**kwargs` or a `subcode` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                              # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.sending ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sending`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                        # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                              # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                       # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.sending ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sending`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                          # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                  # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) ) )                # without `**kwargs` or a `subcode` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.sending(subcode=)
+- id: BRK-PY-HOOK-0009
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.sending`
+    hook receive the `tags` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                          # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                             # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.sending ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.sending` is quoted
+      .*                                                             # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                    # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) )                             # without `**kwargs` or a `tags` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                              # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.sending ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sending`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                        # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                              # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                       # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.sending ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sending`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                          # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                  # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) ) )                   # without `**kwargs` or a `tags` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.sending(tags=)
+- id: BRK-PY-HOOK-0010
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.sent`
+    hook receive the `subcode` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                          # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.sent ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.sent` is quoted
+      .*                                                          # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                         # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                               # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                 # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) )                       # without `**kwargs` or a `subcode` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                           # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.sent ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sent`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                     # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                           # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                    # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.sent ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sent`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                       # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                               # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) subcode \s*+ [=:,)] ) ) )             # without `**kwargs` or a `subcode` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.sent(subcode=)
+- id: BRK-PY-HOOK-0011
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.comm.protocol.gcode.sent`
+    hook receive the `tags` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                          # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.gcode\.sent ["'] )  # if, somewhere after it, `octoprint.comm.protocol.gcode.sent` is quoted
+      .*                                                          # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                         # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                               # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                 # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) )                          # without `**kwargs` or a `tags` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                           # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.gcode\.sent ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sent`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                     # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                           # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                    # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.gcode\.sent ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.gcode.sent`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                       # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                               # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) tags \s*+ [=:,)] ) ) )                # without `**kwargs` or a `tags` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.gcode.sent(tags=)
+- id: BRK-PY-HOOK-0012
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.filemanager.preprocessor`
+    hook receive the `allow_overwrite` keyword argument, which this handler doesn't
+    accept, so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                        # match from the start of the module
+      (?= .*? ["'] octoprint\.filemanager\.preprocessor ["'] )  # if, somewhere after it, `octoprint.filemanager.preprocessor` is quoted
+      .*                                                        # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                       # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                             # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                               # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) allow_overwrite \s*+ [=:,)] ) )             # without `**kwargs` or a `allow_overwrite` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                         # later, skipping comments,
+            ["'] octoprint\.filemanager\.preprocessor ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.filemanager.preprocessor`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                   # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                         # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                  # at the start of a line or after the previous handler,
+        ["'] octoprint\.filemanager\.preprocessor ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.filemanager.preprocessor`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                     # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                             # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) allow_overwrite \s*+ [=:,)] ) ) )   # without `**kwargs` or a `allow_overwrite` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.filemanager.preprocessor(allow_overwrite=)
+- id: BRK-PY-HOOK-0014
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.filemanager.preprocessor`
+    hook receive the `printer_profile` keyword argument, which this handler doesn't
+    accept, so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                        # match from the start of the module
+      (?= .*? ["'] octoprint\.filemanager\.preprocessor ["'] )  # if, somewhere after it, `octoprint.filemanager.preprocessor` is quoted
+      .*                                                        # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                       # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                             # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                               # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) printer_profile \s*+ [=:,)] ) )             # without `**kwargs` or a `printer_profile` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                         # later, skipping comments,
+            ["'] octoprint\.filemanager\.preprocessor ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.filemanager.preprocessor`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                   # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                         # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                  # at the start of a line or after the previous handler,
+        ["'] octoprint\.filemanager\.preprocessor ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.filemanager.preprocessor`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                     # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                             # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) printer_profile \s*+ [=:,)] ) ) )   # without `**kwargs` or a `printer_profile` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.filemanager.preprocessor(printer_profile=)
+- id: BRK-PY-HOOK-0015
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.server.api.after_request`
+    hook receive the `plugin` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                      # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                         # match from the start of the module
+      (?= .*? ["'] octoprint\.server\.api\.after_request ["'] )  # if, somewhere after it, `octoprint.server.api.after_request` is quoted
+      .*                                                         # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                        # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                              # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) plugin \s*+ [=:,)] ) )                       # without `**kwargs` or a `plugin` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                          # later, skipping comments,
+            ["'] octoprint\.server\.api\.after_request ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.server.api.after_request`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                    # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                          # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                   # at the start of a line or after the previous handler,
+        ["'] octoprint\.server\.api\.after_request ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.server.api.after_request`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                      # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                              # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) plugin \s*+ [=:,)] ) ) )             # without `**kwargs` or a `plugin` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.server.api.after_request(plugin=)
+- id: BRK-PY-HOOK-0016
+  message: Since OctoPrint 1.4.0, the handlers of the `octoprint.server.api.before_request`
+    hook receive the `plugin` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                          # match from the start of the module
+      (?= .*? ["'] octoprint\.server\.api\.before_request ["'] )  # if, somewhere after it, `octoprint.server.api.before_request` is quoted
+      .*                                                          # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                         # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                               # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                 # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) plugin \s*+ [=:,)] ) )                        # without `**kwargs` or a `plugin` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                           # later, skipping comments,
+            ["'] octoprint\.server\.api\.before_request ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.server.api.before_request`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                     # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                           # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                    # at the start of a line or after the previous handler,
+        ["'] octoprint\.server\.api\.before_request ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.server.api.before_request`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                       # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                               # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) plugin \s*+ [=:,)] ) ) )              # without `**kwargs` or a `plugin` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.4.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.server.api.before_request(plugin=)
+- id: BRK-PY-HOOK-0017
+  message: Since OctoPrint 1.5.0, the handlers of the `octoprint.comm.protocol.action`
+    hook receive the `name` keyword argument, which this handler doesn't accept, so
+    it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                     # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.action ["'] )  # if, somewhere after it, `octoprint.comm.protocol.action` is quoted
+      .*                                                     # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                    # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                          # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                            # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) name \s*+ [=:,)] ) )                     # without `**kwargs` or a `name` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                      # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.action ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.action`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                      # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                               # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.action ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.action`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                  # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                          # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) name \s*+ [=:,)] ) ) )           # without `**kwargs` or a `name` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.5.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.action(name=)
+- id: BRK-PY-HOOK-0018
+  message: Since OctoPrint 1.5.0, the handlers of the `octoprint.comm.protocol.action`
+    hook receive the `params` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                     # match from the start of the module
+      (?= .*? ["'] octoprint\.comm\.protocol\.action ["'] )  # if, somewhere after it, `octoprint.comm.protocol.action` is quoted
+      .*                                                     # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                    # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                          # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                            # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) params \s*+ [=:,)] ) )                   # without `**kwargs` or a `params` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                      # later, skipping comments,
+            ["'] octoprint\.comm\.protocol\.action ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.action`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                      # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                               # at the start of a line or after the previous handler,
+        ["'] octoprint\.comm\.protocol\.action ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.comm.protocol.action`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                  # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                          # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) params \s*+ [=:,)] ) ) )         # without `**kwargs` or a `params` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.5.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.comm.protocol.action(params=)
+- id: BRK-PY-HOOK-0019
+  message: Since OctoPrint 1.5.0, the handlers of the `octoprint.printer.additional_state_data`
+    hook receive the `initial` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                          # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                             # match from the start of the module
+      (?= .*? ["'] octoprint\.printer\.additional_state_data ["'] )  # if, somewhere after it, `octoprint.printer.additional_state_data` is quoted
+      .*                                                             # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                            # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                  # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                    # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) initial \s*+ [=:,)] ) )                          # without `**kwargs` or a `initial` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                              # later, skipping comments,
+            ["'] octoprint\.printer\.additional_state_data ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.additional_state_data`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                        # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                              # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                       # at the start of a line or after the previous handler,
+        ["'] octoprint\.printer\.additional_state_data ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.additional_state_data`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                          # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                  # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) initial \s*+ [=:,)] ) ) )                # without `**kwargs` or a `initial` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.5.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.printer.additional_state_data(initial=)
+- id: BRK-PY-HOOK-0022
+  message: Since OctoPrint 1.6.0, the handlers of the `octoprint.printer.handle_connect`
+    hook receive the `profile` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                   # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                      # match from the start of the module
+      (?= .*? ["'] octoprint\.printer\.handle_connect ["'] )  # if, somewhere after it, `octoprint.printer.handle_connect` is quoted
+      .*                                                      # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                     # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                           # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                             # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) profile \s*+ [=:,)] ) )                   # without `**kwargs` or a `profile` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                       # later, skipping comments,
+            ["'] octoprint\.printer\.handle_connect ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.handle_connect`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                 # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                       # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                # at the start of a line or after the previous handler,
+        ["'] octoprint\.printer\.handle_connect ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.handle_connect`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                   # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                           # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) profile \s*+ [=:,)] ) ) )         # without `**kwargs` or a `profile` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.6.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.printer.handle_connect(profile=)
+- id: BRK-PY-HOOK-0023
+  message: Since OctoPrint 1.9.0, the handlers of the `octoprint.plugin.backup.after_backup`
+    hook receive the `error` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                        # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                           # match from the start of the module
+      (?= .*? ["'] octoprint\.plugin\.backup\.after_backup ["'] )  # if, somewhere after it, `octoprint.plugin.backup.after_backup` is quoted
+      .*                                                           # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                          # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                  # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) error \s*+ [=:,)] ) )                          # without `**kwargs` or a `error` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                            # later, skipping comments,
+            ["'] octoprint\.plugin\.backup\.after_backup ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.plugin.backup.after_backup`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                      # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                            # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                     # at the start of a line or after the previous handler,
+        ["'] octoprint\.plugin\.backup\.after_backup ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.plugin.backup.after_backup`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                        # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) error \s*+ [=:,)] ) ) )                # without `**kwargs` or a `error` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.9.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.plugin.backup.after_backup(error=)
+- id: BRK-PY-HOOK-0024
+  message: Since OctoPrint 1.9.0, the handlers of the `octoprint.plugin.backup.after_restore`
+    hook receive the `error` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                         # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                            # match from the start of the module
+      (?= .*? ["'] octoprint\.plugin\.backup\.after_restore ["'] )  # if, somewhere after it, `octoprint.plugin.backup.after_restore` is quoted
+      .*                                                            # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                           # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                                 # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                                   # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) error \s*+ [=:,)] ) )                           # without `**kwargs` or a `error` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                             # later, skipping comments,
+            ["'] octoprint\.plugin\.backup\.after_restore ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.plugin.backup.after_restore`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                       # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                             # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                      # at the start of a line or after the previous handler,
+        ["'] octoprint\.plugin\.backup\.after_restore ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.plugin.backup.after_restore`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                         # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                                 # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) error \s*+ [=:,)] ) ) )                 # without `**kwargs` or a `error` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 1.9.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.plugin.backup.after_restore(error=)
+- id: BRK-PY-HOOK-0026
+  message: Since OctoPrint 2.0.0, the handlers of the `octoprint.printer.handle_connect`
+    hook receive the `connector` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                   # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                      # match from the start of the module
+      (?= .*? ["'] octoprint\.printer\.handle_connect ["'] )  # if, somewhere after it, `octoprint.printer.handle_connect` is quoted
+      .*                                                      # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                     # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                           # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                             # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) connector \s*+ [=:,)] ) )                 # without `**kwargs` or a `connector` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                       # later, skipping comments,
+            ["'] octoprint\.printer\.handle_connect ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.handle_connect`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                 # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                       # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                # at the start of a line or after the previous handler,
+        ["'] octoprint\.printer\.handle_connect ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.handle_connect`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                   # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                           # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) connector \s*+ [=:,)] ) ) )       # without `**kwargs` or a `connector` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 2.0.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.printer.handle_connect(connector=)
+- id: BRK-PY-HOOK-0027
+  message: Since OctoPrint 2.0.0, the handlers of the `octoprint.printer.handle_connect`
+    hook receive the `parameters` keyword argument, which this handler doesn't accept,
+    so it fails every time OctoPrint calls it.
+  languages:
+  - generic
+  severity: CRITICAL
+  patterns:
+  - pattern-regex: |-
+      (?sx)                                                   # s: `.` also matches newlines, x: ignore spaces and `#` comments
+      \A                                                      # match from the start of the module
+      (?= .*? ["'] octoprint\.printer\.handle_connect ["'] )  # if, somewhere after it, `octoprint.printer.handle_connect` is quoted
+      .*                                                      # up to the end of the module
+  - pattern-either:
+    - pattern-regex: |-
+        (?mx)                                                                                                     # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                           # parentheses, up to two levels deep
+        ^ [ \t]*+ (?: async \s++ )?+ def \s++ (?<name> \w++ ) \s*+ \(                                             # a function or a method
+        (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) parameters \s*+ [=:,)] ) )                # without `**kwargs` or a `parameters` parameter
+        (?= (?: ["'] [^"'\#]*+ | \# [^\n]*+ | [^"'\#]++ )*?                                                       # later, skipping comments,
+            ["'] octoprint\.printer\.handle_connect ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.handle_connect`, possibly with an order
+            \k<name> \b (?! \s*+ \( ) )
+    - pattern-regex: |-
+        (?mx)                                                                                                 # m: `^` at each line, x: ignore spaces and `#` comments
+        (?(DEFINE) (?<parens> \( (?: [^()]++ | \( [^()]*+ \) )*+ \) ) )                                       # parentheses, up to two levels deep
+        (?: ^ | \G ) [^\#\n]*?                                                                                # at the start of a line or after the previous handler,
+        ["'] octoprint\.printer\.handle_connect ["'] \s*+ (?: : | \] \s*+ = ) \s*+ \(?+ \s*+ (?: \w++ \. )*+  # registered as a handler of `octoprint.printer.handle_connect`, possibly with an order
+        \K (?<name> \w++ ) \b (?! \s*+ \( )                                                                   # the handler (the finding starts here)
+        (?= (?: [^\n]*+ \n )*? [ \t]*+ (?: async \s++ )?+ def \s++ \k<name> \s*+ \(                           # defined later
+            (?! (?: [^()] | (?&parens) )*? (?: \*\* \s*+ \w | (?<! [\w.*] ) parameters \s*+ [=:,)] ) ) )      # without `**kwargs` or a `parameters` parameter
+  paths:
+    include:
+    - '*.py'
+  metadata:
+    type: breaking
+    since: 2.0.0
+    suggestion: Add `**kwargs` at the end of the handler's parameters, together with
+      `*args` if missing, as OctoPrint's documentation asks for every hook handler.
+      See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+    _ref: octoprint.printer.handle_connect(parameters=)

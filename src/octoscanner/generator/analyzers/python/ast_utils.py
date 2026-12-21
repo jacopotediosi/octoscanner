@@ -132,6 +132,30 @@ def string_literals(node: ast.expr) -> list[str]:
     return [value for _, _, value in strings]
 
 
+def variable_name(node: ast.expr) -> str | None:
+    """Return the name of the variable, or ``self`` attribute, that an expression refers to.
+
+    Args:
+        node (ast.expr): Expression.
+
+    Returns:
+        str | None: Name of the variable, e.g. ``"hooks"``, or of the ``self``
+            attribute, e.g. ``"self._hooks"``, otherwise ``None``.
+
+    Examples:
+        >>> variable_name(ast.parse("self._hooks", mode="eval").body)
+        'self._hooks'
+        >>> variable_name(ast.parse("pm.get_hooks('x')", mode="eval").body) is None
+        True
+
+    """
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "self":
+        return f"self.{node.attr}"
+    return None
+
+
 def parse_python_file(path: Path) -> ast.Module:
     """Parse a Python source file.
 

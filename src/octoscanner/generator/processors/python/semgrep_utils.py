@@ -62,6 +62,34 @@ def module_with_top_level_string_assignment_regex(name: str) -> str:
     )
 
 
+def module_with_quoted_string_regex(text: str) -> str:
+    r"""Return a regex matching a whole Python module that contains a text between quotes.
+
+    Args:
+        text (str): Text between quotes.
+
+    Returns:
+        str: PCRE extended-mode regex matching a whole Python module when it
+            contains ``text`` between quotes.
+
+    Examples:
+        >>> regex = module_with_quoted_string_regex("octoprint.comm.protocol.action")
+        >>> bool(re.search(regex, 'import x\n__plugin_hooks__ = {"octoprint.comm.protocol.action": x.h}\n'))
+        True
+        >>> bool(re.search(regex, "def h(comm, line, action):\n    pass\n"))
+        False
+
+    """
+    return verbose_regex(
+        [
+            ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+            (r"\A", "match from the start of the module"),
+            (rf"""(?= .*? ["'] {re.escape(text)} ["'] )""", f"if, somewhere after it, `{text}` is quoted"),
+            (".*", "up to the end of the module"),
+        ],
+    )
+
+
 # ---------------------------------------------------------------------------
 # Pattern helpers
 # ---------------------------------------------------------------------------
@@ -281,6 +309,8 @@ def build_python_symbol_rule(
             can be built.
 
     Examples:
+        >>> from octoscanner.generator.processors.python.receivers import get_receivers_map
+        >>> from octoscanner.generator.rules.registry import RuleFile
         >>> receivers = get_receivers_map({"UserManager": []})
         >>> rule = build_python_symbol_rule(
         ...     RuleFile.python_symbols_breaking,

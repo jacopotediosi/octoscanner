@@ -32,7 +32,9 @@ The following cleanup passes are applied in order:
 10. **Stale control properties**: drop control property breaking rules for
     plugin control properties that the latest OctoPrint version reads again.
 11. **Stale hooks**: drop hook breaking rules for plugin hooks that the
-    latest OctoPrint version supports again without declaring them obsolete.
+    latest OctoPrint version supports again without declaring them obsolete,
+    and for keyword arguments it no longer passes to the handlers of a hook
+    (or whose hook it no longer supports).
 """
 
 from __future__ import annotations

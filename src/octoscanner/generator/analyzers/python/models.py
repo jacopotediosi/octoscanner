@@ -53,6 +53,9 @@ class PythonAnalysisResult:
         supported_hooks (set[str]): Names of the plugin hooks OctoPrint supports,
             i.e. whose handlers it looks up and calls, e.g.
             ``{"octoprint.comm.protocol.gcode.sent", ...}``.
+        hook_handler_keywords (dict[str, frozenset[str]]): Names of the keyword
+            arguments OctoPrint passes to the handlers of each plugin hook, e.g.
+            ``{"octoprint.comm.protocol.action": frozenset({"name", "params"}), ...}``.
         obsolete_hooks (set[str]): Names (or :func:`fnmatch.fnmatch` patterns)
             of the plugin hooks OctoPrint declares obsolete, refusing to enable
             plugins that implement them.
@@ -70,6 +73,7 @@ class PythonAnalysisResult:
     control_properties: set[str]
     deprecated_control_properties: dict[str, str | None]
     supported_hooks: set[str]
+    hook_handler_keywords: dict[str, frozenset[str]]
     obsolete_hooks: set[str]
 
 

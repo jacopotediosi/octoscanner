@@ -111,7 +111,7 @@
     - [x] Quality: plugin using unknown control properties
 
 - [x] Hooks
-    - [x] Breaking: plugin using hooks removed
+    - [x] Breaking: plugin using hooks removed, or not supporting all the hook arguments
 
 - [ ] Generate and manually review/fix/improve all rules
 - [ ] Check if all rule texts are well written or can be improved

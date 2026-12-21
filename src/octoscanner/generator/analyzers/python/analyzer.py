@@ -15,7 +15,7 @@ from .compat_settings_extractor import extract_compat_settings_paths
 from .control_properties_extractor import extract_control_properties, extract_deprecated_control_properties
 from .deprecation_extension import GriffeDeprecationExtension
 from .griffe_walker import walk_griffe
-from .hooks_extractor import extract_obsolete_hooks, extract_supported_hooks
+from .hooks_extractor import extract_hook_handler_keywords, extract_obsolete_hooks, extract_supported_hooks
 from .models import PythonAnalysisResult
 from .python_compatibility_extractor import extract_default_pythoncompat, extract_python_requires
 from .settings_extractor import extract_settings_paths
@@ -63,6 +63,7 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
         ValueError: If ``source_dir / src / octoprint`` does not exist.
 
     Examples:
+        >>> from pathlib import Path
         >>> analysis = _python_analyze(Path("octoprint_src/1.10.0"), "1.10.0")
         >>> len(analysis.deprecations)
         58
@@ -119,6 +120,7 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
 
     # Populate plugin hooks
     supported_hooks = extract_supported_hooks(source_dir)
+    hook_handler_keywords = extract_hook_handler_keywords(source_dir)
     obsolete_hooks = extract_obsolete_hooks(source_dir)
 
     # Populate callable property shims
@@ -134,6 +136,7 @@ def _python_analyze(source_dir: Path, version: str) -> PythonAnalysisResult:
         control_properties=control_properties,
         deprecated_control_properties=deprecated_control_properties,
         supported_hooks=supported_hooks,
+        hook_handler_keywords=hook_handler_keywords,
         obsolete_hooks=obsolete_hooks,
     )
 
@@ -172,6 +175,7 @@ class PythonAnalyzer(PipelineStep):
             count_column("Control properties"),
             count_column("Deprecated control properties"),
             count_column("Supported hooks"),
+            count_column("Handler keyword arguments"),
             count_column("Obsolete hooks"),
             text_column("Python required", no_wrap=True),
         )
@@ -193,6 +197,7 @@ class PythonAnalyzer(PipelineStep):
             control_properties_count = len(analysis.control_properties)
             deprecated_control_properties_count = len(analysis.deprecated_control_properties)
             supported_hooks_count = len(analysis.supported_hooks)
+            handler_keywords_count = sum(len(keywords) for keywords in analysis.hook_handler_keywords.values())
             obsolete_hooks_count = len(analysis.obsolete_hooks)
             symbols_and_settings_table.add_row(
                 version,
@@ -207,6 +212,7 @@ class PythonAnalyzer(PipelineStep):
                 count_cell(control_properties_count),
                 count_cell(deprecated_control_properties_count),
                 count_cell(supported_hooks_count),
+                count_cell(handler_keywords_count),
                 count_cell(obsolete_hooks_count),
                 _without_exclusions(analysis.python_requires),
             )
