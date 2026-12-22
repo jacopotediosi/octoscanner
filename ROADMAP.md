@@ -18,6 +18,7 @@
 - [x] Security
     - [x] HTTP API
         - [x] Endpoints without authentication or CSRF protection
+        - [x] Endpoints that change state on GET requests, thus vulnerable to CSRF attacks
         - [x] Endpoints that change state without checking the user's permissions
     - [x] XSS: template autoescape disabled, PNotify injections, Knockout HTML bindings
     - [x] External resources: plugin making requests to external resources without encryption

@@ -316,3 +316,49 @@ rules:
         through the `octoprint.access.permissions` hook and check that one. If only admins should
         use a `SimpleApiPlugin`, return `True` from `is_api_adminonly()` instead. See
         https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hook-permissions.
+  - id: SEC-PY-API-0009
+    message: >
+      This GET endpoint changes state. Operations that change state must use a method other than
+      GET, such as POST, otherwise they are vulnerable to CSRF attacks.
+    languages: [python]
+    severity: CRITICAL
+    patterns:
+      - pattern-either:
+          # The GET requests of a `SimpleApiPlugin`
+          - patterns:
+              - pattern: |
+                  def $HANDLER(...):
+                    $...BODY
+              - metavariable-regex:
+                  metavariable: $HANDLER
+                  regex: ^on_api_get$
+          # An endpoint of a `BlueprintPlugin` without `methods`, which defaults to GET
+          - patterns:
+              - pattern: |
+                  @octoprint.plugin.BlueprintPlugin.route(...)
+                  def $HANDLER(...):
+                    $...BODY
+              - pattern-not: |
+                  @octoprint.plugin.BlueprintPlugin.route(..., methods=$METHODS, ...)
+                  def $HANDLER(...):
+                    ...
+          # An endpoint of a `BlueprintPlugin` that accepts only GET
+          - pattern: |
+              @octoprint.plugin.BlueprintPlugin.route(..., methods=["GET"], ...)
+              def $HANDLER(...):
+                $...BODY
+          - pattern: |
+              @octoprint.plugin.BlueprintPlugin.route(..., methods=("GET",), ...)
+              def $HANDLER(...):
+                $...BODY
+      # That controls the printer, changes the settings or changes the files
+      - metavariable-pattern:
+          metavariable: $...BODY
+          pattern-either: *state_change_patterns
+      - focus-metavariable: $HANDLER
+    metadata:
+      type: security
+      since: 1.8.3
+      suggestion: >
+        Make the change through a POST request, e.g. a `SimpleApiPlugin` command or a
+        `BlueprintPlugin` endpoint with `methods=["POST"]`, and keep GET requests read-only.
