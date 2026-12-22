@@ -1,0 +1,247 @@
+# Octoscanner quality rules: Python blocking
+
+# Calls that wait for something: time, a server, a process or a thread
+_blocking_call_patterns: &blocking_call_patterns
+  # A pause, e.g. `time.sleep(5)`
+  - patterns:
+      - pattern: time.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^sleep$
+  # An HTTP request, e.g. `requests.post(url, json=data)`
+  - patterns:
+      - pattern: requests.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^(?:get|post|put|patch|delete|head|options|request)$
+  - patterns:
+      - pattern: urllib.request.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^(?:urlopen|urlretrieve)$
+  # A process that is waited for, e.g. `subprocess.run(["command"])`
+  - patterns:
+      - pattern: subprocess.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^(?:run|call|check_call|check_output|getoutput|getstatusoutput)$
+  - patterns:
+      - pattern: os.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^system$
+  # A process started with `subprocess.Popen` and then waited for, e.g. `process.communicate()`
+  - patterns:
+      - pattern-either:
+          - pattern: subprocess.Popen(...).$BLOCKING(...)
+          - patterns:
+              - pattern-inside: |
+                  $PROCESS = subprocess.Popen(...)
+                  ...
+              - pattern: $PROCESS.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^(?:communicate|wait)$
+  # A thread that is waited for, e.g. `thread.join()`
+  - patterns:
+      - pattern-either:
+          - pattern: $THREAD.$BLOCKING()
+          - pattern: $THREAD.$BLOCKING(timeout=$TIMEOUT)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^join$
+  # A connection to a mail server, e.g. `smtplib.SMTP(host)`
+  - patterns:
+      - pattern: smtplib.$BLOCKING(...)
+      - metavariable-regex:
+          metavariable: $BLOCKING
+          regex: ^SMTP(?:_SSL)?$
+
+# A blocking call in the body of a function, not in a function it defines for later, e.g. a thread target
+_blocking_call_in_body: &blocking_call_in_body
+  metavariable: $...BODY
+  patterns:
+    - pattern-either: *blocking_call_patterns
+    - pattern-not-inside: |
+        def $INNER(...):
+          ...
+
+rules:
+  - id: QLT-PY-BLK-0001
+    message: >
+      This thread isn't a daemon thread, so Python waits for it to end before exiting, preventing
+      OctoPrint from shutting down or restarting until then.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A thread or a timer
+      - pattern-either:
+          - pattern: threading.Thread(...)
+          - pattern: threading.Timer(...)
+      # Created in a method run in a thread that isn't a daemon thread
+      - pattern-either:
+          # Loading the plugin
+          - patterns:
+              - pattern-inside: |
+                  class $PLUGIN(..., octoprint.plugin.$MIXIN, ...):
+                    ...
+              - pattern-inside: |
+                  def $METHOD($SELF, ...):
+                    ...
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(?:__init__|initialize)$
+          # Starting OctoPrint, or handling an HTTP request
+          - patterns:
+              - pattern-inside: |
+                  def $METHOD($SELF, ...):
+                    ...
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(?:on_startup|on_after_startup|on_settings_save|on_api_command|on_api_get)$
+          # Handling a request to an endpoint
+          - pattern-inside: |
+              @octoprint.plugin.BlueprintPlugin.route(...)
+              def $METHOD($SELF, ...):
+                ...
+      # Created with an explicit daemon setting
+      - pattern-not: threading.$TYPE(..., daemon=$DAEMON, ...)
+      # Given an explicit daemon setting later
+      - pattern-not-inside: |
+          $THREAD = threading.$TYPE(...)
+          ...
+          $THREAD.daemon = $DAEMON
+      - pattern-not-inside: |
+          $THREAD = threading.$TYPE(...)
+          ...
+          $THREAD.setDaemon($DAEMON)
+      # Waited for where it's started
+      - pattern-not-inside: |
+          $THREAD = threading.$TYPE(...)
+          ...
+          $THREAD.join(...)
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Create it with `daemon=True`, e.g. `threading.Thread(target=..., daemon=True)`, or set
+        `daemon = True` before starting it. Stopping it in `on_shutdown` isn't enough, because
+        OctoPrint calls `on_shutdown` only after Python has waited for the threads that aren't daemon threads.
+  - id: QLT-PY-BLK-0002
+    message: >
+      `on_event` must not block, but this call blocks it. OctoPrint delivers events to all plugins
+      one at a time, so until the call returns, no other plugin receives events.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # `on_event`
+      - pattern: |
+          def on_event($SELF, ...):
+            $...BODY
+      # With a blocking call in its body
+      - metavariable-pattern: *blocking_call_in_body
+      - focus-metavariable: $BLOCKING
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Make the call in a separate thread, e.g. `threading.Thread(target=..., daemon=True).start()`.
+        See https://docs.octoprint.org/en/dev/plugins/mixins.html#sec-plugins-mixins-eventhandlerplugin.
+  - id: QLT-PY-BLK-0003
+    message: >
+      The handlers of the `octoprint.comm.protocol.*` hooks must not block, but this call blocks
+      one. OctoPrint calls them while communicating with the printer, so until the call returns, the
+      communication with the printer hangs.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A handler registered for a hook in the same module
+      - pattern-either:
+          # After the class defining it
+          - pattern-inside: |
+              class $CLASS(...):
+                ...
+              ...
+              __plugin_hooks__ = {..., $HOOK: <... $IMPLEMENTATION.$HANDLER ...>, ...}
+          # In a function defined before the class, e.g. `__plugin_load__`
+          - pattern-inside: |
+              def $LOAD(...):
+                ...
+                __plugin_hooks__ = {..., $HOOK: <... $IMPLEMENTATION.$HANDLER ...>, ...}
+                ...
+              ...
+              class $CLASS(...):
+                ...
+      # An `octoprint.comm.protocol.*` hook
+      - metavariable-regex:
+          metavariable: $HOOK
+          regex: ^["']octoprint\.comm\.protocol\.
+      # The handler
+      - pattern: |
+          def $HANDLER(...):
+            $...BODY
+      # With a blocking call in its body
+      - metavariable-pattern: *blocking_call_in_body
+      - focus-metavariable: $BLOCKING
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Make the call in a separate thread, e.g. `threading.Thread(target=..., daemon=True).start()`,
+        and keep the hook handler fast. See the warnings of the `octoprint.comm.protocol.*` hooks in
+        https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-available.
+  - id: QLT-PY-BLK-0004
+    message: >
+      `on_startup` and `on_after_startup` must not block, but this call blocks one of them.
+      OctoPrint calls them for all plugins one at a time, so until the call returns, the startup of
+      the other plugins hangs.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # `on_startup` or `on_after_startup`
+      - pattern-either:
+          - pattern: |
+              def on_startup($SELF, ...):
+                $...BODY
+          - pattern: |
+              def on_after_startup($SELF, ...):
+                $...BODY
+      # With a blocking call in its body
+      - metavariable-pattern: *blocking_call_in_body
+      - focus-metavariable: $BLOCKING
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Make the call in a separate thread, e.g. `threading.Thread(target=..., daemon=True).start()`.
+        See https://docs.octoprint.org/en/dev/plugins/mixins.html#sec-plugins-mixins-startupplugin.
+  - id: QLT-PY-BLK-0005
+    message: >
+      This HTTP request doesn't set a timeout, so it can wait forever if the server never responds.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # An HTTP request
+      - pattern-either:
+          # Made with `requests`
+          - patterns:
+              - pattern: requests.$METHOD(...)
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(?:get|post|put|patch|delete|head|options|request)$
+          # Made with `urllib`
+          - pattern: urllib.request.urlopen(...)
+      # With a timeout, possibly passed in a dict of arguments
+      - pattern-not: $MODULE.$FUNCTION(..., timeout=$TIMEOUT, ...)
+      - pattern-not: $MODULE.$FUNCTION(..., **$ARGUMENTS)
+      - pattern-not: urllib.request.urlopen($URL, $DATA, $TIMEOUT, ...)
+      # In a script run on its own
+      - pattern-not-inside: |
+          if __name__ == "__main__":
+            ...
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Pass a timeout in seconds, e.g. `requests.get(url, timeout=10)`. See
+        https://requests.readthedocs.io/en/latest/user/advanced/#timeouts.

@@ -35,6 +35,7 @@
     - [x] Hooks: softwareupdate hook not implemented or misconfigured, hooks not accepting `*args`/`**kwargs`
     - [x] Unused boilerplates from the cookiecutter template
     - [x] External resources: plugin including/calling external resources
+    - [x] Plugins blocking `on_event`, `on_startup`, comm protocol hooks, etc (e.g., by sending HTTP requests without `timeout`)
     - [ ] Common code quality issues - TBD
 
 ### Automatically generated rules
