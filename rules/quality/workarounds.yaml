@@ -1,0 +1,684 @@
+# Octoscanner quality rules: workarounds
+
+# A method called on OctoPrint's printer connection
+_printer_connection_calls: &printer_connection_calls
+  # The connection passed to a hook handler, e.g. `comm_instance._log(message)`
+  - patterns:
+      - pattern-either:
+          - pattern-inside: |
+              def $HANDLER(..., comm_instance, ...):
+                ...
+          - pattern-inside: |
+              def $HANDLER(..., comm, ...):
+                ...
+      - pattern: $COMM.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $COMM
+          regex: ^comm(?:_instance)?$
+  # The printer's connection, e.g. `self._printer._comm._log(message)`
+  - pattern: $OWNER._printer._comm.$METHOD(...)
+
+# A path built on a folder, e.g. `os.path.join(folder, name)`
+_path_on_folder: &path_on_folder
+  - pattern: os.path.join($FOLDER, ...)
+  - pattern: $FOLDER + $PATH
+  - pattern: $TEMPLATE.format($FOLDER, ...)
+
+# Paths of minified, bundled or vendored code
+_skipped_frontend_paths: &skipped_frontend_paths
+  - "*.min.js"
+  - "*bundle*.js"
+  - "dist/"
+  - "vendor/"
+  - "vendors/"
+  - "lib/"
+  - "libs/"
+  - "node_modules/"
+  - "_site/"
+
+# Paths of the frontend code
+_frontend_text_paths: &frontend_text_paths
+  include:
+    - "*.js"
+    - "*.jsx"
+    - "*.ts"
+    - "*.tsx"
+    - "*.jinja2"
+    - "*.jinja"
+    - "*.j2"
+  exclude: *skipped_frontend_paths
+
+# Comment lines: `//`, `/*`, `*`, `{#` and `<!--`, but not Knockout's `<!-- ko -->`, and whole
+# `/* */`, `{# #}` and `<!-- -->` blocks, also their lines without a comment mark
+_comment_line: &comment_line |-
+  (?xm)
+  (?:
+      ^ [ \t]*+
+      (?: /\* [^*]*+ (?: \*++ [^*/] [^*]*+ )*+ \*++ /
+        | \{\# [^\#]*+ (?: \#++ [^\#}] [^\#]*+ )*+ \#++ \}
+        | <!-- (?! [ \t]*+ /?ko \b ) (?: [^-]++ | - (?! -> ) )*+ -->
+        | // | /?\* | \{\# | <!-- (?! [ \t]*+ /?ko \b ) )
+      .*+ \n?
+  )++
+
+rules:
+  - id: QLT-WKR-0001
+    message: >
+      This code uses one of the global objects of `octoprint.server` instead of the property that
+      OctoPrint injects into the plugin for it.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A global object of `octoprint.server`, e.g. `octoprint.server.fileManager`
+      - pattern: octoprint.server.$GLOBAL
+      - metavariable-regex:
+          metavariable: $GLOBAL
+          regex: |-
+            (?x)
+            ^ (?: analysisQueue | connectivityChecker | eventManager | fileManager | pluginManager
+                | printer | printerProfileManager | slicingManager | userManager ) $
+    metadata:
+      type: quality
+      since: 1.3.0
+      suggestion: >
+        Use the injected property instead, e.g. `self._printer`, `self._file_manager`,
+        `self._printer_profile_manager` or `self._user_manager`, and pass it to the helpers that
+        need it. See https://docs.octoprint.org/en/dev/plugins/injectedproperties.html.
+  - id: QLT-WKR-0002
+    message: >
+      This code creates a new instance of OctoPrint's settings instead of using the plugin's
+      `self._settings`. The new instance ignores the folder and the configuration file OctoPrint
+      was started with, and the plugins' default settings.
+    languages: [python]
+    severity: MEDIUM
+    # A new Settings instance, e.g. `octoprint.settings.Settings().getBaseFolder("uploads")`
+    pattern: octoprint.settings.Settings(...)
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use the plugin's `self._settings` instead, e.g. `global_get()` and `global_set()` for
+        OctoPrint's settings, `global_get_basefolder()` for its folders.
+        See https://docs.octoprint.org/en/dev/plugins/injectedproperties.html.
+  - id: QLT-WKR-0003
+    message: >
+      This code changes OctoPrint's default settings by modifying
+      `octoprint.settings.default_settings` instead of using the `__plugin_settings_overlay__`
+      control property.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      # An assignment, e.g. `default_settings["serial"] = merged`
+      - pattern: octoprint.settings.default_settings[...] = $VALUE
+      - pattern: octoprint.settings.default_settings[...][...] = $VALUE
+      - pattern: octoprint.settings.default_settings[...][...][...] = $VALUE
+      - pattern: octoprint.settings.default_settings[...][...][...][...] = $VALUE
+      # A change in place, e.g. `default_settings["serial"].update(changes)`
+      - patterns:
+          - pattern-either:
+              - pattern: octoprint.settings.default_settings.$CHANGE(...)
+              - pattern: octoprint.settings.default_settings[...].$CHANGE(...)
+              - pattern: octoprint.settings.default_settings[...][...].$CHANGE(...)
+          - metavariable-regex:
+              metavariable: $CHANGE
+              regex: ^(?:update|setdefault|pop|popitem|clear)$
+    metadata:
+      type: quality
+      since: 1.3.0
+      suggestion: >
+        Override OctoPrint's default settings with the `__plugin_settings_overlay__` control
+        property.
+        See https://docs.octoprint.org/en/dev/plugins/controlproperties.html#sec-plugins-controlproperties-plugin-settings-overlay.
+  - id: QLT-WKR-0004
+    message: >
+      This code opens one of OctoPrint's configuration files directly instead of using its settings
+      manager.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A file opened
+      - pattern-either:
+          # The path is built in the call, e.g. `open(os.path.join(OCTOPRINT_BASE_DIR, "config.yaml"))`
+          - pattern: open($PATH, ...)
+          # The path is built before, e.g. `path = os.path.join(OCTOPRINT_BASE_DIR, "config.yaml")`
+          # and then `open(path, "w")`
+          - patterns:
+              - pattern-inside: |
+                  $NAME = $PATH
+                  ...
+              - pattern: open($NAME, ...)
+      # One of OctoPrint's configuration files
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: |-
+            (?isx)
+            (?= .* (?:octoprint|_basedir|_configfile) )      # in OctoPrint's base folder, e.g. `~/.octoprint`,
+            .* ["'/\\] (?:config|logging|users) \.yaml ["']  # one of its configuration files
+    metadata:
+      type: quality
+      since: 1.3.0
+      suggestion: >
+        Use `self._settings` instead: `get()` and `set()` for the plugin's settings,
+        `global_get()` and `global_set()` for OctoPrint's, then `save()`. Use `self._user_manager`
+        for users, and `self._logger` for the plugin's logging.
+        See https://docs.octoprint.org/en/dev/plugins/injectedproperties.html.
+  - id: QLT-WKR-0005
+    message: >
+      This code reads OctoPrint's port from its settings instead of using the port that
+      `on_startup()` receives.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # The port read from the settings, e.g. `self._settings.global_get(["server", "port"])`
+      - pattern-either:
+          - pattern: $SETTINGS.global_get(["server", "port"], ...)
+          - pattern: $SETTINGS.global_get_int(["server", "port"], ...)
+      # Not as a fallback for the port that `on_startup()` receives
+      - pattern-not-inside: |
+          def on_startup(...):
+            ...
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use the `port` that OctoPrint passes to `on_startup()` of the `StartupPlugin` mixin instead.
+        See https://docs.octoprint.org/en/dev/plugins/mixins.html#startupplugin.
+  - id: QLT-WKR-0006
+    message: >
+      This code fires OctoPrint's `SettingsUpdated` event itself instead of letting
+      `self._settings.save()` fire it.
+    languages: [python]
+    severity: MEDIUM
+    # The event fired, e.g. `self._event_bus.fire(Events.SETTINGS_UPDATED)`
+    pattern: $BUS.fire(octoprint.events.Events.SETTINGS_UPDATED, ...)
+    metadata:
+      type: quality
+      since: 1.3.11
+      suggestion: >
+        Save the settings with `self._settings.save(trigger_event=True)` instead, which fires the
+        event when the settings change. For changes outside OctoPrint's settings, e.g. to another
+        file, fire an event of the plugin's own instead.
+        See https://docs.octoprint.org/en/dev/modules/plugin.html#octoprint.plugin.PluginSettings.save.
+  - id: QLT-WKR-0007
+    message: >
+      This code adds or redefines an event in OctoPrint's `Events` class, instead of using the
+      `octoprint.events.register_custom_events` hook.
+    languages: [python]
+    severity: MEDIUM
+    # An attribute set on `Events`, e.g. `Events.MY_EVENT = "MyEvent"`
+    pattern-either:
+      - pattern: octoprint.events.Events.$NAME = $VALUE
+      - pattern: setattr(octoprint.events.Events, ...)
+    metadata:
+      type: quality
+      since: 1.3.11
+      suggestion: >
+        Register the plugin's own events with the `octoprint.events.register_custom_events` hook.
+        See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hook-events-register-custom-events.
+  - id: QLT-WKR-0008
+    message: >
+      This code changes the internals of OctoPrint's printer state monitor, e.g. to replace how
+      the print progress is computed, instead of using the `octoprint.printer.estimation.factory`
+      or `octoprint.printer.additional_state_data` hooks.
+    languages: [python]
+    severity: MEDIUM
+    # An attribute set on the state monitor, e.g. `self._printer._stateMonitor._on_get_progress = progress`
+    pattern-either:
+      - pattern: $OWNER._printer._stateMonitor.$ATTRIBUTE = $VALUE
+      - pattern: setattr($OWNER._printer._stateMonitor, ...)
+    metadata:
+      type: quality
+      since: 1.5.0
+      suggestion: >
+        Provide the plugin's own print time estimation with the `octoprint.printer.estimation.factory`
+        hook, or add data to the printer's state with the `octoprint.printer.additional_state_data`
+        hook. See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hook-printer-estimation-factory.
+  - id: QLT-WKR-0009
+    message: >
+      This code calls a private method of OctoPrint's printer to build the data of the current job
+      instead of using `self._printer.get_current_job()`.
+    languages: [python]
+    severity: MEDIUM
+    pattern: $OWNER._printer._payload_for_print_job_event(...)
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use `self._printer.get_current_job()` instead.
+        See https://docs.octoprint.org/en/dev/modules/printer.html.
+  - id: QLT-WKR-0010
+    message: >
+      This code sends commands to the printer through private methods of OctoPrint's printer
+      connection, bypassing its command processing, instead of using `self._printer.commands()`.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A private method that sends commands, e.g. `comm_instance._sendCommand("M117 Done")`
+      - pattern-either: *printer_connection_calls
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^_(?:sendCommand|do_send(?:_with_checksum|_without_checksum)?|enqueue_for_sending|send_from_\w+)$
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use `self._printer.commands()` instead. See https://docs.octoprint.org/en/dev/modules/printer.html.
+  - id: QLT-WKR-0011
+    message: >
+      This code writes to OctoPrint's terminal through a private method of its printer connection
+      instead of using `self._printer.log_lines()`.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # The private method that writes to the terminal, e.g. `comm_instance._log("Done")`
+      - pattern-either: *printer_connection_calls
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^_log$
+    metadata:
+      type: quality
+      since: 1.3.7
+      suggestion: >
+        Use `self._printer.log_lines()` instead. See https://docs.octoprint.org/en/dev/modules/printer.html.
+  - id: QLT-WKR-0012
+    message: >
+      This code uses the private storage of OctoPrint's file manager instead of the public methods
+      of `self._file_manager`.
+    languages: [python]
+    severity: MEDIUM
+    # A storage, through the private method or dict that returns it, e.g. `self._file_manager._storage("local")`
+    pattern-either:
+      - pattern: $OWNER._file_manager._storage(...)
+      - pattern: $OWNER._file_manager._storage_managers
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use the public methods of `self._file_manager` instead, which take the storage as first
+        argument, e.g. `get_metadata("local", path)`, `set_additional_metadata()`,
+        `remove_additional_metadata()`, `file_exists()`, `path_on_disk()` or `list_files()`.
+        See https://docs.octoprint.org/en/dev/plugins/injectedproperties.html.
+  - id: QLT-WKR-0013
+    message: >
+      This code builds the path of a file in OctoPrint's folder of the uploaded files instead of
+      using the methods of `self._file_manager`.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A path in the folder of the uploaded files
+      - pattern-either:
+          # A path built on the folder taken from OctoPrint's settings, e.g.
+          # `os.path.join(self._settings.global_get_basefolder("uploads"), path)`
+          - pattern: os.path.join($SETTINGS.$GET("uploads", ...), ...)
+          - pattern: $SETTINGS.$GET("uploads", ...) + $PATH
+          - pattern: $TEMPLATE.format($SETTINGS.$GET("uploads", ...), ...)
+          # A path built on the folder taken before in a local name, e.g.
+          # `uploads = self._settings.global_get_basefolder("uploads")` and then `os.path.join(uploads, path)`
+          - patterns:
+              - pattern-either: *path_on_folder
+              - pattern-inside: |
+                  $FOLDER = $SETTINGS.$GET("uploads", ...)
+                  ...
+      # The getter of OctoPrint's folders
+      - metavariable-regex:
+          metavariable: $GET
+          regex: ^(?:global_get_basefolder|getBaseFolder)$
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use the methods of `self._file_manager` instead, e.g. `path_on_disk()` to find a file,
+        `add_file()` and `add_folder()` to add one, `remove_file()` to remove one.
+        See https://docs.octoprint.org/en/dev/modules/filemanager.html.
+  - id: QLT-WKR-0014
+    message: >
+      This code calls a private function of OctoPrint's HTTP API instead of the public methods of
+      the properties that OctoPrint injects into the plugin.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # A private function of a module of the HTTP API, e.g. `_verifyFileExists()` of `octoprint.server.api.files`
+      - pattern: octoprint.server.api.$MODULE.$FUNCTION(...)
+      - metavariable-regex:
+          metavariable: $FUNCTION
+          regex: ^_(?!_)
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use the public methods of the injected properties instead, e.g.
+        `self._file_manager.file_exists()`, `folder_exists()` or `get_busy_files()`, and
+        `self._printer.get_current_job()`. See https://docs.octoprint.org/en/dev/plugins/injectedproperties.html.
+  - id: QLT-WKR-0015
+    message: >
+      This code uses the internals of OctoPrint's file analysis, e.g. to replace or cancel the
+      analysis of a file, instead of the `octoprint.filemanager.analysis.factory` hook or the
+      public methods of `self._file_manager` and `self._analysis_queue`.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      # A private member of the file manager about the analysis, e.g. `self._file_manager._analysis_queue_entry()`
+      - patterns:
+          - pattern: $OWNER._file_manager.$MEMBER
+          - metavariable-regex:
+              metavariable: $MEMBER
+              regex: ^_\w*analysis
+      # A private method of the analysis queue, e.g. `self._analysis_queue._analysis_finished()`
+      - patterns:
+          - pattern: $OWNER._analysis_queue.$METHOD(...)
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: ^_(?!_)
+    metadata:
+      type: quality
+      since: 1.3.9
+      suggestion: >
+        Provide the plugin's own file analysis with the `octoprint.filemanager.analysis.factory`
+        hook, request an analysis with `self._file_manager.analyse()`, and pause or resume the
+        analysis with `pause()` and `resume()` of `self._analysis_queue`.
+        See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hook-filemanager-analysis-factory.
+  - id: QLT-WKR-0016
+    message: >
+      This code uses the internal list of the file preprocessors of OctoPrint's file manager,
+      e.g. to change their order, instead of giving the plugin's preprocessor an order when
+      registering it.
+    languages: [python]
+    severity: MEDIUM
+    pattern: $OWNER._file_manager._preprocessor_hooks
+    metadata:
+      type: quality
+      since: 1.8.0
+      suggestion: >
+        Give the order of the plugin's preprocessor when registering it, e.g.
+        `"octoprint.filemanager.preprocessor": (handler, 2000)` in `__plugin_hooks__` runs it after
+        the preprocessors registered without an order, whose default order is 1000.
+        See https://docs.octoprint.org/en/dev/plugins/hooks.html#sec-plugins-hooks-ordering.
+  - id: QLT-WKR-0017
+    message: >
+      This code changes another plugin from the outside, e.g. replaces one of its methods or HTTP
+      API handlers, instead of using what that plugin offers to other plugins. It breaks whenever
+      that plugin changes, and can break it in ways that are hard to diagnose.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # An attribute set on another plugin
+      - pattern-either:
+          - pattern: $PLUGIN.$ATTRIBUTE = $VALUE
+          - pattern: setattr($PLUGIN, ...)
+      # Reached through OctoPrint's plugin manager
+      - pattern-either:
+          # Its implementation, e.g. `self._plugin_manager.plugins["psucontrol"].implementation`
+          - patterns:
+              - pattern: $INFO.implementation.$ATTRIBUTE = $VALUE
+              - pattern-not: self.implementation.$ATTRIBUTE = $VALUE
+          - patterns:
+              - pattern: setattr($INFO.implementation, ...)
+              - pattern-not: setattr(self.implementation, ...)
+          # Its implementation or module in a local name, e.g. `psu = info.implementation`
+          - pattern-inside: |
+              $PLUGIN = $INFO.implementation
+              ...
+          - pattern-inside: |
+              $PLUGIN = $MANAGER.get_plugin(...)
+              ...
+          - pattern-inside: |
+              for $PLUGIN in $MANAGER.get_implementations(...):
+                ...
+          # Its module, e.g. `self._plugin_manager.get_plugin("psucontrol").__plugin_implementation__`
+          - pattern: $MANAGER.get_plugin(...).$ATTRIBUTE = $VALUE
+          - pattern: $MANAGER.get_plugin(...).__plugin_implementation__.$ATTRIBUTE = $VALUE
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use what the other plugin offers to other plugins instead, e.g. the helpers it exports,
+        which `self._plugin_manager.get_helpers()` returns, or its hooks. If it offers nothing
+        suitable, ask its author for it. See https://docs.octoprint.org/en/dev/plugins/helpers.html.
+  - id: QLT-WKR-0018
+    message: >
+      This code repeats a function by starting a new timer, and so a new thread, from the function
+      itself each time instead of using OctoPrint's `RepeatedTimer`.
+    languages: [python]
+    severity: MEDIUM
+    patterns:
+      # In a function
+      - pattern-inside: |
+          def $FUNCTION(...):
+            ...
+      # A timer that runs the same function, e.g. `threading.Timer(5, self.check).start()` in `check()`
+      - pattern-either:
+          - pattern: threading.Timer($INTERVAL, self.$FUNCTION, ...)
+          - pattern: threading.Timer($INTERVAL, $FUNCTION, ...)
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Use OctoPrint's `RepeatedTimer` instead, which repeats the function in a single thread, also
+        with a variable interval or until a condition, e.g.
+        `RepeatedTimer(5, self.check, condition=self.is_checking).start()`.
+        See https://docs.octoprint.org/en/dev/modules/util.html#octoprint.util.RepeatedTimer.
+  - id: QLT-WKR-0019
+    message: >
+      This code takes one of OctoPrint's viewmodels from `OctoPrint.coreui.viewmodels`, an
+      internal of OctoPrint's web interface, instead of declaring it as a dependency of the
+      plugin's viewmodel.
+    languages: [generic]
+    severity: MEDIUM
+    paths: *frontend_text_paths
+    patterns:
+      # A viewmodel taken from the map of the viewmodels
+      - pattern-regex: |-
+          (?x)
+          # One of OctoPrint's viewmodels in the map of the viewmodels, e.g.
+          # `OctoPrint.coreui.viewmodels.settingsViewModel` or `OctoPrint.coreui.viewmodels?.controlViewModel`
+          (?<! [\w.$] ) OctoPrint \s*+ \. \s*+ coreui \s*+ \. \s*+ viewmodels \s*+ \?? \. \s*+
+          (?:
+              # The viewmodels of OctoPrint
+              about | access | appearance | connection | control | files | firstRunWizard
+            | gcodeFiles | loginState | loginUi | logs | navigation | printerProfiles | printerState
+            | settings | slicing | system | temperature | terminal | timelapse | uiState
+            | userSettings | users | wizard
+              # The viewmodels of the plugins bundled with OctoPrint
+            | achievements | actionCommandNotification | actionCommandPrompt | allAppKeys
+            | announcements | appKeysDialog | backup | classicWebcam | classicWebcamSettings
+            | classicWebcamWizard | coreWizard \w*? | customControlManager | errorTracking
+            | eventManager | gcode | healthCheck | logging | piSupport | pluginManager
+            | printerSafetyCheck | serialConnector | softwareUpdate | uploadmanager | usage
+            | userAppKeys
+          )
+          ViewModel (?! [\w$] )
+      # Not in a comment
+      - pattern-not-regex: *comment_line
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Add the viewmodel to the `dependencies` of the plugin's viewmodel, or to its `optional`
+        dependencies, and use the instance that OctoPrint passes to the plugin's viewmodel.
+        See https://docs.octoprint.org/en/dev/plugins/viewmodels.html#sec-plugins-viewmodels-dependencies.
+  - id: QLT-WKR-0020
+    message: >
+      This code replaces a method of OctoPrint's viewmodels that starts a print, e.g. to run some
+      code before the print starts, instead of implementing the `onBeforePrintStart` callback.
+    languages: [js]
+    severity: MEDIUM
+    paths:
+      exclude: *skipped_frontend_paths
+    pattern-either:
+      # Under the viewmodels' full names, e.g. `self.printerStateViewModel.print = ...`
+      - pattern: $OBJ.printerStateViewModel.print = $VALUE
+      - pattern: $OBJ.filesViewModel.loadFile = $VALUE
+      - pattern: printerStateViewModel.print = $VALUE
+      - pattern: filesViewModel.loadFile = $VALUE
+      # In a local name, e.g. `var printerState = self.printerStateViewModel`
+      - patterns:
+          - pattern-inside: |
+              $ALIAS = $OBJ.printerStateViewModel;
+              ...
+          - pattern: $ALIAS.print = $VALUE
+      - patterns:
+          - pattern-inside: |
+              $ALIAS = $OBJ.filesViewModel;
+              ...
+          - pattern: $ALIAS.loadFile = $VALUE
+    metadata:
+      type: quality
+      since: 1.7.0
+      suggestion: >
+        Implement the `onBeforePrintStart` callback in the plugin's viewmodel instead. By returning
+        `false`, it can stop the print, and start it later by calling the callback it receives.
+        See https://docs.octoprint.org/en/dev/plugins/viewmodels.html#sec-plugins-viewmodels-callbacks.
+  - id: QLT-WKR-0021
+    message: >
+      This code replaces a Knockout binding of OctoPrint or of Knockout itself instead of defining
+      a binding with a name of its own. This breaks OctoPrint and the other plugins that use the
+      binding.
+    languages: [js]
+    severity: MEDIUM
+    paths:
+      exclude: *skipped_frontend_paths
+    patterns:
+      # A binding, or a part of it, set, e.g. `ko.bindingHandlers.slider = {...}`
+      - pattern-either:
+          - pattern: ko.bindingHandlers.$BINDING = $VALUE
+          - pattern: ko.bindingHandlers.$BINDING.$PART = $VALUE
+          - pattern: ko.bindingHandlers[$BINDING] = $VALUE
+          - pattern: ko.bindingHandlers[$BINDING].$PART = $VALUE
+      # Not a definition made only when the binding is missing, e.g. a polyfill for older Knockout
+      # versions
+      - pattern-not-inside: |
+          if (<... ko.bindingHandlers ...>) { ... }
+      # A binding of OctoPrint or of Knockout
+      - metavariable-regex:
+          metavariable: $BINDING
+          regex: |-
+            (?x)
+            ^ ["']? (?:
+                # Bindings of OctoPrint, of its bundled plugins and of the libraries it ships
+                allowBindings | click\.double | click\.single | contextMenu | gettext | invisible
+              | marquee | popover | progressbar | qrcode | slider | slimScrolledForeach | toggle
+              | toggleContent | valueWithInit
+                # Bindings of Knockout
+              | attr | checked | checkedValue | class | click | component | css | disable | enable
+              | event | foreach | hasfocus | hasFocus | hidden | html | if | ifnot | let | options
+              | selectedOptions | style | submit | template | text | textInput | textinput
+              | uniqueName | using | value | visible | with
+            ) ["']? $
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Give the plugin's binding a name of its own, e.g. prefixed with the plugin's identifier,
+        and use that name in the plugin's templates.
+  - id: QLT-WKR-0022
+    message: >
+      This code opens OctoPrint's settings by clicking or showing elements of the page instead of
+      using `show()` of the `settingsViewModel`.
+    languages: [generic]
+    severity: MEDIUM
+    paths: *frontend_text_paths
+    patterns:
+      # The settings opened through the page
+      - pattern-regex: |-
+          (?x)
+          (?:
+              # An element found with jQuery, e.g. `$("#navbar_show_settings")`
+              (?: \$ | jQuery ) \s*+ \( \s*+ (?<q> ["'`] ) \s*+
+              (?:
+                  # A click on the settings button of the navbar, or on the link of a page of the
+                  # settings dialog, e.g. `$("li#settings_plugin_myplugin_link a")`
+                  (?: a? \#navbar_show_settings \s*+ \k<q>
+                    | (?: (?! \k<q> ) [^\n] )*? \#settings_[\w-]+_link (?! [\w-] ) (?: (?! \k<q> ) [^\n] )*+ \k<q> )
+                  \s*+ \) \s*+ \. \s*+
+                  (?: click \s*+ \( \s*+ \) | trigger \s*+ \( \s*+ ["']click["'] \s*+ \) )
+                  # A page of the settings dialog shown with Bootstrap
+                | (?: (?! \k<q> ) [^\n] )*?
+                  (?: \#settingsTabs (?! [\w-] )
+                    | href \s*+ = \s*+ ["']?+ \#settings_
+                      (?: printerconnection | printerProfiles | serialConnection | temperature
+                        | terminalFilters | gcodeScripts | features | webcam | api | users
+                        | folders | appearance | server ) ["'\]] )
+                  (?: (?! \k<q> ) [^\n] )*+ \k<q> \s*+ \)
+                  (?: \s*+ \. \s*+ (?: first | last | eq ) \s*+ \( [^()\n]*+ \) )*+   # e.g. `.first()`
+                  \s*+ \. \s*+ tab \s*+ \( \s*+ ["']show["'] \s*+ \)
+                  # The settings dialog shown with Bootstrap
+                | \#settings_dialog \s*+ \k<q> \s*+ \) \s*+ \. \s*+ modal \s*+ \( \s*+ ["']show["'] \s*+ \)
+              )
+              # A click on the settings button found with the DOM API
+            | document \s*+ \. \s*+ getElementById \s*+ \( \s*+ ["'`] navbar_show_settings ["'`] \s*+ \)
+              \s*+ \. \s*+ click \s*+ \( \s*+ \)
+          )
+      # Not in a comment
+      - pattern-not-regex: *comment_line
+    metadata:
+      type: quality
+      since: 1.2.9
+      suggestion: >
+        Call `show()` of the `settingsViewModel` dependency, e.g.
+        `self.settingsViewModel.show("settings_plugin_<identifier>")`, or its `selectTab()` when
+        the settings are already open. See https://docs.octoprint.org/en/dev/plugins/viewmodels.html.
+  - id: QLT-WKR-0023
+    message: >
+      This code replaces OctoPrint's webcam, or its stream, by changing the elements of the page
+      instead of using the `WebcamProviderPlugin` mixin.
+    languages: [generic]
+    severity: MEDIUM
+    paths: *frontend_text_paths
+    patterns:
+      # The webcam replaced through the page
+      - pattern-regex: |-
+          (?x)
+          # An element of the webcam, found with jQuery or the DOM API, e.g. `$("#webcam_image")`
+          (?:
+              (?: \$ | jQuery ) \s*+ \( \s*+ (?<q> ["'`] )
+              (?: (?! \k<q> ) [^\n] )*? \# (?&webcam) (?: (?! \k<q> ) [^\n] )*+ \k<q> \s*+ \)
+            | document \s*+ \. \s*+
+              (?: getElementById \s*+ \( \s*+ ["'`] (?&webcam) ["'`]
+                | querySelector \s*+ \( \s*+ ["'`] [^"'`\n]*? \# (?&webcam) [^"'`\n]*+ ["'`] ) \s*+ \)
+          )
+          \s*+ \. \s*+
+          # Replaced, or given another source, e.g. `.attr("src", url)`
+          (?: replaceWith \s*+ \(
+            | (?: attr | prop | setAttribute ) \s*+ \( \s*+ ["']src["'] \s*+ ,
+            | src \s*+ = (?! = ) )
+          (?(DEFINE)
+            (?<webcam>
+              (?: webcam_(?: container | image | img_container | video | video_container | hls
+                           | hls_container | webrtc | rotator )
+                | classicwebcam_container )
+              (?! [\w-] )
+            )
+          )
+      # Not in a comment
+      - pattern-not-regex: *comment_line
+    metadata:
+      type: quality
+      since: 1.9.0
+      suggestion: >
+        Provide the plugin's webcam with the `WebcamProviderPlugin` mixin instead.
+        See https://docs.octoprint.org/en/dev/plugins/mixins.html#webcamproviderplugin.
+  - id: QLT-WKR-0024
+    message: >
+      This code adds functions to OctoPrint's JavaScript client by assigning them directly instead
+      of using `OctoPrintClient.registerPluginComponent()`.
+    languages: [generic]
+    severity: MEDIUM
+    paths: *frontend_text_paths
+    patterns:
+      # A function assigned to the client
+      - pattern-regex: |-
+          (?x)
+          # The client of a plugin, or one of its members, e.g. `OctoPrint.plugins.myplugin.get`
+          (?<! [\w.$] ) OctoPrint \s*+ \. \s*+ plugins
+          (?: \s*+ \. \s*+ [\w$]++ | \s*+ \[ [^\]\n]++ \] )
+          (?: \s*+ \. \s*+ [\w$]++ | \s*+ \[ [^\]\n]++ \] )?+
+          # Assigned
+          \s*+ = (?! [=>] )
+      # Not in a comment
+      - pattern-not-regex: *comment_line
+    metadata:
+      type: quality
+      since: 1.3.2
+      suggestion: >
+        Register the plugin's client functions with `OctoPrintClient.registerPluginComponent()`.
+        See https://docs.octoprint.org/en/dev/jsclientlib/base.html#OctoPrintClient.registerPluginComponent.
