@@ -1,0 +1,117 @@
+# Octoscanner quality rules: Python external commands
+
+# A command run by the plugin, bound to `$COMMAND`, e.g. `subprocess.run(["sudo", "reboot"])`
+_command_runs: &command_runs
+  # A process started by the standard library, e.g. `subprocess.run(command)` or `os.system(command)`
+  - patterns:
+      - pattern-either:
+          - pattern: subprocess.$RUN($COMMAND, ...)
+          - pattern: os.$RUN($COMMAND, ...)
+          - pattern: asyncio.$RUN($COMMAND, ...)
+      - metavariable-regex:
+          metavariable: $RUN
+          regex: ^(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput|system|popen|exec[lv]p?e?|spawn[lv]p?e?|create_subprocess_(?:exec|shell))$
+  # A process started by a library, e.g. `sarge.run(command)`
+  - patterns:
+      - pattern-either:
+          - pattern: sarge.$RUN($COMMAND, ...)
+          - pattern: pexpect.$RUN($COMMAND, ...)
+      - metavariable-regex:
+          metavariable: $RUN
+          regex: ^(?:run|Command|capture_stdout|capture_stderr|capture_both|get_stdout|get_stderr|get_both|spawn)$
+  # The command in a name, e.g. `command = "sudo reboot"` and then `os.system(command)`
+  - patterns:
+      - pattern-inside: |
+          $NAME = $COMMAND
+          ...
+      - pattern-either:
+          - pattern: subprocess.$RUN($NAME, ...)
+          - pattern: os.$RUN($NAME, ...)
+          - pattern: sarge.$RUN($NAME, ...)
+
+rules:
+  - id: QLT-PY-CMD-0001
+    message: >
+      This code runs a command with `sudo`, which works only on Linux and needs root privileges on the user's system.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      # A command list that starts with `sudo`, e.g. `["sudo", "systemctl", "restart", "x"]`
+      - patterns:
+          - pattern-either:
+              - pattern: '[$PROGRAM, $ARGUMENT, ...]'
+              - pattern: '($PROGRAM, $ARGUMENT, ...)'
+              - pattern: '[$PROGRAM] + $ARGUMENT'
+          - metavariable-regex:
+              metavariable: $PROGRAM
+              regex: ^["'](?:/\S*/)?(?:sudo|pkexec|doas)["']$
+          # Not a list of names, e.g. `("sudo", "doas")`
+          - metavariable-regex:
+              metavariable: $ARGUMENT
+              regex: ^(?!["'](?:/\S*/)?(?:sudo|pkexec|doas)["']$)
+      # A command string run by the plugin, e.g. `os.system("sudo ip link set wlan0 down")`
+      - patterns:
+          - pattern-either: *command_runs
+          - metavariable-regex:
+              metavariable: $COMMAND
+              regex: |-
+                (?x)
+                ^ (?: shlex \s*+ \. \s*+ split \s*+ \( \s*+ )?+   # e.g. `shlex.split("sudo reboot")`
+                [rRuUfF]{0,2} (?: ["']{3} | ["'] )                 # a string
+                (?: [^"'\n]*? [;&|(]++ \s*+ )?                     # e.g. `echo password | sudo -S`
+                (?: /\S*/ )?+                                      # e.g. `/usr/bin/sudo`
+                (?: sudo | pkexec | doas ) \b
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Check whether the plugin can do the same without root privileges, for example with a Python
+        library declared as a dependency of the plugin. If it can't, run the command only when the
+        user asks for it, document the setup it needs, and set `os: [linux]` under `compatibility`
+        in the plugin's listing on plugins.octoprint.org.
+  - id: QLT-PY-CMD-0002
+    message: >
+      This code installs software at runtime with a package manager.
+    languages: [python]
+    severity: MEDIUM
+    pattern-either:
+      # A command list that installs packages, wherever it is, with the install verb right after the
+      # package manager or after one option, e.g. `[sys.executable, "-m", "pip", "install", "x"]`
+      - patterns:
+          - pattern-either:
+              - pattern: '[..., $MANAGER, $INSTALL, ...]'
+              - pattern: '[..., $MANAGER, "=~/^-/", $INSTALL, ...]'
+              - pattern: '(..., $MANAGER, $INSTALL, ...)'
+              - pattern: '(..., $MANAGER, "=~/^-/", $INSTALL, ...)'
+          - metavariable-regex:
+              metavariable: $MANAGER
+              regex: ^["'](?:pip3?|apt-get|apt|aptitude|yum|dnf|zypper|snap|npm|dpkg|apk|yarn|pacman)["']$
+          - metavariable-regex:
+              metavariable: $INSTALL
+              regex: ^["'](?:install|-i|--install|add|-S[yu]*)["']$
+      # A command string run by the plugin, e.g. `os.system("sudo apt-get install -y ffmpeg")`
+      - patterns:
+          - pattern-either: *command_runs
+          - metavariable-regex:
+              metavariable: $COMMAND
+              regex: |-
+                (?x)
+                ^ (?: shlex \s*+ \. \s*+ split \s*+ \( \s*+ )?+   # e.g. `shlex.split("pip install x")`
+                [rRuUfF]{0,2} (?: ["']{3} | ["'] )                 # a string
+                (?: [^"'\n]*? [;&|(]++ \s*+ )?                     # e.g. `apt-get update && apt-get install`
+                (?: (?: sudo | pkexec | doas ) (?: \s++ -\S++ )*+ \s++ )?+
+                (?: \S*/ )?+                                       # e.g. `/usr/bin/apt-get`
+                (?: (?: pip3? | apt-get | apt | aptitude | yum | dnf | zypper | snap | npm
+                      | \S++ \s++ -m \s++ pip ) (?: \s++ -\S++ )*+ \s++ install
+                  | dpkg (?: \s++ -\S++ )*? \s++ (?: -i | --install )
+                  | (?: apk | yarn ) \s++ add
+                  | pacman \s++ -S[yu]* )
+                \b
+    metadata:
+      type: quality
+      since: 1.2.0
+      suggestion: >
+        Declare the Python packages that the plugin needs as its dependencies instead of installing
+        them at runtime. For system packages, check whether a Python library can do the same; if it
+        can't, tell the user how to install them, and set `os: [linux]` under `compatibility` in the
+        plugin's listing on plugins.octoprint.org.

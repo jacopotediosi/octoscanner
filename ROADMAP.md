@@ -30,7 +30,7 @@
     - [x] Templates: plugin using templates without prefix (legacy template loader)
     - [x] JS: usage of deprecated global variables or deprecated viewmodels
     - [x] Python stdlib: usages of deprecated python standard lib features
-- [ ] Quality
+- [x] Quality
     - [x] Packaging: plugin still not using `pyproject.toml`, metadata issues, etc
     - [x] Hooks: softwareupdate hook not implemented or misconfigured, hooks not accepting `*args`/`**kwargs`
     - [x] Unused boilerplates from the cookiecutter template
@@ -38,7 +38,7 @@
     - [x] Plugins blocking `on_event`, `on_startup`, comm protocol hooks, etc (e.g., by sending HTTP requests without `timeout`)
     - [x] Workarounds: plugin monkeypatching or using OctoPrint's internals instead of the hooks/mixins/features OctoPrint provides
     - [x] JS API: URLs ignoring OctoPrint's base URL, requests not using OctoPrint's JavaScript client
-    - [ ] Common code quality issues - TBD
+    - [x] External commands: plugin running commands with `sudo` or installing packages at runtime
 
 ### Automatically generated rules
 
