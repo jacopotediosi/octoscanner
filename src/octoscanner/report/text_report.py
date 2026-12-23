@@ -1,113 +1,31 @@
 from __future__ import annotations
 
-import re
 import sys
 from typing import TYPE_CHECKING, TextIO
 
-from rich.console import Console, Group
-from rich.panel import Panel
-from rich.style import Style
-from rich.table import Table
 from rich.text import Text
 
-from octoscanner.version_info import get_version_info
+from .formatting import (
+    FINDING_SECTIONS,
+    SINCE_LABELS,
+    create_console,
+    format_rule_statistics_title,
+    format_scanner_setup,
+    get_style,
+    style_finding,
+    style_plugin_title,
+    style_rule_statistic_message,
+    style_section_title,
+    style_update_notice,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from octoscanner.models import Finding, ScanReport, ScanResult
+    from octoscanner.models import RuleStatistic, ScanReport, ScanResult
 
-_FINDING_SECTIONS = (
-    # (header title, ScanResult attr, style keys)
-    ("Breaking", "breaking", ("error", "header")),
-    ("Security", "security", ("error", "header")),
-    ("Deprecation", "deprecation", ("warning", "header")),
-    ("Quality", "quality", ("warning", "header")),
-)
-
-_SINCE_LABELS = {
-    "breaking": "Breaking since",
-    "deprecation": "Deprecated since",
-}
-
-_BACKTICK_RE = re.compile(r"```(.*?)```|`([^`]+)`", re.DOTALL)
-
-
-# ---------------------------------------------------------------------------
-# Styling
-# ---------------------------------------------------------------------------
-
-
-def _get_style(*style_keys: str) -> Style:
-    """Return a Rich Style combining one or more predefined style keys.
-
-    Args:
-        *style_keys (str): One or more style key names to combine.
-            Available keys:
-            - ``header``
-            - ``rule_id``
-            - ``file_path``
-            - ``code_snippet``
-            - ``inline_code``
-            - ``error``
-            - ``warning``
-
-    Returns:
-        Style: A combined ``Style`` instance.
-
-    Examples:
-        >>> _get_style("header")           # bold
-        >>> _get_style("header", "error")  # bold red
-
-    """
-    styles = {
-        "header": "bold",
-        "rule_id": "bold",
-        "file_path": "cyan",
-        "code_snippet": "grey62",
-        "inline_code": "cyan",
-        "error": "red",
-        "warning": "yellow",
-    }
-    return Style.combine([Style.parse(styles[k]) for k in style_keys])
-
-
-def _style_code_fragments(text: str) -> Text:
-    r"""Parse backtick-delimited fragments and apply code styles.
-
-    Converts markdown-style backtick code (inline \`code\` and fenced \`\`\`blocks\`\`\`)
-    into Rich Text with appropriate styling.
-
-    Args:
-        text (str): Plain text possibly containing backtick-delimited code fragments.
-
-    Returns:
-        Text: A ``Text`` instance with styled code fragments.
-
-    Examples:
-        >>> _style_code_fragments("Use `foo()` here")
-        >>> _style_code_fragments("Example:\n```python\nprint('hi')\n```")
-
-    """
-    result = Text()
-    last = 0
-    for m in _BACKTICK_RE.finditer(text):
-        if m.start() > last:
-            result.append(text[last : m.start()])
-        is_block = m.group(1) is not None
-        code = m.group(1) if is_block else m.group(2)
-        if is_block:
-            code = re.sub(r"^\w*\n", "", code).strip("\n")
-        result.append(code, style=_get_style("code_snippet" if is_block else "inline_code"))
-        last = m.end()
-    if last < len(text):
-        result.append(text[last:])
-    return result
-
-
-# ---------------------------------------------------------------------------
-# Scan report printers
-# ---------------------------------------------------------------------------
+_INDENT = "  "
+"""Indentation of each nesting level."""
 
 
 def print_scan_report_text(
@@ -117,9 +35,7 @@ def print_scan_report_text(
     color: bool = True,
     update_notice: str | None = None,
 ) -> None:
-    """Print a scan report as nested panels with colored output.
-
-    Includes per-plugin findings and aggregated rule statistics.
+    """Print a scan report as plain text.
 
     Args:
         scan_report (ScanReport): Results of the scan to print.
@@ -134,212 +50,101 @@ def print_scan_report_text(
 
     """
 
-    def format_finding(finding: Finding, since_label: str | None = None) -> list[Text | str]:
-        """Return formatted lines for a single finding.
-
-        Generates a list of styled text lines including rule ID, message,
-        since label, file location, code snippet, and suggestion.
+    def print_lines(lines: list[Text], level: int = 0) -> None:
+        """Print lines of text, indented to a nesting level.
 
         Args:
-            finding (Finding): The finding to format.
-            since_label (str | None): Optional since label (e.g., "Deprecated since").
-
-        Returns:
-            list[Text | str]: List of ``Text`` or plain strings representing the finding.
-
-        Examples:
-            >>> lines = format_finding(finding, since_label="Breaking since")
+            lines (list[Text]): Text to print, each one possibly spanning several lines.
+            level (int): Nesting level of the text.
 
         """
-        lines = []
+        for text in lines:
+            for line in text.split("\n", allow_blank=True):
+                console.print(Text(_INDENT * level).append_text(line) if line.plain else line)
 
-        lines.append(Text(finding.rule.id, style=_get_style("rule_id")))
-        lines.append(_style_code_fragments(finding.rule.message.strip()))
-        if since_label and finding.rule.since:
-            lines.append(f"{since_label}: {finding.rule.since}")
-        lines.append(Text("File: ").append(f"{finding.file_path}:{finding.line_number}", style=_get_style("file_path")))
-        if finding.code_snippet:
-            lines.append(Text(finding.code_snippet, style=_get_style("code_snippet")))
-        if finding.rule.suggestion:
-            lines.append(_style_code_fragments(f"Suggestion: {finding.rule.suggestion.strip()}"))
-
-        return lines
-
-    def build_plugin_panel(plugin_path: Path, scan_result: ScanResult) -> Panel | None:
-        """Build a panel for a single plugin's findings.
-
-        Creates a nested panel structure with a summary panel at the top,
-        followed by section panels for each finding section
-        (see ``_FINDING_SECTIONS``).
+    def print_plugin(plugin_path: Path, scan_result: ScanResult) -> None:
+        """Print a single plugin's findings.
 
         Args:
             plugin_path (Path): Path to the plugin directory.
             scan_result (ScanResult): Scan result containing findings for this plugin.
 
-        Returns:
-            Panel | None: A ``Panel`` containing the plugin's findings, or ``None`` if no issues.
-
-        Examples:
-            >>> panel = build_plugin_panel(Path("/home/user/myplugin"), scan_result)
-
         """
-        if not scan_result.has_issues:
-            return None
+        summary = ", ".join(
+            f"{len(getattr(scan_result, scan_result_attr))} {title.lower()}"
+            for title, scan_result_attr, _ in FINDING_SECTIONS
+            if getattr(scan_result, scan_result_attr)
+        )
+        summary_title = f"Summary ({len(scan_result.findings)} total findings): "
+        print_lines([style_plugin_title(plugin_path)])
+        print_lines([Text.assemble((summary_title, get_style("header")), summary)], level=1)
 
-        plugin_subpanels = []
-        summary_panel_parts = []
-        finding_section_panels = []
-
-        for title, scan_result_attr, style_keys in _FINDING_SECTIONS:
+        for title, scan_result_attr, style_keys in FINDING_SECTIONS:
             findings = getattr(scan_result, scan_result_attr)
             if findings:
-                since_label = _SINCE_LABELS.get(scan_result_attr)
+                since_label = SINCE_LABELS.get(scan_result_attr)
 
-                finding_lines = []
+                console.print()
+                print_lines([style_section_title(title, findings, style_keys)], level=1)
                 for i, finding in enumerate(findings):
                     if i > 0:
-                        finding_lines.append("")
-                    finding_lines.extend(format_finding(finding, since_label=since_label))
+                        console.print()
+                    print_lines(style_finding(finding, since_label=since_label), level=2)
 
-                finding_section_panel = Panel(
-                    Group(*finding_lines),
-                    title=Text(f"{title} ({len(findings)} findings)", style=_get_style(*style_keys)),
-                )
-                finding_section_panels.append(finding_section_panel)
-
-                summary_panel_parts.append(f"{len(findings)} {title.lower()}")
-
-        summary_panel = Panel(
-            ", ".join(summary_panel_parts),
-            title=Text(f"Summary ({len(scan_result.findings)} total findings)", style=_get_style("header")),
-        )
-        plugin_subpanels.append(summary_panel)
-        plugin_subpanels.extend(finding_section_panels)
-
-        return Panel(
-            Group(*plugin_subpanels),
-            title=Text("Plugin ", style=_get_style("header")).append(str(plugin_path), style=_get_style("file_path")),
-        )
-
-    def build_plugins_without_issues_panel(plugin_paths: list[Path]) -> Panel | None:
-        """Build a panel listing plugin paths without issues.
+    def print_rule_statistics(rule_statistics: list[RuleStatistic]) -> None:
+        """Print a table of how often each rule matched.
 
         Args:
-            plugin_paths (list[Path]): List of plugin paths without issues.
-
-        Returns:
-            Panel | None: A ``Panel`` listing the plugin paths, or ``None`` if empty.
+            rule_statistics (list[RuleStatistic]): How often each rule matched, in the order of the table rows.
 
         """
-        if not plugin_paths:
-            return None
+        cells = [("Total matches", "Plugins matched", "Rule ID")]
+        cells.extend(
+            (str(statistic.total_matches), str(statistic.plugins_matched), statistic.rule_id)
+            for statistic in rule_statistics
+        )
+        matches_width, plugins_width, rule_id_width = (max(len(row[column]) for row in cells) for column in range(3))
+        aligned_cells = [
+            f"{total_matches:>{matches_width}}  {plugins_matched:>{plugins_width}}  {rule_id:<{rule_id_width}}  "
+            for total_matches, plugins_matched, rule_id in cells
+        ]
 
-        content = Text()
-        for i, plugin_path in enumerate(plugin_paths):
-            if i > 0:
-                content.append("\n")
-            content.append(str(plugin_path), style=_get_style("file_path"))
-
-        return Panel(
-            content,
-            title=Text(f"Plugins without issues ({len(plugin_paths)})", style=_get_style("header")),
+        table_lines = [Text(f"{aligned_cells[0]}Message", style=get_style("header"))]
+        table_lines.extend(
+            Text(row_cells).append_text(style_rule_statistic_message(statistic))
+            for row_cells, statistic in zip(aligned_cells[1:], rule_statistics, strict=True)
         )
 
-    def build_rule_statistics_panel(scan_report: ScanReport) -> Panel | None:
-        """Build a panel with aggregated rule statistics.
-
-        Aggregates rule match counts across all plugins and displays them
-        in a tabular format sorted by frequency.
-
-        Args:
-            scan_report (ScanReport): Results of the scan.
-
-        Returns:
-            Panel | None: A ``Panel`` containing the rule statistics table, or ``None`` if no matches.
-
-        Examples:
-            >>> panel = build_rule_statistics_panel(scan_report)
-
-        """
-        rule_statistics = scan_report.rule_statistics()
-        if not rule_statistics:
-            return None
-
-        total_rules = len(rule_statistics)
-        total_matches = sum(statistic.total_matches for statistic in rule_statistics)
-        plugins_with_matches = sum(1 for _, scan_result in scan_report.results if scan_result.findings)
-        total_plugins = len(scan_report.results)
-
-        table = Table(box=None, show_header=True, padding=(0, 2, 0, 0))
-        table.add_column("Total\nmatches", justify="right")
-        table.add_column("Plugins\nmatched", justify="right")
-        table.add_column("Rule ID")
-        table.add_column("Message")
-        for statistic in rule_statistics:
-            table.add_row(
-                str(statistic.total_matches),
-                str(statistic.plugins_matched),
-                statistic.rule_id,
-                _style_code_fragments(statistic.message.strip().split("\n")[0]),
-            )
-
-        return Panel(
-            table,
-            title=Text(
-                f"Rule Statistics ({total_rules} rules matched {total_matches} times "
-                f"on {plugins_with_matches}/{total_plugins} plugins)",
-                style=_get_style("header"),
-            ),
-        )
+        print_lines([Text(format_rule_statistics_title(scan_report, rule_statistics), style=get_style("header"))])
+        print_lines(table_lines, level=1)
 
     for warning in scan_report.warnings:
         print(f"Warning: {warning}", file=sys.stderr)
 
-    scan_results = scan_report.results
-    color = color and out.isatty()
-    console = Console(file=out, no_color=not color, highlight=False)
+    console = create_console(out, color=color, soft_wrap=True)
 
-    plugin_panels = []
-    footer_panels = []
+    console.print()
+    print_lines([Text(format_scanner_setup(scan_report))])
+    if update_notice:
+        print_lines([style_update_notice(update_notice)])
 
     plugins_without_issues_paths = []
-
-    for plugin_path, scan_result in scan_results:
-        plugin_panel = build_plugin_panel(plugin_path, scan_result)
-        if plugin_panel:
-            plugin_panels.append(plugin_panel)
+    for plugin_path, scan_result in scan_report.results:
+        if scan_result.has_issues:
+            console.print()
+            print_plugin(plugin_path, scan_result)
         else:
             plugins_without_issues_paths.append(plugin_path)
 
-    plugins_without_issues_panel = build_plugins_without_issues_panel(plugins_without_issues_paths)
-    if plugins_without_issues_panel:
-        footer_panels.append(plugins_without_issues_panel)
+    if plugins_without_issues_paths:
+        console.print()
+        print_lines([Text(f"Plugins without issues ({len(plugins_without_issues_paths)})", style=get_style("header"))])
+        print_lines(
+            [Text(str(plugin_path), style=get_style("file_path")) for plugin_path in plugins_without_issues_paths],
+            level=1,
+        )
 
-    rule_statistics_panel = build_rule_statistics_panel(scan_report)
-    if rule_statistics_panel:
-        footer_panels.append(rule_statistics_panel)
-
-    all_panels = [*plugin_panels, *footer_panels]
-
-    version_line = Text(
-        f"{get_version_info().describe()}, with {scan_report.rules.describe()}, using {scan_report.engine}",
-        justify="center",
-    )
-    spaced_panels = ["", version_line]
-    if update_notice:
-        update_line = _style_code_fragments(update_notice)
-        update_line.stylize(_get_style("warning"))
-        update_line.justify = "center"
-        spaced_panels.append(update_line)
-
-    spaced_panels.append("")
-    for plugin_panel in all_panels:
-        spaced_panels.append(plugin_panel)
-        spaced_panels.append("")
-
-    outer_panel = Panel(
-        Group(*spaced_panels),
-        title=Text("OctoScanner", style=_get_style("header")),
-    )
-    console.print()
-    console.print(outer_panel)
+    rule_statistics = scan_report.rule_statistics()
+    if rule_statistics:
+        console.print()
+        print_rule_statistics(rule_statistics)

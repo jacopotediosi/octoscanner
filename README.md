@@ -64,7 +64,7 @@ Use `octoscanner scan` in your workflow. Its exit code tells whether the scanned
 
 Some options are useful in CI:
 
-- `--format` chooses the output format, e.g. `--format json` for the [JSON output](#json-output).
+- `--format` chooses the output format: `ui` (panels, the default on interactive terminals), `text` (plain text that reads well in CI logs, the default otherwise) or `json` (see [JSON output](#json-output)). Output is colored only on interactive terminals, and `--no-color` turns colors off there too.
 - `--engine` chooses the scan engine between Semgrep and Opengrep, e.g. `--engine opengrep`. Without it, Octoscanner uses Opengrep if it's installed, and Semgrep otherwise. Opengrep is worth installing in CI: in my tests it cuts scan time in half compared to Semgrep.
 
 Alternatively, you can also [integrate Semgrep directly into your CI](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs) using Octoscanner's generated rules.

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from octoscanner import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_ALL_VERSION_TAGS
 from octoscanner.downloader import download_octoprint, download_plugins, downloaded_octoprint_versions
 from octoscanner.generator import generate
-from octoscanner.report import print_scan_report_json, print_scan_report_text
+from octoscanner.report import print_scan_report_json, print_scan_report_text, print_scan_report_ui
 from octoscanner.scanning import ENGINES, ScanOptions, scan
 from octoscanner.update_check import find_update
 
@@ -64,11 +64,13 @@ def cmd_scan(args: argparse.Namespace) -> None:
         ),
     )
 
-    if args.format == "json":
+    output_format = args.format or ("ui" if sys.stdout.isatty() else "text")
+    if output_format == "json":
         print_scan_report_json(scan_report)
     else:
         update_notice = find_update() if sys.stdout.isatty() and not args.no_update_check else None
-        print_scan_report_text(scan_report, color=not args.no_color, update_notice=update_notice)
+        print_scan_report = print_scan_report_ui if output_format == "ui" else print_scan_report_text
+        print_scan_report(scan_report, color=not args.no_color, update_notice=update_notice)
 
     if scan_report.has_issues:
         sys.exit(ExitCode.ISSUES_FOUND)
