@@ -341,7 +341,7 @@ rules:
 - id: DEP-PY-STG-0010
   message: The `serial` settings path is deprecated since OctoPrint 2.0.0 and only
     kept reachable via a compatibility overlay. Serial settings have been moved. Use
-    plugins.serial_connector.*, printerConnection.*, or feature.notifySuppressedCommands
+    `plugins.serial_connector.*`, `printerConnection.*`, or `feature.notifySuppressedCommands`
     as appropriate. This compatibility layer will be removed in a future release.
   languages:
   - python
@@ -367,9 +367,9 @@ rules:
   metadata:
     type: deprecation
     since: 2.0.0
-    suggestion: Migrate away from `serial`. Serial settings have been moved. Use plugins.serial_connector.*,
-      printerConnection.*, or feature.notifySuppressedCommands as appropriate. This
-      compatibility layer will be removed in a future release.
+    suggestion: Migrate away from `serial`. Serial settings have been moved. Use `plugins.serial_connector.*`,
+      `printerConnection.*`, or `feature.notifySuppressedCommands` as appropriate.
+      This compatibility layer will be removed in a future release.
     _ref: serial
 - id: DEP-PY-STG-0011
   message: The `server.pluginBlacklist` settings path is deprecated since OctoPrint

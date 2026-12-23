@@ -23,6 +23,7 @@ dropped. In that case the processor emits two rules instead of one:
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -123,10 +124,36 @@ _ACCESSORS = [
 ]
 """Receivers that plugins access settings through, each with the methods that make each kind of access."""
 
+_SETTINGS_PATH_RE = re.compile(
+    r"""(?x)
+    (?<![\w.`])                  # not inside a word, a path or a code span
+    [A-Za-z_]\w+                 # first key, longer than one letter to skip abbreviations like "e.g."
+    (?:\.(?:[A-Za-z_]\w*|\*))+   # further keys, or a wildcard
+    """,
+)
+"""Dotted settings paths mentioned in a text, e.g. ``plugins.serial_connector.*``."""
+
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def quote_settings_paths(text: str) -> str:
+    """Put the settings paths mentioned in a text between backticks.
+
+    Args:
+        text (str): Text possibly mentioning dotted settings paths.
+
+    Returns:
+        str: The text, with each settings path as inline code.
+
+    Examples:
+        >>> quote_settings_paths("Use plugins.serial_connector.* or feature.notifySuppressedCommands, e.g. now.")
+        'Use `plugins.serial_connector.*` or `feature.notifySuppressedCommands`, e.g. now.'
+
+    """
+    return _SETTINGS_PATH_RE.sub(r"`\g<0>`", text)
 
 
 def compat_message_for(
@@ -275,11 +302,12 @@ def make_rule(
 
     if access is SettingsAccess.READ:
         rule_file = RuleFile.python_settings_deprecation
+        compat_text = quote_settings_paths(compat_message or "")
         message = (
             f"The `{removed_path_str}` settings path is deprecated since OctoPrint {since} "
-            f"and only kept reachable via a compatibility overlay. {compat_message or ''}".strip()
+            f"and only kept reachable via a compatibility overlay. {compat_text}".strip()
         )
-        suggestion = f"Migrate away from `{removed_path_str}`. {compat_message or ''}".strip()
+        suggestion = f"Migrate away from `{removed_path_str}`. {compat_text}".strip()
     else:
         rule_file = RuleFile.python_settings_breaking
         if access is SettingsAccess.WRITE:
