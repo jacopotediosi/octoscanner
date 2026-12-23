@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, TextIO
+import sys
+from typing import TYPE_CHECKING, NamedTuple, TextIO
 
 from rich.console import Console
 from rich.style import Style
@@ -14,7 +15,7 @@ from octoscanner.version_info import get_version_info
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from octoscanner.models import Finding, RuleStatistic, ScanReport
+    from octoscanner.models import Finding, RuleStatistic, ScanReport, ScanResult
 
 FINDING_SECTIONS = (
     # (header title, ScanResult attr, style keys)
@@ -31,12 +32,12 @@ SINCE_LABELS = {
 }
 """Label of the version since which a rule applies, by ``ScanResult`` attr of its section."""
 
-_BACKTICK_RE = re.compile(r"```(.*?)```|`([^`]+)`", re.DOTALL)
+BACKTICK_RE = re.compile(r"```(.*?)```|`([^`]+)`", re.DOTALL)
 """Backtick-delimited code fragments: a fenced block in group 1, inline code in group 2."""
 
 
 # ---------------------------------------------------------------------------
-# Console
+# Output
 # ---------------------------------------------------------------------------
 
 
@@ -54,6 +55,17 @@ def create_console(out: TextIO, *, color: bool, soft_wrap: bool = False) -> Cons
     """
     color = color and out.isatty()
     return Console(file=out, no_color=not color, highlight=False, soft_wrap=soft_wrap)
+
+
+def print_scan_warnings(scan_report: ScanReport) -> None:
+    """Print the warnings of a scan to stderr.
+
+    Args:
+        scan_report (ScanReport): Results of the scan.
+
+    """
+    for warning in scan_report.warnings:
+        print(f"Warning: {warning}", file=sys.stderr)
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +130,7 @@ def style_code_fragments(text: str) -> Text:
     """
     result = Text()
     last = 0
-    for m in _BACKTICK_RE.finditer(text):
+    for m in BACKTICK_RE.finditer(text):
         if m.start() > last:
             result.append(text[last : m.start()])
         is_block = m.group(1) is not None
@@ -130,6 +142,67 @@ def style_code_fragments(text: str) -> Text:
     if last < len(text):
         result.append(text[last:])
     return result
+
+
+# ---------------------------------------------------------------------------
+# Report structure
+# ---------------------------------------------------------------------------
+
+
+class FindingSection(NamedTuple):
+    """A section of a plugin's findings in a report.
+
+    Attributes:
+        title (str): Name of the section, e.g. ``"Breaking"``.
+        findings (list[Finding]): Findings of the section.
+        style_keys (tuple[str, ...]): Style keys of the title (see ``get_style``).
+        since_label (str | None): Label of the version since which the rules of the section apply,
+            or ``None`` for sections without one.
+
+    """
+
+    title: str
+    findings: list[Finding]
+    style_keys: tuple[str, ...]
+    since_label: str | None
+
+
+def finding_sections(scan_result: ScanResult) -> list[FindingSection]:
+    """Return the sections of a plugin's findings.
+
+    Args:
+        scan_result (ScanResult): Scan result of the plugin.
+
+    Returns:
+        list[FindingSection]: Sections that have findings, in the order of ``FINDING_SECTIONS``.
+
+    """
+    sections = []
+    for title, scan_result_attr, style_keys in FINDING_SECTIONS:
+        findings = getattr(scan_result, scan_result_attr)
+        if findings:
+            sections.append(FindingSection(title, findings, style_keys, SINCE_LABELS.get(scan_result_attr)))
+    return sections
+
+
+def split_plugins_by_issues(scan_report: ScanReport) -> tuple[list[tuple[Path, ScanResult]], list[Path]]:
+    """Split the plugins of a scan into those with issues and those without.
+
+    Args:
+        scan_report (ScanReport): Results of the scan.
+
+    Returns:
+        tuple[list[tuple[Path, ScanResult]], list[Path]]: Each plugin with issues, with its scan result,
+            and the path of each plugin without issues.
+
+    """
+    plugins_with_issues = [
+        (plugin_path, scan_result) for plugin_path, scan_result in scan_report.results if scan_result.has_issues
+    ]
+    plugins_without_issues_paths = [
+        plugin_path for plugin_path, scan_result in scan_report.results if not scan_result.has_issues
+    ]
+    return plugins_with_issues, plugins_without_issues_paths
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +221,58 @@ def format_scanner_setup(scan_report: ScanReport) -> str:
 
     """
     return f"{get_version_info().describe()}, with {scan_report.rules.describe()}, using {scan_report.engine}"
+
+
+def format_findings_summary_title(scan_result: ScanResult) -> str:
+    """Format the title of the summary of a plugin's findings.
+
+    Args:
+        scan_result (ScanResult): Scan result of the plugin.
+
+    Returns:
+        str: Title of the summary.
+
+    """
+    return f"Summary ({len(scan_result.findings)} total findings)"
+
+
+def format_findings_summary(scan_result: ScanResult) -> str:
+    """Format the summary of a plugin's findings.
+
+    Args:
+        scan_result (ScanResult): Scan result of the plugin.
+
+    Returns:
+        str: Summary of the findings.
+
+    """
+    return ", ".join(f"{len(section.findings)} {section.title.lower()}" for section in finding_sections(scan_result))
+
+
+def format_finding_section_title(section: FindingSection) -> str:
+    """Format the title of a finding section.
+
+    Args:
+        section (FindingSection): The finding section.
+
+    Returns:
+        str: Title of the finding section.
+
+    """
+    return f"{section.title} ({len(section.findings)} findings)"
+
+
+def format_plugins_without_issues_title(plugin_paths: list[Path]) -> str:
+    """Format the title of the plugins without issues.
+
+    Args:
+        plugin_paths (list[Path]): Paths to the directories of the plugins without issues.
+
+    Returns:
+        str: Title of the plugins without issues.
+
+    """
+    return f"Plugins without issues ({len(plugin_paths)})"
 
 
 def format_rule_statistics_title(scan_report: ScanReport, rule_statistics: list[RuleStatistic]) -> str:
@@ -172,6 +297,19 @@ def format_rule_statistics_title(scan_report: ScanReport, rule_statistics: list[
     )
 
 
+def format_rule_statistic_message(statistic: RuleStatistic) -> str:
+    """Format the message of a rule in the rule statistics.
+
+    Args:
+        statistic (RuleStatistic): Statistic of the rule.
+
+    Returns:
+        str: Message of the rule.
+
+    """
+    return statistic.message.strip().split("\n")[0]
+
+
 def style_rule_statistic_message(statistic: RuleStatistic) -> Text:
     """Style the message of a rule in the rule statistics.
 
@@ -182,7 +320,7 @@ def style_rule_statistic_message(statistic: RuleStatistic) -> Text:
         Text: Message of the rule.
 
     """
-    return style_code_fragments(statistic.message.strip().split("\n")[0])
+    return style_code_fragments(format_rule_statistic_message(statistic))
 
 
 def style_update_notice(notice: str) -> Text:
@@ -213,19 +351,17 @@ def style_plugin_title(plugin_path: Path) -> Text:
     return Text("Plugin ", style=get_style("header")).append(str(plugin_path), style=get_style("file_path"))
 
 
-def style_section_title(title: str, findings: list[Finding], style_keys: tuple[str, ...]) -> Text:
-    """Style the title of a section of findings.
+def style_finding_section_title(section: FindingSection) -> Text:
+    """Style the title of a finding section.
 
     Args:
-        title (str): Name of the section, e.g. ``"Breaking"``.
-        findings (list[Finding]): Findings of the section.
-        style_keys (tuple[str, ...]): Style keys of the title (see ``get_style``).
+        section (FindingSection): The finding section.
 
     Returns:
-        Text: Title of the section.
+        Text: Title of the finding section.
 
     """
-    return Text(f"{title} ({len(findings)} findings)", style=get_style(*style_keys))
+    return Text(format_finding_section_title(section), style=get_style(*section.style_keys))
 
 
 def style_finding(finding: Finding, since_label: str | None = None) -> list[Text]:

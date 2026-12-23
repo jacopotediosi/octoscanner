@@ -136,7 +136,7 @@ def main(argv: list[str] | None = None) -> None:
     scan_parser.add_argument(
         "--format",
         "-f",
-        choices=["ui", "text", "json"],
+        choices=["ui", "text", "markdown", "json"],
         default=None,
         help="Output format (default: ui on interactive terminals, text otherwise)",
     )

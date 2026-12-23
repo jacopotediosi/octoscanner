@@ -3,7 +3,7 @@
 
 ## CI integration
 - [x] Add text (no UI) to scan output formats
-- [ ] Add markdown (no UI) to scan output formats
+- [x] Add markdown (no UI) to scan output formats
 
 ## Publishing
 

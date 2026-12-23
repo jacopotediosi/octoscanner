@@ -6,16 +6,20 @@ from typing import TYPE_CHECKING, TextIO
 from rich.text import Text
 
 from .formatting import (
-    FINDING_SECTIONS,
-    SINCE_LABELS,
     create_console,
+    finding_sections,
+    format_findings_summary,
+    format_findings_summary_title,
+    format_plugins_without_issues_title,
     format_rule_statistics_title,
     format_scanner_setup,
     get_style,
+    print_scan_warnings,
+    split_plugins_by_issues,
     style_finding,
+    style_finding_section_title,
     style_plugin_title,
     style_rule_statistic_message,
-    style_section_title,
     style_update_notice,
 )
 
@@ -70,26 +74,20 @@ def print_scan_report_text(
             scan_result (ScanResult): Scan result containing findings for this plugin.
 
         """
-        summary = ", ".join(
-            f"{len(getattr(scan_result, scan_result_attr))} {title.lower()}"
-            for title, scan_result_attr, _ in FINDING_SECTIONS
-            if getattr(scan_result, scan_result_attr)
-        )
-        summary_title = f"Summary ({len(scan_result.findings)} total findings): "
+        summary_title = f"{format_findings_summary_title(scan_result)}: "
         print_lines([style_plugin_title(plugin_path)])
-        print_lines([Text.assemble((summary_title, get_style("header")), summary)], level=1)
+        print_lines(
+            [Text.assemble((summary_title, get_style("header")), format_findings_summary(scan_result))],
+            level=1,
+        )
 
-        for title, scan_result_attr, style_keys in FINDING_SECTIONS:
-            findings = getattr(scan_result, scan_result_attr)
-            if findings:
-                since_label = SINCE_LABELS.get(scan_result_attr)
-
-                console.print()
-                print_lines([style_section_title(title, findings, style_keys)], level=1)
-                for i, finding in enumerate(findings):
-                    if i > 0:
-                        console.print()
-                    print_lines(style_finding(finding, since_label=since_label), level=2)
+        for section in finding_sections(scan_result):
+            console.print()
+            print_lines([style_finding_section_title(section)], level=1)
+            for i, finding in enumerate(section.findings):
+                if i > 0:
+                    console.print()
+                print_lines(style_finding(finding, since_label=section.since_label), level=2)
 
     def print_rule_statistics(rule_statistics: list[RuleStatistic]) -> None:
         """Print a table of how often each rule matched.
@@ -118,8 +116,7 @@ def print_scan_report_text(
         print_lines([Text(format_rule_statistics_title(scan_report, rule_statistics), style=get_style("header"))])
         print_lines(table_lines, level=1)
 
-    for warning in scan_report.warnings:
-        print(f"Warning: {warning}", file=sys.stderr)
+    print_scan_warnings(scan_report)
 
     console = create_console(out, color=color, soft_wrap=True)
 
@@ -128,17 +125,16 @@ def print_scan_report_text(
     if update_notice:
         print_lines([style_update_notice(update_notice)])
 
-    plugins_without_issues_paths = []
-    for plugin_path, scan_result in scan_report.results:
-        if scan_result.has_issues:
-            console.print()
-            print_plugin(plugin_path, scan_result)
-        else:
-            plugins_without_issues_paths.append(plugin_path)
+    plugins_with_issues, plugins_without_issues_paths = split_plugins_by_issues(scan_report)
+
+    for plugin_path, scan_result in plugins_with_issues:
+        console.print()
+        print_plugin(plugin_path, scan_result)
 
     if plugins_without_issues_paths:
+        plugins_without_issues_title = format_plugins_without_issues_title(plugins_without_issues_paths)
         console.print()
-        print_lines([Text(f"Plugins without issues ({len(plugins_without_issues_paths)})", style=get_style("header"))])
+        print_lines([Text(plugins_without_issues_title, style=get_style("header"))])
         print_lines(
             [Text(str(plugin_path), style=get_style("file_path")) for plugin_path in plugins_without_issues_paths],
             level=1,

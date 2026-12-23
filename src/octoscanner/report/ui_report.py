@@ -9,16 +9,20 @@ from rich.table import Table
 from rich.text import Text
 
 from .formatting import (
-    FINDING_SECTIONS,
-    SINCE_LABELS,
     create_console,
+    finding_sections,
+    format_findings_summary,
+    format_findings_summary_title,
+    format_plugins_without_issues_title,
     format_rule_statistics_title,
     format_scanner_setup,
     get_style,
+    print_scan_warnings,
+    split_plugins_by_issues,
     style_finding,
+    style_finding_section_title,
     style_plugin_title,
     style_rule_statistic_message,
-    style_section_title,
     style_update_notice,
 )
 
@@ -50,56 +54,38 @@ def print_scan_report_ui(
 
     """
 
-    def build_plugin_panel(plugin_path: Path, scan_result: ScanResult) -> Panel | None:
+    def build_plugin_panel(plugin_path: Path, scan_result: ScanResult) -> Panel:
         """Build a panel for a single plugin's findings.
-
-        Creates a nested panel structure with a summary panel at the top,
-        followed by section panels for each finding section
-        (see ``FINDING_SECTIONS``).
 
         Args:
             plugin_path (Path): Path to the plugin directory.
             scan_result (ScanResult): Scan result containing findings for this plugin.
 
         Returns:
-            Panel | None: A ``Panel`` containing the plugin's findings, or ``None`` if no issues.
+            Panel: A ``Panel`` containing the plugin's findings.
 
         Examples:
             >>> panel = build_plugin_panel(Path("/home/user/myplugin"), scan_result)
 
         """
-        if not scan_result.has_issues:
-            return None
-
-        plugin_subpanels = []
-        summary_panel_parts = []
-        finding_section_panels = []
-
-        for title, scan_result_attr, style_keys in FINDING_SECTIONS:
-            findings = getattr(scan_result, scan_result_attr)
-            if findings:
-                since_label = SINCE_LABELS.get(scan_result_attr)
-
-                finding_lines = []
-                for i, finding in enumerate(findings):
-                    if i > 0:
-                        finding_lines.append("")
-                    finding_lines.extend(style_finding(finding, since_label=since_label))
-
-                finding_section_panel = Panel(
-                    Group(*finding_lines),
-                    title=style_section_title(title, findings, style_keys),
-                )
-                finding_section_panels.append(finding_section_panel)
-
-                summary_panel_parts.append(f"{len(findings)} {title.lower()}")
-
         summary_panel = Panel(
-            ", ".join(summary_panel_parts),
-            title=Text(f"Summary ({len(scan_result.findings)} total findings)", style=get_style("header")),
+            format_findings_summary(scan_result),
+            title=Text(format_findings_summary_title(scan_result), style=get_style("header")),
         )
-        plugin_subpanels.append(summary_panel)
-        plugin_subpanels.extend(finding_section_panels)
+        plugin_subpanels = [summary_panel]
+
+        for section in finding_sections(scan_result):
+            finding_lines = []
+            for i, finding in enumerate(section.findings):
+                if i > 0:
+                    finding_lines.append("")
+                finding_lines.extend(style_finding(finding, since_label=section.since_label))
+
+            finding_section_panel = Panel(
+                Group(*finding_lines),
+                title=style_finding_section_title(section),
+            )
+            plugin_subpanels.append(finding_section_panel)
 
         return Panel(
             Group(*plugin_subpanels),
@@ -127,7 +113,7 @@ def print_scan_report_ui(
 
         return Panel(
             content,
-            title=Text(f"Plugins without issues ({len(plugin_paths)})", style=get_style("header")),
+            title=Text(format_plugins_without_issues_title(plugin_paths), style=get_style("header")),
         )
 
     def build_rule_statistics_panel(scan_report: ScanReport) -> Panel | None:
@@ -168,23 +154,14 @@ def print_scan_report_ui(
             title=Text(format_rule_statistics_title(scan_report, rule_statistics), style=get_style("header")),
         )
 
-    for warning in scan_report.warnings:
-        print(f"Warning: {warning}", file=sys.stderr)
+    print_scan_warnings(scan_report)
 
-    scan_results = scan_report.results
     console = create_console(out, color=color)
 
-    plugin_panels = []
+    plugins_with_issues, plugins_without_issues_paths = split_plugins_by_issues(scan_report)
+
+    plugin_panels = [build_plugin_panel(plugin_path, scan_result) for plugin_path, scan_result in plugins_with_issues]
     footer_panels = []
-
-    plugins_without_issues_paths = []
-
-    for plugin_path, scan_result in scan_results:
-        plugin_panel = build_plugin_panel(plugin_path, scan_result)
-        if plugin_panel:
-            plugin_panels.append(plugin_panel)
-        else:
-            plugins_without_issues_paths.append(plugin_path)
 
     plugins_without_issues_panel = build_plugins_without_issues_panel(plugins_without_issues_paths)
     if plugins_without_issues_panel:
