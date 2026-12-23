@@ -121,12 +121,14 @@ class ScanReport:
     Attributes:
         results (list[tuple[Path, ScanResult]]): Each scanned plugin, with its findings.
         rules (RulesSummary): Summary of the rules used by the scan.
+        engine (str): Name of the engine that ran the scan, e.g. ``"Opengrep"``.
         warnings (list[ScanEngineMessage]): Warnings of the engine, e.g. about files it scanned only in part.
 
     """
 
     results: list[tuple[Path, ScanResult]]
     rules: RulesSummary
+    engine: str
     warnings: list[ScanEngineMessage] = field(default_factory=list)
 
     @property

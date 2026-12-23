@@ -7,7 +7,7 @@ from pathlib import Path
 
 from octoscanner import PLUGINS_SRC_DIR
 from octoscanner.report import print_error_json
-from octoscanner.scanning import OPENGREP, SEMGREP
+from octoscanner.scanning import ENGINES
 
 from .commands import cmd_download_octoprint, cmd_download_plugins, cmd_generate, cmd_scan
 from .exit_codes import ExitCode
@@ -170,12 +170,13 @@ def main(argv: list[str] | None = None) -> None:
         help="Skip this rule ID (e.g. --exclude-rule DEP-PY-SYM-0001 --exclude-rule BRK-PY-SYM-0001)",
     )
     scan_parser.add_argument(
-        "--use-opengrep",
-        action="store_const",
-        const=OPENGREP,
-        default=SEMGREP,
-        dest="engine",
-        help="Use opengrep instead of semgrep (must be installed separately)",
+        "--engine",
+        choices=list(ENGINES),
+        default=None,
+        help=(
+            "Scan engine to use (default: the first one installed, trying opengrep first). "
+            "Opengrep is usually much faster than semgrep, but must be installed separately"
+        ),
     )
 
     args = parser.parse_args(argv)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -34,20 +35,23 @@ class Engine:
 SEMGREP = Engine(name="Semgrep", executable="semgrep", arguments=("--metrics=off",))
 OPENGREP = Engine(name="Opengrep", executable="opengrep")
 
+ENGINES = {"opengrep": OPENGREP, "semgrep": SEMGREP}
+"""Scan engines by their command-line name, in the order they're tried when none is chosen."""
+
 
 @dataclass(frozen=True)
 class ScanOptions:
     """Options that tune a scan.
 
     Attributes:
-        engine (Engine): Engine that runs the scan.
+        engine (Engine | None): Engine that runs the scan, or ``None`` for the first one installed.
         exclude (list[str]): Patterns of the files to skip.
         exclude_rules (list[str]): IDs of the rules to skip.
         no_git_ignore (bool): Whether to scan also the files ignored by ``.gitignore``.
 
     """
 
-    engine: Engine = SEMGREP
+    engine: Engine | None = None
     exclude: list[str] = field(default_factory=list)
     exclude_rules: list[str] = field(default_factory=list)
     no_git_ignore: bool = False
@@ -74,13 +78,30 @@ class EngineError(RuntimeError):
         self.warnings = warnings or []
 
 
+def find_installed_engine() -> Engine:
+    """Return the first scan engine installed, trying them in the order of ``ENGINES``.
+
+    Returns:
+        Engine: The first scan engine whose command is on the ``PATH``.
+
+    Raises:
+        EngineError: If no scan engine is installed.
+
+    """
+    for engine in ENGINES.values():
+        if shutil.which(engine.executable):
+            return engine
+    msg = f"No scan engine found: install {' or '.join(engine.name for engine in ENGINES.values())}"
+    raise EngineError(msg)
+
+
 def run_engine(
     targets: list[Path],
     rule_paths: list[Path],
     options: ScanOptions,
 ) -> tuple[list[dict], list[ScanEngineMessage]]:
     """Run the scan engine with the given rule paths and return the JSON results list, with the engine's warnings."""
-    engine = options.engine
+    engine = options.engine or find_installed_engine()
 
     configs = [arg for rule_path in rule_paths for arg in ("--config", str(rule_path))]
     targets_str = [str(target) for target in targets]

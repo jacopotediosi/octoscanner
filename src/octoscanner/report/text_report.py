@@ -321,7 +321,10 @@ def print_scan_report_text(
 
     all_panels = [*plugin_panels, *footer_panels]
 
-    version_line = Text(f"{get_version_info().describe()}, with {scan_report.rules.describe()}", justify="center")
+    version_line = Text(
+        f"{get_version_info().describe()}, with {scan_report.rules.describe()}, using {scan_report.engine}",
+        justify="center",
+    )
     spaced_panels = ["", version_line]
     if update_notice:
         update_line = _style_code_fragments(update_notice)

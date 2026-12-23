@@ -1,26 +1,16 @@
 # Octoscanner
 
-A static analysis tool for OctoPrint plugins. A static analysis tool for OctoPrint plugins. Detects usage of features deprecated or removed between OctoPrint versions, security issues, and common bad practices.
+A static analysis tool for OctoPrint plugins. Detects usage of features deprecated or removed between OctoPrint versions, security issues, and common bad practices.
 
 > [!WARNING]
 > Please note that this tool is still a very early version and false positives are possible, as well as false negatives (the tool does not yet detect all deprecations/breaking changes, especially not frontend related things).
 
 ## Features
 
-- **Automatic rule generation** - Analyzes multiple OctoPrint versions to generate [Semgrep](https://semgrep.dev) rules for deprecations and breaking changes
+- **Automatic rule generation** - Analyzes multiple OctoPrint versions to generate [Semgrep](https://semgrep.dev)/[Opengrep](https://www.opengrep.dev/) rules for deprecations and breaking changes
 - **Hand-written rules** - Includes additional rules for security issues and code quality problems commonly found in plugins
 - **Built-in downloader** - Fetches sources of multiple OctoPrint versions and plugins with a single command
 - **Integrated scanner** - Scans one or more plugins at once with clear, actionable output
-
-## The Generator
-
-The core of Octoscanner is the `generator` module, which analyzes OctoPrint sources and automatically produces Semgrep rules.
-
-The generator runs a two-phase pipeline:
-
-1. **Analyzers** (`generator/analyzers/`) - Parse OctoPrint source code to extract useful information (e.g., class hierarchies and deprecation markers).
-
-2. **Processors** (`generator/processors/`) - Consume analyzer results to build Semgrep rules (e.g., deprecation and breaking change rules).
 
 ## Installation
 
@@ -64,7 +54,7 @@ You can also exclude specific rules during scanning with `--exclude-rule` (e.g.,
 
 #### CI Integration
 
-Use `octoscanner scan` in your workflow, optionally with `--no-color` or `--format json`. Its exit code tells whether the scanned plugins have issues, making CI integration straightforward:
+Use `octoscanner scan` in your workflow. Its exit code tells whether the scanned plugins have issues, making CI integration straightforward:
 
 | Exit code | Meaning |
 |-----------|---------|
@@ -72,9 +62,12 @@ Use `octoscanner scan` in your workflow, optionally with `--no-color` or `--form
 | `1` | At least one scanned plugin has issues |
 | `2` | The scan failed, e.g. because of invalid arguments or internal errors |
 
-Alternatively, [integrate Semgrep directly into your CI](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs) using Octoscanner's generated rules.
+Some options are useful in CI:
 
-Consider [Opengrep](https://www.opengrep.dev/) as an alternative - in my tests it cuts scan time in half compared to Semgrep, saving CI minutes.
+- `--format` chooses the output format, e.g. `--format json` for the [JSON output](#json-output).
+- `--engine` chooses the scan engine between Semgrep and Opengrep, e.g. `--engine opengrep`. Without it, Octoscanner uses Opengrep if it's installed, and Semgrep otherwise. Opengrep is worth installing in CI: in my tests it cuts scan time in half compared to Semgrep.
+
+Alternatively, you can also [integrate Semgrep directly into your CI](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs) using Octoscanner's generated rules.
 
 #### JSON output
 
@@ -92,6 +85,7 @@ With `--format json`, the scan prints a single JSON object to stdout:
     "rule_count": 957,
     "octoprint_versions": ["1.4.0", "1.5.0", "2.0.0", "2.1.0 (dev branch)"]
   },
+  "engine": "Opengrep",
   "errors": [],
   "warnings": [
     {
@@ -141,6 +135,7 @@ With `--format json`, the scan prints a single JSON object to stdout:
 |-----|---------|
 | `octoscanner` | Octoscanner that ran the scan: the `version` and `release_date` of a release, or the `commit` and the time of the last update (`updated_at`) of a git checkout; the other two are `null` |
 | `rules` | Rules used by the scan: their number in `rule_count`, and the `octoprint_versions` the generated rules were generated from |
+| `engine` | Scan engine that ran the scan, `Opengrep` or `Semgrep` |
 | `errors` | Errors that made the scan fail, each with the `engine` that reported it, its `type`, the `path` it is about and its `message`; the first three are `null` when unknown. Empty when the scan completed |
 | `warnings` | Warnings of the scan, e.g. about files that Semgrep or Opengrep scanned only in part, with the same fields as `errors` |
 | `plugins` | Each scanned plugin, with its `plugin_path`, a `summary` with the number of findings per category, and the findings in `breaking`, `security`, `deprecation` and `quality`. Each finding has the `rule` that reported it (`id`, `type`, `message`, `severity`, `suggestion`, `since`), the `file_path` relative to the plugin folder, the `line_number`, the `end_line_number` and a numbered `code_snippet` |

@@ -102,6 +102,7 @@ def _build_json_report(scan_report: ScanReport) -> dict:
         errors=[],
         warnings=[asdict(warning) for warning in scan_report.warnings],
         rules=asdict(scan_report.rules),
+        engine=scan_report.engine,
         plugins=plugins,
         rule_statistics=[asdict(statistic) for statistic in scan_report.rule_statistics()],
     )
@@ -127,6 +128,7 @@ def _build_json_error_report(error: Exception) -> dict:
         errors=errors,
         warnings=warnings,
         rules=_null_fields(RulesSummary),
+        engine=None,
         plugins=[],
         rule_statistics=[],
     )
@@ -136,6 +138,7 @@ def _json_report(
     errors: list[dict],
     warnings: list[dict],
     rules: dict,
+    engine: str | None,
     plugins: list[dict],
     rule_statistics: list[dict],
 ) -> dict:
@@ -143,6 +146,7 @@ def _json_report(
     return {
         "octoscanner": asdict(get_version_info(), dict_factory=_json_dict),
         "rules": rules,
+        "engine": engine,
         "errors": errors,
         "warnings": warnings,
         "plugins": plugins,

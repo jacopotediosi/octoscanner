@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import linecache
+from dataclasses import replace
 from pathlib import Path
 
 from packaging.version import Version
@@ -8,7 +9,7 @@ from packaging.version import Version
 from octoscanner.models import Finding, Rule, RuleCategory, ScanReport, ScanResult
 from octoscanner.rule_files import resolve_rule_selectors, summarize_rules
 
-from .engine import EngineError, ScanOptions, run_engine
+from .engine import EngineError, ScanOptions, find_installed_engine, run_engine
 
 _SNIPPET_CONTEXT_LINES = 1
 """Lines of context around matched lines in code snippets."""
@@ -24,7 +25,8 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
 
     rule_paths = resolve_rule_selectors(rule_selectors)
 
-    engine_results, warnings = run_engine(plugin_paths, rule_paths, options)
+    engine = options.engine or find_installed_engine()
+    engine_results, warnings = run_engine(plugin_paths, rule_paths, replace(options, engine=engine))
 
     findings_by_plugin_path = {plugin_path: [] for plugin_path in plugin_paths}
     for engine_result in engine_results:
@@ -34,7 +36,7 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
             None,
         )
         if plugin_path is None:
-            msg = f"{options.engine.name} reported a finding outside the scanned plugins: {engine_result_abs_path}"
+            msg = f"{engine.name} reported a finding outside the scanned plugins: {engine_result_abs_path}"
             raise EngineError(msg, warnings=warnings)
 
         finding = _finding_from_engine_result(engine_result, plugin_path)
@@ -48,6 +50,7 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
     return ScanReport(
         results=scan_results,
         rules=summarize_rules(rule_paths),
+        engine=engine.name,
         warnings=warnings,
     )
 

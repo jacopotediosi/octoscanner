@@ -7,7 +7,7 @@ from octoscanner import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_ALL_VERSION_TA
 from octoscanner.downloader import download_octoprint, download_plugins, downloaded_octoprint_versions
 from octoscanner.generator import generate
 from octoscanner.report import print_scan_report_json, print_scan_report_text
-from octoscanner.scanning import ScanOptions, scan
+from octoscanner.scanning import ENGINES, ScanOptions, scan
 from octoscanner.update_check import find_update
 
 from .exit_codes import ExitCode
@@ -57,7 +57,7 @@ def cmd_scan(args: argparse.Namespace) -> None:
         plugin_paths=args.plugin_paths,
         rule_selectors=args.rules,
         options=ScanOptions(
-            engine=args.engine,
+            engine=ENGINES[args.engine] if args.engine else None,
             exclude=args.exclude,
             exclude_rules=args.exclude_rule,
             no_git_ignore=args.no_git_ignore,
