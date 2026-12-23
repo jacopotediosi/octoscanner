@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     from packaging.version import Version
 
-    from .rule_files import RuleFileMetadata
+    from .rule_files import RulesSummary
 
 
 # ---------------------------------------------------------------------------
@@ -120,13 +120,13 @@ class ScanReport:
 
     Attributes:
         results (list[tuple[Path, ScanResult]]): Each scanned plugin, with its findings.
-        rule_files (list[tuple[str, RuleFileMetadata | None]]): Each rule file used by the scan, with its metadata.
+        rules (RulesSummary): Summary of the rules used by the scan.
         warnings (list[ScanEngineMessage]): Warnings of the engine, e.g. about files it scanned only in part.
 
     """
 
     results: list[tuple[Path, ScanResult]]
-    rule_files: list[tuple[str, RuleFileMetadata | None]]
+    rules: RulesSummary
     warnings: list[ScanEngineMessage] = field(default_factory=list)
 
     @property

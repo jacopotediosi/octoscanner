@@ -3,15 +3,16 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import asdict, fields
+from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING, TextIO
 
 from packaging.version import Version
 
-from octoscanner import get_version
 from octoscanner.models import ScanEngineMessage
-from octoscanner.rule_files import RuleFileMetadata
+from octoscanner.rule_files import RulesSummary
 from octoscanner.scanning import EngineError
+from octoscanner.version_info import get_version_info
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
@@ -20,19 +21,39 @@ if TYPE_CHECKING:
 
 
 def _json_dict(items: list[tuple[str, object]]) -> dict:
-    """Build a dict from the fields of a dataclass instance, converting enum members and versions for JSON.
+    """Build a dict from the fields of a dataclass instance, converting enum members, versions and times for JSON.
 
     Args:
         items (list[tuple[str, object]]): ``(name, value)`` pair of each field.
 
     Returns:
-        dict: Fields by name, with enum members as their value and versions as strings.
+        dict: Fields by name, with enum members as their value, versions as strings and times in ISO 8601.
 
     """
-    return {
-        name: value.value if isinstance(value, Enum) else str(value) if isinstance(value, Version) else value
-        for name, value in items
-    }
+    return {name: _json_value(value) for name, value in items}
+
+
+def _json_value(value: object) -> object:
+    """Convert a value of a dataclass field for JSON.
+
+    Args:
+        value (object): Value of the field.
+
+    Returns:
+        object: The value of an enum member, a version as a string, a time in ISO 8601, or the value itself.
+
+    Examples:
+        >>> _json_value(datetime.fromisoformat("2026-12-23 10:30Z"))
+        '2026-12-23T10:30:00+00:00'
+
+    """
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, Version):
+        return str(value)
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value
 
 
 def _null_fields(dataclass_type: type[DataclassInstance]) -> dict[str, None]:
@@ -80,10 +101,7 @@ def _build_json_report(scan_report: ScanReport) -> dict:
     return _json_report(
         errors=[],
         warnings=[asdict(warning) for warning in scan_report.warnings],
-        rule_files=[
-            {"path": path, **(asdict(metadata) if metadata else _null_fields(RuleFileMetadata))}
-            for path, metadata in scan_report.rule_files
-        ],
+        rules=asdict(scan_report.rules),
         plugins=plugins,
         rule_statistics=[asdict(statistic) for statistic in scan_report.rule_statistics()],
     )
@@ -105,22 +123,28 @@ def _build_json_error_report(error: Exception) -> dict:
         errors = [{**_null_fields(ScanEngineMessage), "message": str(error)}]
     warnings = [asdict(warning) for warning in error.warnings] if isinstance(error, EngineError) else []
 
-    return _json_report(errors=errors, warnings=warnings, rule_files=[], plugins=[], rule_statistics=[])
+    return _json_report(
+        errors=errors,
+        warnings=warnings,
+        rules=_null_fields(RulesSummary),
+        plugins=[],
+        rule_statistics=[],
+    )
 
 
 def _json_report(
     errors: list[dict],
     warnings: list[dict],
-    rule_files: list[dict],
+    rules: dict,
     plugins: list[dict],
     rule_statistics: list[dict],
 ) -> dict:
     """Assemble the top-level keys of the JSON report."""
     return {
-        "octoscanner_version": get_version(),
+        "octoscanner": asdict(get_version_info(), dict_factory=_json_dict),
+        "rules": rules,
         "errors": errors,
         "warnings": warnings,
-        "rule_files": rule_files,
         "plugins": plugins,
         "rule_statistics": rule_statistics,
     }

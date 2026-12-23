@@ -6,7 +6,7 @@ from pathlib import Path
 from packaging.version import Version
 
 from octoscanner.models import Finding, Rule, RuleCategory, ScanReport, ScanResult
-from octoscanner.rule_files import collect_rule_files_metadata, resolve_rule_selectors
+from octoscanner.rule_files import resolve_rule_selectors, summarize_rules
 
 from .engine import EngineError, ScanOptions, run_engine
 
@@ -47,7 +47,7 @@ def scan(plugin_paths: list[Path], rule_selectors: list[str] | None, options: Sc
 
     return ScanReport(
         results=scan_results,
-        rule_files=collect_rule_files_metadata(rule_paths),
+        rules=summarize_rules(rule_paths),
         warnings=warnings,
     )
 

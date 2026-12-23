@@ -1,15 +1,16 @@
 # Roadmap
 
-## Publishing
-
-- [x] Write README.md
-    - [ ] Describe better the current rulesets and what's yet to do
-- [ ] Consider splitting rule files into a separate project/repository
-- [ ] Publish first release
 
 ## CI integration
 - [ ] Add text (no UI) to scan output formats
 - [ ] Add markdown (no UI) to scan output formats
+
+## Publishing
+
+- [x] Write README.md
+    - [ ] Describe better the current rulesets and what's yet to do
+- [ ] Warn when a newer release of octoscanner is available (interactive runs only)
+- [ ] Publish first release
 
 ## Rules generation
 

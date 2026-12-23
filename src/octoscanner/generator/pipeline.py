@@ -27,14 +27,13 @@ phases of :class:`PipelinePhase` in order, printing each as a numbered section:
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from enum import Enum
 from typing import TYPE_CHECKING
 
 from packaging.version import Version
 from rich.console import Console
 
-from octoscanner import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_SRC_DIR, get_version
+from octoscanner import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_SRC_DIR, __version__
 from octoscanner.rule_files import RuleFileMetadata, read_rule_file, write_rule_file
 
 from .analyzers import ANALYZERS
@@ -91,7 +90,6 @@ def _annotate_octoprint_versions_with_branches(versions: list[str]) -> list[str]
 
 def _build_metadata(
     octoscanner_version: str,
-    generated_at: str,
     octoprint_versions: list[str],
     existing_metadata: RuleFileMetadata | None,
 ) -> RuleFileMetadata:
@@ -99,7 +97,6 @@ def _build_metadata(
 
     Args:
         octoscanner_version: OctoScanner version string to record.
-        generated_at: Timestamp string to record.
         octoprint_versions: OctoPrint versions to record, each optionally
             followed by a branch annotation, e.g. ``"2.0.0 (dev branch)"``.
         existing_metadata: Metadata whose OctoPrint versions are recorded along
@@ -112,13 +109,10 @@ def _build_metadata(
     Examples:
         >>> _build_metadata(
         ...     octoscanner_version="0.1.0",
-        ...     generated_at="2026-04-30T12:00:00+00:00",
         ...     octoprint_versions=["1.4.0", "2.0.0 (next branch)"],
         ...     existing_metadata=None,
         ... )
-        RuleFileMetadata(octoscanner_version='0.1.0',
-                         generated_at='2026-04-30T12:00:00+00:00',
-                         octoprint_versions=['1.4.0', '2.0.0 (next branch)'])
+        RuleFileMetadata(octoscanner_version='0.1.0', octoprint_versions=['1.4.0', '2.0.0 (next branch)'])
 
     """
     existing_versions = list(existing_metadata.octoprint_versions) if existing_metadata else []
@@ -134,7 +128,6 @@ def _build_metadata(
 
     return RuleFileMetadata(
         octoscanner_version=octoscanner_version,
-        generated_at=generated_at,
         octoprint_versions=merged_versions,
     )
 
@@ -168,8 +161,6 @@ def generate(
     save = save or force
 
     # Collect the generation metadata
-    octoscanner_version = get_version()
-    generated_at = datetime.now(UTC).isoformat(timespec="seconds")
     octoprint_versions_with_branches = _annotate_octoprint_versions_with_branches(versions)
 
     # Find the OctoPrint sources
@@ -186,8 +177,7 @@ def generate(
     for rule_file in RuleFile:
         rules[rule_file], existing_metadata = ([], None) if force else read_rule_file(rule_file.path)
         metadata[rule_file] = _build_metadata(
-            octoscanner_version=octoscanner_version,
-            generated_at=generated_at,
+            octoscanner_version=__version__,
             octoprint_versions=octoprint_versions_with_branches,
             existing_metadata=existing_metadata,
         )

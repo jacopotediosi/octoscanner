@@ -1,4 +1,5 @@
 # Octoscanner security rules: Python API
+# Handwritten rules
 
 # Calls that control the printer, change the settings or change the files
 _state_change_patterns: &state_change_patterns

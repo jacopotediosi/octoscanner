@@ -1,4 +1,5 @@
 # Octoscanner security rules: XSS
+# Handwritten rules
 
 # Shared by every XSS rule below. Matches the values that are provably safe.
 _safe_expression: &safe_expression |-

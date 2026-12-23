@@ -1,4 +1,5 @@
 # Octoscanner quality rules: workarounds
+# Handwritten rules
 
 # A method called on OctoPrint's printer connection
 _printer_connection_calls: &printer_connection_calls

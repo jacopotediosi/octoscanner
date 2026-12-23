@@ -1,4 +1,5 @@
 # Octoscanner quality rules: Python hooks
+# Handwritten rules
 
 rules:
   - id: QLT-PY-HOOK-0001

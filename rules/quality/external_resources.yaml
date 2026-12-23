@@ -1,4 +1,5 @@
 # Octoscanner quality rules: external resources
+# Handwritten rules
 
 # Resources: files that the browser loads from another server to build the plugin's interface,
 # e.g. scripts, stylesheets, fonts and images. The plugin can ship them instead

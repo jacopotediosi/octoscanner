@@ -1,4 +1,5 @@
 # Octoscanner security rules: external resources
+# Handwritten rules
 
 _message: &message >
   This URL uses an unencrypted connection, so anyone on the network path to that server can read

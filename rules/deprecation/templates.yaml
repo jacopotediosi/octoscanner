@@ -1,4 +1,5 @@
 # Octoscanner deprecation rules: templates
+# Handwritten rules
 
 rules:
   - id: DEP-TPL-0001

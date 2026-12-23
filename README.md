@@ -82,7 +82,16 @@ With `--format json`, the scan prints a single JSON object to stdout:
 
 ```json
 {
-  "octoscanner_version": "0.1.0",
+  "octoscanner": {
+    "version": "0.1.0",
+    "release_date": null,
+    "commit": null,
+    "updated_at": null
+  },
+  "rules": {
+    "rule_count": 957,
+    "octoprint_versions": ["1.4.0", "1.5.0", "2.0.0", "2.1.0 (dev branch)"]
+  },
   "errors": [],
   "warnings": [
     {
@@ -90,20 +99,6 @@ With `--format json`, the scan prints a single JSON object to stdout:
       "type": "PartialParsing",
       "path": "/path/to/my_plugin/extras/old_script.py",
       "message": "Syntax error at line /path/to/my_plugin/extras/old_script.py:24: `=` was unexpected"
-    }
-  ],
-  "rule_files": [
-    {
-      "path": "breaking/python_symbols.yaml",
-      "octoscanner_version": "0.1.0",
-      "generated_at": "2026-12-12T17:07:18+00:00",
-      "octoprint_versions": ["1.4.0", "1.5.0", "2.0.0"]
-    },
-    {
-      "path": "security/python_api.yaml",
-      "octoscanner_version": null,
-      "generated_at": null,
-      "octoprint_versions": null
     }
   ],
   "plugins": [
@@ -144,14 +139,14 @@ With `--format json`, the scan prints a single JSON object to stdout:
 
 | Key | Content |
 |-----|---------|
-| `octoscanner_version` | Octoscanner version that ran the scan |
+| `octoscanner` | Octoscanner that ran the scan: the `version` and `release_date` of a release, or the `commit` and the time of the last update (`updated_at`) of a git checkout; the other two are `null` |
+| `rules` | Rules used by the scan: their number in `rule_count`, and the `octoprint_versions` the generated rules were generated from |
 | `errors` | Errors that made the scan fail, each with the `engine` that reported it, its `type`, the `path` it is about and its `message`; the first three are `null` when unknown. Empty when the scan completed |
 | `warnings` | Warnings of the scan, e.g. about files that Semgrep or Opengrep scanned only in part, with the same fields as `errors` |
-| `rule_files` | Rule files used by the scan, with their `path` and, for generated files, the `octoscanner_version`, `generated_at` and `octoprint_versions` that produced them (`null` for hand-written files) |
 | `plugins` | Each scanned plugin, with its `plugin_path`, a `summary` with the number of findings per category, and the findings in `breaking`, `security`, `deprecation` and `quality`. Each finding has the `rule` that reported it (`id`, `type`, `message`, `severity`, `suggestion`, `since`), the `file_path` relative to the plugin folder, the `line_number`, the `end_line_number` and a numbered `code_snippet` |
 | `rule_statistics` | Rules that matched, most matched first, with their `rule_id`, `total_matches`, `plugins_matched` and `message` |
 
-When the scan fails, `rule_files`, `plugins` and `rule_statistics` are empty, and the exit code is `2`.
+When the scan fails, only `octoscanner`, `errors` and `warnings` are filled in, and the exit code is `2`.
 
 ### Generate rules
 

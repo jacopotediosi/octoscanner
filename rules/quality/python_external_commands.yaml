@@ -1,4 +1,5 @@
 # Octoscanner quality rules: Python external commands
+# Handwritten rules
 
 # A command run by the plugin, bound to `$COMMAND`, e.g. `subprocess.run(["sudo", "reboot"])`
 _command_runs: &command_runs

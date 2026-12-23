@@ -1,4 +1,5 @@
 # Octoscanner quality rules: boilerplate
+# Handwritten rules
 
 rules:
   - id: QLT-BOIL-0001

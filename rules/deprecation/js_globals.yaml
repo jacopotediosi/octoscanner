@@ -1,4 +1,5 @@
 # Octoscanner deprecation rules: JS globals
+# Handwritten rules
 
 rules:
   - id: DEP-JS-GLB-0001

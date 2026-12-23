@@ -1,4 +1,5 @@
 # Octoscanner quality rules: JS API
+# Handwritten rules
 
 # Paths of minified, bundled or vendored code
 _skipped_frontend_paths: &skipped_frontend_paths

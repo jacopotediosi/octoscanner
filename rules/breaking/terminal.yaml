@@ -1,4 +1,5 @@
 # Octoscanner breaking rules: terminal
+# Handwritten rules
 
 rules:
   - id: BRK-TERM-0001

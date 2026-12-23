@@ -1,4 +1,5 @@
 # Octoscanner breaking rules: packaging
+# Handwritten rules
 
 rules:
   - id: BRK-PKG-0001

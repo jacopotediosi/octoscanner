@@ -1,4 +1,5 @@
 # Octoscanner quality rules: Python blocking
+# Handwritten rules
 
 # Calls that wait for something: time, a server, a process or a thread
 _blocking_call_patterns: &blocking_call_patterns

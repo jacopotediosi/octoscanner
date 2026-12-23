@@ -1,4 +1,5 @@
 # Octoscanner deprecation rules: JS viewmodels
+# Handwritten rules
 
 rules:
   - id: DEP-JS-VM-0001
