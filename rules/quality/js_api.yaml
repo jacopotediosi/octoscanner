@@ -1,0 +1,138 @@
+# Octoscanner quality rules: JS API
+
+# Paths of minified, bundled or vendored code
+_skipped_frontend_paths: &skipped_frontend_paths
+  - "*.min.js"
+  - "*bundle*.js"
+  - "dist/"
+  - "vendor/"
+  - "vendors/"
+  - "lib/"
+  - "libs/"
+  - "node_modules/"
+  - "_site/"
+
+# Paths of the frontend code
+_frontend_text_paths: &frontend_text_paths
+  include:
+    - "*.js"
+    - "*.jsx"
+    - "*.ts"
+    - "*.tsx"
+    - "*.jinja2"
+    - "*.jinja"
+    - "*.j2"
+  exclude: *skipped_frontend_paths
+
+# Comment lines: `//`, `/*`, `*`, `{#` and `<!--`, but not Knockout's `<!-- ko -->`, and whole
+# `/* */`, `{# #}` and `<!-- -->` blocks, also their lines without a comment mark
+_comment_line: &comment_line |-
+  (?xm)
+  (?:
+      ^ [ \t]*+
+      (?: /\* [^*]*+ (?: \*++ [^*/] [^*]*+ )*+ \*++ /
+        | \{\# [^\#]*+ (?: \#++ [^\#}] [^\#]*+ )*+ \#++ \}
+        | <!-- (?! [ \t]*+ /?ko \b ) (?: [^-]++ | - (?! -> ) )*+ -->
+        | // | /?\* | \{\# | <!-- (?! [ \t]*+ /?ko \b ) )
+      .*+ \n?
+  )++
+
+rules:
+  - id: QLT-JS-API-0001
+    message: >
+      This code builds a URL to OctoPrint's server from the root of the host, e.g. `"/api/..."` or
+      `location.origin + "/plugin/..."`, instead of from OctoPrint's base URL. The URL breaks when
+      OctoPrint is served under a subpath, e.g. behind a reverse proxy at
+      `https://example.com/octoprint/`.
+    languages: [generic]
+    severity: MEDIUM
+    paths: *frontend_text_paths
+    patterns:
+      # A URL to OctoPrint's server that ignores its base URL
+      - pattern-regex: |-
+          (?x)
+          (?:
+              # A string used as a value, not appended or compared, e.g. `url: "/api/printer"`
+              (?: [(,:?\[|&] | (?<! [-+*/%<>!=] ) = (?! [=>] ) | \b return ) \s*+ \K ["'`]
+              # The page's host, e.g. `location.origin + "/api/printer"`
+            | \b location \s*+ \. \s*+ (?: origin | host | hostname | port ) \s*+ (?: \+ \s*+ ["'`] | \} )
+          )
+          /
+          (?:
+              # A route of OctoPrint's server, e.g. `/api/` or `/plugin/<identifier>/`
+              (?: api | plugin | static | downloads | sockjs ) (?! [\w-] )
+              # A tab of OctoPrint's page, e.g. `/#tab_plugin_<identifier>`
+            | (?: \? [^"'`\s\#]*+ )?+ \# tab_
+          )
+      # Not a string searched or replaced in another, e.g. `location.pathname.indexOf("/plugin/myplugin/")`
+      - pattern-not-regex: |-
+          (?x)
+          \. \s*+ (?: indexOf | lastIndexOf | includes | startsWith | endsWith | replace | replaceAll
+                    | split | match | search ) \s*+ \( \s*+ ["'`] / [^"'`\n]*+
+      # Not a path resolved against another server, e.g. `new URL("/api/v1/spool", spoolmanUrl)`
+      - pattern-not-regex: |-
+          (?x)
+          \b new \s++ URL \s*+ \( \s*+ ["'`] / [^"'`\n]*+ ["'`] \s*+ , \s*+
+          (?! (?: (?: window | document | self ) \s*+ \. \s*+ )?+ location \b )
+      # Not in a comment
+      - pattern-not-regex: *comment_line
+    metadata:
+      type: quality
+      since: 1.3.0
+      suggestion: >
+        Send requests with OctoPrint's JavaScript client, which adds the base URL to a path without a
+        leading `/`, e.g. `OctoPrint.simpleApiGet("<identifier>")` or
+        `OctoPrint.get(OctoPrint.getBlueprintUrl("<identifier>") + "path")`. Build other URLs on
+        the `BASEURL` global in JavaScript, e.g. `BASEURL + "plugin/<identifier>/static/img/logo.png"`,
+        and with `url_for()` in templates, e.g.
+        `{{ url_for('plugin.<identifier>.static', filename='img/logo.png') }}`.
+        See https://docs.octoprint.org/en/dev/jsclientlib/base.html.
+  - id: QLT-JS-API-0002
+    message: >
+      This code sends a request to OctoPrint's server without using OctoPrint's JavaScript client.
+    languages: [generic]
+    severity: MEDIUM
+    paths: *frontend_text_paths
+    patterns:
+      # A request to OctoPrint's server
+      - pattern-regex: |-
+          (?x)
+          # A request, e.g. `$.ajax(`, `fetch(`, `xhr.open("POST", ` or `axios.post(`
+          (?:
+              (?<! [\w$.] ) (?: \$ | jQuery ) \s*+ \. \s*+ (?: ajax | get | post | getJSON ) \s*+ \( \s*+
+              # The URL in a settings object, also after a nested object, e.g.
+              # `$.ajax({type: "POST", url: ...` or `$.ajax({data: {...}, "url": ...`
+              (?: \{ (?: [^{}] | \{ [^{}]*+ \} )*? \b url ["']?+ \s*+ : \s*+ )?+
+            | (?: (?<! [\w$.] ) | \b window \s*+ \. \s*+ ) fetch \s*+ \( \s*+
+            | \. \s*+ open \s*+ \( \s*+ ["'] (?i: get | post | put | patch | delete | head ) ["'] \s*+ , \s*+
+            | (?<! [\w$.] ) axios (?: \s*+ \. \s*+ (?: get | post | put | patch | delete | head | request ) )?+
+              \s*+ \( \s*+
+          )
+          # A URL to OctoPrint's API or to a plugin's blueprint that keeps OctoPrint's base URL,
+          # but not to a static file
+          (?:
+              # Built on OctoPrint's globals, e.g. `API_BASEURL + "printer"`,
+              # `PLUGIN_BASEURL + "myplugin/data"` or `${BASEURL}api/printer`
+              (?: ` \$\{ \s*+ )?+ (?: window \s*+ \. \s*+ )?+
+              (?: API_BASEURL (?! [\w$] )
+                | PLUGIN_BASEURL (?! [\w$] ) (?! \s*+ (?: \+ \s*+ ["'`] | \} ) [\w-]++ / static / )
+                | BASEURL \s*+ (?: \+ \s*+ ["'`] | \} ) (?: api / | plugin / (?! [\w-]++ / static / ) ) )
+              # Built by the client, e.g. `OctoPrint.getSimpleApiUrl("myplugin")`
+            | OctoPrint \s*+ \. \s*+ (?: getSimpleApiUrl | getBlueprintUrl ) \s*+ \(
+              # Built by `url_for()` in a template, e.g. `"{{ url_for('plugin.myplugin.data') }}"`
+            | ["'`] \{\{ \s*+ url_for \s*+ \( \s*+ ["'] (?! (?: plugin \. [\w-]++ \. )?+ static ["'] )
+              # Relative to OctoPrint's page, e.g. `"api/printer"` or `"./plugin/myplugin/data"`
+            | ["'`] (?: \. / )?+ (?: api / | plugin / (?! [\w-]++ / static / ) )
+          )
+      # Not in a comment
+      - pattern-not-regex: *comment_line
+    metadata:
+      type: quality
+      since: 1.3.0
+      suggestion: >
+        Use OctoPrint's JavaScript client instead: `OctoPrint.simpleApiGet("<identifier>")` and
+        `OctoPrint.simpleApiCommand("<identifier>", "command", payload)` for the plugin's API,
+        `OctoPrint.get()` or `OctoPrint.postJson()` with
+        `OctoPrint.getBlueprintUrl("<identifier>") + "path"` for its blueprint, and the client's
+        modules, e.g. `OctoPrint.files` or `OctoPrint.printer`, for OctoPrint's own API.
+        See https://docs.octoprint.org/en/dev/jsclientlib/base.html.
