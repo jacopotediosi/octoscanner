@@ -146,6 +146,11 @@ def main(argv: list[str] | None = None) -> None:
         help="Disable colored output",
     )
     scan_parser.add_argument(
+        "--no-update-check",
+        action="store_true",
+        help="Don't check whether a newer octoscanner is available",
+    )
+    scan_parser.add_argument(
         "--exclude",
         action="append",
         default=[],

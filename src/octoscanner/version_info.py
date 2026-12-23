@@ -28,8 +28,7 @@ class VersionInfo:
         version (str | None): Version number of octoscanner, or ``None`` for a git checkout.
         release_date (str | None): Release date of the version, or ``None`` for a git checkout or a
             version that isn't released yet.
-        commit (str | None): Abbreviated hash of the git commit of the checkout, or ``None`` for a
-            release.
+        commit (str | None): Hash of the git commit of the checkout, or ``None`` for a release.
         updated_at (datetime | None): When the git checkout was last updated, e.g. by a commit or a
             pull, or ``None`` for a release or if it isn't known.
 
@@ -51,12 +50,13 @@ class VersionInfo:
             >>> VersionInfo("0.1.0", None, None, None).describe()
             'Octoscanner 0.1.0'
 
-            >>> VersionInfo(None, None, "1a2b3c4", datetime(2026, 12, 23, 10, 30, tzinfo=UTC)).describe()
+            >>> commit = "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d"
+            >>> VersionInfo(None, None, commit, datetime(2026, 12, 23, 10, 30, tzinfo=UTC)).describe()
             'Octoscanner at commit 1a2b3c4, updated on 2026-12-23 10:30 UTC'
 
         """
         if self.commit:
-            description = f"Octoscanner at commit {self.commit}"
+            description = f"Octoscanner at commit {self.commit[:_COMMIT_HASH_LENGTH]}"
             if self.updated_at:
                 description += f", updated on {self.updated_at:%Y-%m-%d %H:%M} UTC"
             return description
@@ -80,7 +80,7 @@ def get_version_info() -> VersionInfo:
         return VersionInfo(
             version=None,
             release_date=None,
-            commit=commit[:_COMMIT_HASH_LENGTH],
+            commit=commit,
             updated_at=_read_head_updated_at(_GIT_DIR, commit),
         )
     return VersionInfo(version=__version__, release_date=__release_date__, commit=None, updated_at=None)

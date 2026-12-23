@@ -4,6 +4,10 @@ from pathlib import Path
 __version__ = "0.1.0"
 __release_date__: str | None = None
 
+# Octoscanner repository on GitHub
+REPOSITORY = "jacopotediosi/octoscanner"
+REPOSITORY_DEFAULT_BRANCH = "main"
+
 # OctoPrint versions
 OCTOPRINT_BUGFIX_BRANCH = "bugfix"
 OCTOPRINT_BUGFIX_VERSION = "2.0.3"

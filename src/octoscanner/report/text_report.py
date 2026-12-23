@@ -115,6 +115,7 @@ def print_scan_report_text(
     out: TextIO = sys.stdout,
     *,
     color: bool = True,
+    update_notice: str | None = None,
 ) -> None:
     """Print a scan report as nested panels with colored output.
 
@@ -124,6 +125,8 @@ def print_scan_report_text(
         scan_report (ScanReport): Results of the scan to print.
         out (TextIO): Output stream to write to.
         color (bool): Whether to color the output when ``out`` is a terminal.
+        update_notice (str | None): Notice about a newer octoscanner, or
+            ``None`` for no notice.
 
     Examples:
         >>> print_scan_report_text(scan_report)
@@ -319,8 +322,14 @@ def print_scan_report_text(
     all_panels = [*plugin_panels, *footer_panels]
 
     version_line = Text(f"{get_version_info().describe()}, with {scan_report.rules.describe()}", justify="center")
+    spaced_panels = ["", version_line]
+    if update_notice:
+        update_line = _style_code_fragments(update_notice)
+        update_line.stylize(_get_style("warning"))
+        update_line.justify = "center"
+        spaced_panels.append(update_line)
 
-    spaced_panels = ["", version_line, ""]
+    spaced_panels.append("")
     for plugin_panel in all_panels:
         spaced_panels.append(plugin_panel)
         spaced_panels.append("")

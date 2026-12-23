@@ -8,6 +8,7 @@ from octoscanner.downloader import download_octoprint, download_plugins, downloa
 from octoscanner.generator import generate
 from octoscanner.report import print_scan_report_json, print_scan_report_text
 from octoscanner.scanning import ScanOptions, scan
+from octoscanner.update_check import find_update
 
 from .exit_codes import ExitCode
 
@@ -66,7 +67,8 @@ def cmd_scan(args: argparse.Namespace) -> None:
     if args.format == "json":
         print_scan_report_json(scan_report)
     else:
-        print_scan_report_text(scan_report, color=not args.no_color)
+        update_notice = find_update() if sys.stdout.isatty() and not args.no_update_check else None
+        print_scan_report_text(scan_report, color=not args.no_color, update_notice=update_notice)
 
     if scan_report.has_issues:
         sys.exit(ExitCode.ISSUES_FOUND)
