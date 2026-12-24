@@ -6,10 +6,12 @@ Analyzers run first in the generator pipeline, producing analysis results
 
 from octoscanner.generator.pipeline_step import PipelineStep
 
+from .js import JSAnalyzer
 from .python import PythonAnalyzer
 
 ANALYZERS: list[PipelineStep] = [
     PythonAnalyzer(),
+    JSAnalyzer(),
 ]
 """Pipeline analyzers, in the order they must run."""
 

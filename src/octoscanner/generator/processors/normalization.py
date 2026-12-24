@@ -35,6 +35,9 @@ The following cleanup passes are applied in order:
     latest OctoPrint version supports again without declaring them obsolete,
     and for keyword arguments it no longer passes to the handlers of a hook
     (or whose hook it no longer supports).
+12. **Stale JS deprecations**: drop deprecation rules for JavaScript symbols,
+    or for their arguments, that the latest OctoPrint version no longer has or
+    no longer declares deprecated.
 """
 
 from __future__ import annotations
@@ -53,6 +56,7 @@ from octoscanner.generator.output import (
 )
 from octoscanner.generator.pipeline_step import PipelineStep
 
+from .js.symbols.normalization import drop_stale_js_symbols_deprecation_rules
 from .python.compatibility.normalization import drop_superseded_python_compatibility_breaking_rules
 from .python.control_properties.normalization import (
     drop_stale_python_control_properties_breaking_rules,
@@ -94,6 +98,7 @@ NORMALIZATION_PASSES: list[Callable[[PipelineState], NormalizationPassResult]] =
     drop_stale_python_control_properties_deprecation_rules,
     drop_stale_python_control_properties_breaking_rules,
     drop_stale_python_hooks_breaking_rules,
+    drop_stale_js_symbols_deprecation_rules,
 ]
 """Normalization passes, in the order they must run."""
 
@@ -129,7 +134,7 @@ def _details_table(number: int, result: NormalizationPassResult, state: Pipeline
 
 
 class NormalizationProcessor(PipelineStep):
-    """Pipeline processor that normalizes the generated Python rules."""
+    """Pipeline processor that normalizes the generated rules."""
 
     title = "Normalization"
 

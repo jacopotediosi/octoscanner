@@ -52,6 +52,8 @@ class RuleFile(Enum):
 
     python_hooks_breaking = (RuleCategory.BREAKING, "Python hooks", "PY-HOOK", "CRITICAL")
 
+    js_symbols_deprecation = (RuleCategory.DEPRECATION, "JS symbols", "JS-SYM", "MEDIUM")
+
     def __init__(self, category: RuleCategory, subject: str, subject_code: str, severity: str) -> None:
         """Initialize the rule file."""
         self.category = category

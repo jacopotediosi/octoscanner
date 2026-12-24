@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from concurrent.futures import ProcessPoolExecutor
+from typing import TYPE_CHECKING
+
+from typing_extensions import override
+
+from octoscanner.generator.output import StepTable, count_cell, count_column, step_title, text_column
+from octoscanner.generator.pipeline_step import PipelineStep
+
+from .deprecations_extractor import extract_deprecations
+from .models import JSAnalysisResult
+from .registrations_extractor import extract_registrations
+from .tree_sitter_utils import octoprint_js_trees
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from rich.console import RenderableType
+
+    from octoscanner.generator.pipeline_state import PipelineState
+
+
+def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
+    """Perform JavaScript analysis on an OctoPrint source directory.
+
+    Args:
+        source_dir (Path): Path to the OctoPrint source directory (must
+            contain ``src/octoprint/``).
+        version (str): OctoPrint version string (e.g. ``"2.0.0"``).
+
+    Returns:
+        JSAnalysisResult: A ``JSAnalysisResult`` with results of the analysis.
+
+    Raises:
+        ValueError: If ``source_dir / src / octoprint`` contains no JavaScript file,
+            or its JavaScript files register no component of the JavaScript client or
+            no viewmodel.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> analysis = _js_analyze(Path("octoprint_src/2.0.0"), "2.0.0")
+        >>> "OctoPrint.printer.initSd" in {deprecation.ref for deprecation in analysis.deprecations}
+        True
+        >>> analysis.client_components["OctoPrint.printer"]
+        'OctoPrintPrinterClient'
+
+    """
+    package_dir = source_dir / "src" / "octoprint"
+    trees = octoprint_js_trees(source_dir)
+    if not trees:
+        msg = f"No JavaScript file found in {package_dir}"
+        raise ValueError(msg)
+
+    registrations = extract_registrations(trees)
+    if not registrations.components:
+        msg = f"No component of the JavaScript client registered in {package_dir}. Manual intervention required."
+        raise ValueError(msg)
+    if not registrations.viewmodels:
+        msg = f"No viewmodel registered in {package_dir}. Manual intervention required."
+        raise ValueError(msg)
+
+    deprecations = extract_deprecations(trees, registrations)
+    deprecations.sort(key=lambda deprecation: (deprecation.file_path, deprecation.line_number, deprecation.ref))
+
+    # Apply "since" fallback for deprecations without an explicit version
+    for deprecation in deprecations:
+        if deprecation.since is None:
+            deprecation.since = version
+
+    return JSAnalysisResult(
+        file_count=len(trees),
+        client_components={
+            component.ref: class_name for (_, class_name), component in sorted(registrations.components.items())
+        },
+        viewmodels={
+            viewmodel.name: constructor for (_, constructor), viewmodel in sorted(registrations.viewmodels.items())
+        },
+        deprecations=deprecations,
+    )
+
+
+class JSAnalyzer(PipelineStep):
+    """Pipeline analyzer for OctoPrint's JavaScript source code."""
+
+    title = "JS analyzer"
+
+    @override
+    def run(self, state: PipelineState) -> list[RenderableType]:
+        """Run JavaScript analysis on OctoPrint source directories.
+
+        Populates ``state.js_analysis_results`` with analysis results
+        for each version.
+
+        Args:
+            state (PipelineState): Pipeline state to populate.
+
+        Returns:
+            list[RenderableType]: Table with what the analysis found in each version.
+
+        """
+        table = StepTable(
+            step_title(self.title, "symbols"),
+            text_column("Version", no_wrap=True),
+            count_column("Files"),
+            count_column("Client components"),
+            count_column("Viewmodels"),
+            count_column("Deprecated symbols"),
+            count_column("Deprecated arguments"),
+        )
+
+        versions = list(state.source_dirs.keys())
+        paths = list(state.source_dirs.values())
+
+        with ProcessPoolExecutor() as executor:
+            analyses = list(executor.map(_js_analyze, paths, versions))
+
+        state.js_analysis_results = dict(zip(versions, analyses, strict=True))
+
+        for version, analysis in state.js_analysis_results.items():
+            argument_count = sum(deprecation.argument is not None for deprecation in analysis.deprecations)
+            table.add_row(
+                version,
+                count_cell(analysis.file_count),
+                count_cell(len(analysis.client_components)),
+                count_cell(len(analysis.viewmodels)),
+                count_cell(len(analysis.deprecations) - argument_count),
+                count_cell(argument_count),
+            )
+
+        return [table]

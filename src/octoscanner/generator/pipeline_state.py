@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
     from pathlib import Path
 
+    from .analyzers.js.models import JSAnalysisResult
     from .analyzers.python.models import PythonAnalysisResult
     from .rules.registry import RuleFile
 
@@ -25,6 +26,8 @@ class PipelineState:
         rules (dict[RuleFile, list[dict]]): Rule file -> list of rule dicts.
         python_analysis_results (dict[str, PythonAnalysisResult]): Python analysis
             result of each OctoPrint version.
+        js_analysis_results (dict[str, JSAnalysisResult]): JavaScript analysis
+            result of each OctoPrint version.
         rules_loaded_from_files (dict[RuleFile, list[dict]]): Rules that each
             rule file had when the run started.
 
@@ -34,6 +37,7 @@ class PipelineState:
     source_dirs: dict[str, Path]
     rules: dict[RuleFile, list[dict]]
     python_analysis_results: dict[str, PythonAnalysisResult] = field(default_factory=dict)
+    js_analysis_results: dict[str, JSAnalysisResult] = field(default_factory=dict)
     rules_loaded_from_files: dict[RuleFile, list[dict]] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -62,6 +66,11 @@ class PipelineState:
     def latest_python_analysis_result(self) -> PythonAnalysisResult:
         """Python analysis result of the latest OctoPrint version analyzed."""
         return self.python_analysis_results[self.latest_version]
+
+    @property
+    def latest_js_analysis_result(self) -> JSAnalysisResult:
+        """JavaScript analysis result of the latest OctoPrint version analyzed."""
+        return self.js_analysis_results[self.latest_version]
 
     def collector(self, rule_file: RuleFile, *, other_rules: Iterable[dict] = ()) -> RuleCollector:
         """Create a collector of the new rules generated for a rule file.
