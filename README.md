@@ -2,8 +2,21 @@
 
 A static analysis tool for OctoPrint plugins. Detects usage of features deprecated or removed between OctoPrint versions, security issues, and common bad practices.
 
+It is meant to help maintainers and plugin developers quickly find issues in plugin code, but it does not replace human review, which must always take place.
+
 > [!WARNING]
-> Please note that this tool is still a very early version and false positives are possible, as well as false negatives (the tool does not yet detect all deprecations/breaking changes, especially not frontend related things).
+> **Limitations**
+>
+> Static scanners are inherently imperfect: both false positives and false negatives are possible. You should therefore still consult OctoPrint's changelogs, the official [OctoPrint 2.0.0 migration guide](https://docs.octoprint.org/en/dev/plugins/migration_2_0_0.html) and the [deprecations documentation](https://docs.octoprint.org/en/dev/plugins/deprecations.html).
+>
+> This tool is also still an early version and does not yet detect everything it should (in particular, frontend-related breaking changes). The status of the implemented rules is tracked in [ROADMAP.md](ROADMAP.md).
+
+> [!NOTE]
+> **AI-usage disclaimer**
+>
+> Part of the rule generator's code was inevitably written with the help of AI. It deals with complex problems (e.g. parsing OctoPrint's JavaScript code to extract its deprecations) that would otherwise have taken me months, time I would rather spend on other tasks to improve the OctoPrint plugin ecosystem.
+>
+> Still, this is **NOT** an entirely vibe-coded project: I know the internals of OctoPrint and of its plugins in depth, and I carefully review every line of code and every rule before each commit. I am confident in the quality of the parts that matter most: the generated rules, the scanner and the scanner results.
 
 ## Features
 
@@ -24,12 +37,12 @@ pip install .
 
 ## Usage
 
-Below are the most common usages. For a complete list of commands and options, see `octoscanner --help`.
-
+Below are the most common use cases. For a complete list of commands and options, see `octoscanner --help`.
 
 ### Download plugins
+
 ```bash
-# Download Telegram plugin to plugins_src/telegram
+# Download the Telegram plugin to plugins_src/telegram
 octoscanner download plugins telegram
 ```
 
@@ -48,11 +61,11 @@ octoscanner scan /path/to/my_plugin -r deprecation -r breaking/python_symbols.ya
 
 #### Ignore false positives
 
-Add [markers](https://semgrep.dev/docs/ignoring-files-folders-code#ignore-code-through-nosemgrep) (e.g., `# nosemgrep: BRK-PY-SYM-0001`, `// nosemgrep`) in your plugin code to skip specific lines or blocks.
+Add [markers](https://semgrep.dev/docs/ignoring-files-folders-code#ignore-code-through-nosemgrep) (e.g. `# nosemgrep: BRK-PY-SYM-0001`, `// nosemgrep`) to your plugin code to skip specific lines or blocks.
 
-You can also exclude specific rules during scanning with `--exclude-rule` (e.g., `octoscanner scan /path/to/my_plugin --exclude-rule BRK-PY-SYM-0001 --exclude-rule DEP-PY-SYM-0002`).
+You can also exclude specific rules during scanning with `--exclude-rule` (e.g. `octoscanner scan /path/to/my_plugin --exclude-rule BRK-PY-SYM-0001 --exclude-rule DEP-PY-SYM-0002`).
 
-#### CI Integration
+#### CI integration
 
 Use `octoscanner scan` in your workflow. Its exit code tells whether the scanned plugins have issues, making CI integration straightforward:
 
@@ -67,7 +80,7 @@ Some options are useful in CI:
 - `--format` chooses the output format: `ui` (panels, the default on interactive terminals), `text` (plain text that reads well in CI logs, the default otherwise), `markdown` (e.g. for a GitHub job summary or a pull request comment) or `json` (see [JSON output](#json-output)). Output is colored only on interactive terminals, and `--no-color` turns colors off there too.
 - `--engine` chooses the scan engine between Semgrep and Opengrep, e.g. `--engine opengrep`. Without it, Octoscanner uses Opengrep if it's installed, and Semgrep otherwise. Opengrep is worth installing in CI: in my tests it cuts scan time in half compared to Semgrep.
 
-Alternatively, you can also [integrate Semgrep directly into your CI](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs) using Octoscanner's generated rules.
+Alternatively, you can [integrate Semgrep directly into your CI](https://semgrep.dev/docs/semgrep-ci/sample-ci-configs) using Octoscanner's generated rules.
 
 #### JSON output
 
@@ -133,8 +146,8 @@ With `--format json`, the scan prints a single JSON object to stdout:
 
 | Key | Content |
 |-----|---------|
-| `octoscanner` | Octoscanner that ran the scan: the `version` and `release_date` of a release, or the `commit` and the time of the last update (`updated_at`) of a git checkout; the other two are `null` |
-| `rules` | Rules used by the scan: their number in `rule_count`, and the `octoprint_versions` the generated rules were generated from |
+| `octoscanner` | Octoscanner that ran the scan: the `version` and `release_date` of a release, or the `commit` and the time of the last update (`updated_at`) of a Git checkout; the other two are `null` |
+| `rules` | Rules used by the scan: their number in `rule_count`, and the `octoprint_versions` the generated rules come from |
 | `engine` | Scan engine that ran the scan, `Opengrep` or `Semgrep` |
 | `errors` | Errors that made the scan fail, each with the `engine` that reported it, its `type`, the `path` it is about and its `message`; the first three are `null` when unknown. Empty when the scan completed |
 | `warnings` | Warnings of the scan, e.g. about files that Semgrep or Opengrep scanned only in part, with the same fields as `errors` |
@@ -153,14 +166,14 @@ Instead, if you're feeling adventurous...
 # Step 1. Download OctoPrint sources for the most relevant versions
 octoscanner download octoprint all
 
-# Step 2. Dry-run: analyze all downloaded versions, print what would be generated
+# Step 2. Dry run: analyze all downloaded versions, print what would be generated
 octoscanner generate all
 
 # Step 3. Generate and save rules to disk
 octoscanner generate all --save
 ```
 
-You can also analyze only the diff between two OctoPrint versions and generate rules for those:
+You can also analyze only the diff between two OctoPrint versions and generate rules for it:
 
 ```bash
 octoscanner generate 1.10.0 1.11.0
@@ -170,8 +183,8 @@ octoscanner generate 1.10.0 1.11.0
 
 Generating rules for all OctoPrint versions from 1.4.0 to 2.0.0 takes less than 10 seconds:
 
-[![Rule generation demo](https://asciinema.org/a/D92aTuEyok1VJIl5.svg)](https://asciinema.org/a/D92aTuEyok1VJIl5)
+[![Rule generation demo](https://asciinema.org/a/D92aTuEyok1VJIl5.png)](https://asciinema.org/a/D92aTuEyok1VJIl5)
 
 Scanning the entire repository of 400+ OctoPrint plugins takes less than a minute:
 
-[![Scan demo](https://asciinema.org/a/I7ZLwptHA3FHjyr5.svg)](https://asciinema.org/a/I7ZLwptHA3FHjyr5)
+[![Scan demo](https://asciinema.org/a/I7ZLwptHA3FHjyr5.png)](https://asciinema.org/a/I7ZLwptHA3FHjyr5)
