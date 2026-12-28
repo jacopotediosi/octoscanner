@@ -198,6 +198,9 @@ _ASSIGNMENT_NODE_TYPES = {"assignment_expression", "augmented_assignment_express
 _MEMBER_ACCESS_NODE_TYPES = {"member_expression", "subscript_expression"}
 """Node types of member accesses, e.g. ``a.b`` and ``a["b"]``."""
 
+_SWAPPED_COMPARISON_OPERATORS = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
+"""Operator of the same comparison with its operands swapped, e.g. ``>`` for ``<``, as ``2 < a`` is ``a > 2``."""
+
 
 def is_assignment(node: Node) -> bool:
     """Return whether a syntax node is an assignment, e.g. ``a = 1``, ``a += 1`` or ``a++``.
@@ -308,6 +311,46 @@ def has_identifier(node: Node, names: set[str]) -> bool:
 
     """
     return any(child.type == "identifier" and node_text(child) in names for child in walk(node))
+
+
+def typeof_operand(node: Node) -> Node | None:
+    """Return the operand of a ``typeof`` expression.
+
+    Args:
+        node (Node): Syntax node of an expression.
+
+    Returns:
+        Node | None: Syntax node of the expression whose type ``node`` gets, e.g.
+            ``a`` in ``typeof a``, or ``None`` when ``node`` is not a ``typeof``
+            expression.
+
+    Examples:
+        >>> expression = parse_js("typeof a").named_children[0].named_children[0]
+        >>> node_text(typeof_operand(expression)), typeof_operand(typeof_operand(expression))
+        ('a', None)
+
+    """
+    if node.type != "unary_expression" or node_text(required_child(node, "operator")) != "typeof":
+        return None
+    return required_child(node, "argument")
+
+
+def swapped_comparison_operator(operator: str) -> str:
+    """Return the operator of the same comparison with its operands swapped.
+
+    Args:
+        operator (str): Operator of a comparison, e.g. ``"<"``.
+
+    Returns:
+        str: Operator of the same comparison with its operands swapped, e.g.
+            ``">"``.
+
+    Examples:
+        >>> swapped_comparison_operator("<="), swapped_comparison_operator("===")
+        ('>=', '===')
+
+    """
+    return _SWAPPED_COMPARISON_OPERATORS.get(operator, operator)
 
 
 def call_arguments(call: Node) -> list[Node]:
@@ -710,6 +753,9 @@ _FUNCTION_NODE_TYPES = {
 }
 """Node types of functions, e.g. ``function () {}``, ``() => 1`` and the methods of object literals."""
 
+ARGUMENTS_OBJECT = "arguments"
+"""Name of the object through which a function reads its arguments by position."""
+
 
 def is_function(node: Node) -> bool:
     """Return whether a syntax node is a function, e.g. a function expression or an arrow function.
@@ -756,6 +802,55 @@ def parameter_names(function: Node) -> list[str | None]:
         names.append(node_text(target) if target is not None and target.type == "identifier" else None)
 
     return names
+
+
+def is_arguments_length(node: Node) -> bool:
+    """Return whether an expression is the number of arguments of a function, i.e. ``arguments.length``.
+
+    Args:
+        node (Node): Syntax node of the expression.
+
+    Returns:
+        bool: Whether ``node`` is ``arguments.length``.
+
+    Examples:
+        >>> is_arguments_length(parse_js("arguments.length").named_children[0].named_children[0])
+        True
+
+    """
+    return member_path(node) == [ARGUMENTS_OBJECT, "length"]
+
+
+def argument_position(node: Node, parameters: list[str | None]) -> int | None:
+    """Return the position of the argument that an expression reads.
+
+    Args:
+        node (Node): Syntax node of the expression.
+        parameters (list[str | None]): Names of the parameters of the function
+            whose body contains ``node``.
+
+    Returns:
+        int | None: Zero-based position of the argument that ``node`` reads, e.g.
+            1 for the second parameter or for ``arguments[1]``, or ``None`` when
+            ``node`` is neither.
+
+    Examples:
+        >>> parameter, subscript = (node.named_children[0] for node in parse_js("b; arguments[2]").named_children)
+        >>> argument_position(parameter, ["a", "b"]), argument_position(subscript, ["a", "b"])
+        (1, 2)
+
+    """
+    # Get the position of a parameter
+    node = strip_parentheses(node)
+    if node.type == "identifier":
+        name = node_text(node)
+        return parameters.index(name) if name in parameters else None
+
+    # Get the position in `arguments[...]`
+    if node.type != "subscript_expression" or node_text(required_child(node, "object")) != ARGUMENTS_OBJECT:
+        return None
+    index = node_text(strip_parentheses(required_child(node, "index")))
+    return int(index) if index.isdecimal() else None
 
 
 def body_statements(function: Node) -> list[Node]:
@@ -840,7 +935,7 @@ def forwards_arguments(function: Node) -> bool:
 
     # Check a call through `apply`, which passes on the arguments as the `arguments` object, after the value of `this`
     if method == "apply":
-        return passed[1:] == ["arguments"] and function.type != "arrow_function"
+        return passed[1:] == [ARGUMENTS_OBJECT] and function.type != "arrow_function"
 
     # Get the parameters, skipping if one is not a plain name or a rest parameter, e.g. `{a}` or `b = 1`
     single = function.child_by_field_name("parameter")

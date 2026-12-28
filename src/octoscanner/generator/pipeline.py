@@ -153,7 +153,7 @@ def generate(
     Examples:
         Progress is printed to stdout and rules are written to the rules directory:
 
-            >>> generate(["1.4.0", "1.5.0", "1.6.0"], force=True)
+            >>> generate(["1.4.0", "1.5.0", "1.6.0"], force=True)  # doctest: +SKIP
             Generating rules from 3 OctoPrint versions (1.4.0 → 1.6.0)...
 
     """

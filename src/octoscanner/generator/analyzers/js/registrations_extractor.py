@@ -41,11 +41,14 @@ class ViewmodelRegistration:
         dependencies (tuple[str | None, ...]): Names of the viewmodels injected
             into the constructor of the viewmodel, in order, or ``None`` for those
             whose name is unknown.
+        additional_names (tuple[str, ...]): Other names the viewmodel is
+            registered by, e.g. ``("gcodeFilesViewModel",)`` for ``filesViewModel``.
 
     """
 
     name: str
     dependencies: tuple[str | None, ...]
+    additional_names: tuple[str, ...] = ()
 
 
 @dataclass
@@ -63,6 +66,15 @@ class Registrations:
 
     components: dict[tuple[str, str], JSSymbol] = field(default_factory=dict)
     viewmodels: dict[tuple[str, str], ViewmodelRegistration] = field(default_factory=dict)
+
+    @property
+    def additional_viewmodel_names(self) -> dict[str, str]:
+        """Name of each viewmodel by its other names, e.g. ``filesViewModel`` for ``gcodeFilesViewModel``."""
+        return {
+            additional_name: viewmodel.name
+            for viewmodel in self.viewmodels.values()
+            for additional_name in viewmodel.additional_names
+        }
 
 
 def _viewmodel_registration(node: Node) -> tuple[str, ViewmodelRegistration] | None:
@@ -82,14 +94,16 @@ def _viewmodel_registration(node: Node) -> tuple[str, ViewmodelRegistration] | N
         >>> from octoscanner.generator.analyzers.js.tree_sitter_utils import parse_js
         >>> node = parse_js("({construct: FooViewModel, dependencies: ['a']})").named_children[0].named_children[0]
         >>> _viewmodel_registration(node)
-        ('FooViewModel', ViewmodelRegistration(name='fooViewModel', dependencies=('a',)))
+        ('FooViewModel', ViewmodelRegistration(name='fooViewModel', dependencies=('a',), additional_names=()))
 
     """
-    # Get the constructor, the name and the dependencies, depending on the form of the registration
+    # Get the constructor, the names and the dependencies, depending on the form of the registration
     node = strip_parentheses(node)
+    additional_names = None
     if node.type == "object":
         properties = object_properties(node)
         construct, name, dependencies = (properties.get(key) for key in ("construct", "name", "dependencies"))
+        additional_names = properties.get("additionalNames")
     elif node.type == "array":
         # Take the first two items of the array, or None for a missing one
         construct, dependencies, *_ = [*non_comment_children(node), None, None]
@@ -111,7 +125,11 @@ def _viewmodel_registration(node: Node) -> tuple[str, ViewmodelRegistration] | N
     # as OctoPrint does, e.g. `fooBarViewModel` for `FooBarViewModel`
     viewmodel_name = registered_name or constructor[0].lower() + constructor[1:]
 
-    return constructor, ViewmodelRegistration(viewmodel_name, dependency_names)
+    # Get the other names of the viewmodel, leaving out those that are not known ones
+    other_names = (string_value(item) for item in (non_comment_children(additional_names) if additional_names else []))
+    known_names = tuple(other_name for other_name in other_names if other_name is not None)
+
+    return constructor, ViewmodelRegistration(viewmodel_name, dependency_names, known_names)
 
 
 def extract_registrations(trees: dict[str, Node]) -> Registrations:

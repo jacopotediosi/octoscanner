@@ -63,10 +63,12 @@ ignore = [
     "D100", # undocumented-public-module
     "D104", # undocumented-public-package
     "PERF203", # try-except-in-loop
+    "PLR0911", # too-many-return-statements
     "PLR0912", # too-many-branches
     "PLR0913", # too-many-arguments
     "PLR0915", # too-many-statements
     "PLR0917", # too-many-positional-arguments
+    "PLR2004", # magic-value-comparison
     "T201", # print
     "TRY004", # type-check-without-type-error
 ]

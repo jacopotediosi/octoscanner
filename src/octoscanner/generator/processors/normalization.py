@@ -35,9 +35,9 @@ The following cleanup passes are applied in order:
     latest OctoPrint version supports again without declaring them obsolete,
     and for keyword arguments it no longer passes to the handlers of a hook
     (or whose hook it no longer supports).
-12. **Stale JS deprecations**: drop deprecation rules for JavaScript symbols,
-    or for their arguments, that the latest OctoPrint version no longer has or
-    no longer declares deprecated.
+12. **Stale JS symbol deprecations**: drop deprecation rules for JavaScript
+    symbols, or for their call forms, that the latest OctoPrint version no
+    longer has or no longer declares deprecated.
 """
 
 from __future__ import annotations

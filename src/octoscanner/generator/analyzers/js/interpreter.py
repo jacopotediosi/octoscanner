@@ -310,7 +310,7 @@ class Interpreter:
 
     # -- Expressions --------------------------------------------------------
 
-    def evaluate(self, node: Node | None, scope: Scope) -> object:  # noqa: PLR0911 - one return per kind of node
+    def evaluate(self, node: Node | None, scope: Scope) -> object:
         """Evaluate an expression.
 
         Args:
@@ -632,7 +632,7 @@ class Interpreter:
         index = self.evaluate(node.child_by_field_name("index"), scope)
         return str(index) if isinstance(index, (str, int)) and not isinstance(index, bool) else None
 
-    def _member(self, value: object, name: str | None) -> object:  # noqa: PLR0911 - one return per kind of value
+    def _member(self, value: object, name: str | None) -> object:
         """Return a member of a value.
 
         Args:

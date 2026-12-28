@@ -32,10 +32,12 @@ import re
 from typing import TYPE_CHECKING
 
 from .abstract_values import UNKNOWN, Closure
+from .call_forms import condition_call_forms, conjoin_call_forms, negate_call_forms
 from .interpreter import MAX_CALL_DEPTH, Interpreter
-from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS, JSArgument, JSDeprecation, JSSymbol
+from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS, JSCallForm, JSDeprecation, JSSymbol
 from .tree_sitter_utils import (
     body_statements,
+    branch_statements,
     call_arguments,
     callee_path,
     control_expressions,
@@ -43,13 +45,11 @@ from .tree_sitter_utils import (
     forwards_arguments,
     has_identifier,
     nested_statements,
-    node_text,
     non_comment_children,
     parameter_names,
     required_child,
     returned_expression,
     string_literals,
-    string_value,
     strip_parentheses,
 )
 
@@ -160,43 +160,29 @@ _DEPRECATION_MESSAGE_RE = re.compile(
 )
 """Regex matching the messages that say something is deprecated, e.g. ``"foo will be removed"``."""
 
-_Warning = tuple[str, JSArgument | None]
-"""Message of a deprecation warning, and the argument it concerns, or ``None`` if it concerns the function itself."""
+_Warning = tuple[str, JSCallForm | None]
+"""Message of a deprecation warning, and the call form it concerns, or ``None`` if it concerns the function itself."""
 
 
-def _typeof_argument(condition: Node, parameters: list[str | None]) -> JSArgument | None:
-    """Return the argument whose type a condition checks, e.g. ``admin`` in ``typeof admin === "boolean"``.
+def _narrow_warnings(warnings: list[_Warning], call_forms: list[JSCallForm]) -> list[_Warning]:
+    """Limit some deprecation warnings to the calls that have one of some call forms.
 
     Args:
-        condition (Node): Syntax node of a condition.
-        parameters (list[str | None]): Names of the parameters of the function
-            that contains the condition.
+        warnings (list[_Warning]): The deprecation warnings.
+        call_forms (list[JSCallForm]): The call forms.
 
     Returns:
-        JSArgument | None: Argument that ``condition`` requires to have a type, or
-            ``None`` when ``condition`` is not a ``typeof`` test of a parameter.
+        list[_Warning]: The warnings limited to ``call_forms``, one for each call
+            form that a warning can apply to.
 
     """
-    # Check that the condition is an equality comparison
-    condition = strip_parentheses(condition)
-    operator = condition.child_by_field_name("operator") if condition.type == "binary_expression" else None
-    if operator is None or node_text(operator) not in {"==", "==="}:
-        return None
-
-    # Find the `typeof`, which may be on either side of the comparison
-    left, right = required_child(condition, "left"), required_child(condition, "right")
-    for operand, other in ((left, right), (right, left)):
-        test = strip_parentheses(operand)
-        if test.type != "unary_expression" or node_text(required_child(test, "operator")) != "typeof":
-            continue
-
-        # Return the parameter it tests, if the other side is the name of a type
-        argument = strip_parentheses(required_child(test, "argument"))
-        type_name = string_value(other)
-        name = node_text(argument)
-        if argument.type == "identifier" and type_name and name in parameters:
-            return JSArgument(parameters.index(name), name, type_name)
-    return None
+    narrowed = []
+    for message, known_form in warnings:
+        for form in call_forms:
+            both = form if known_form is None else conjoin_call_forms(form, known_form)
+            if both is not None:
+                narrowed.append((message, both))
+    return narrowed
 
 
 class _WarningFinder:
@@ -315,13 +301,24 @@ class _WarningFinder:
         if certain:
             return [warning for block in blocks for warning in self._block_warnings(block, parameters, scope, depth)[0]]
 
-        # Report the warnings about an argument, logged only when it has a given type
+        # Get the call forms that the condition of an `if` selects
         condition = statement.child_by_field_name("condition") if statement.type == "if_statement" else None
-        argument = _typeof_argument(condition, parameters) if condition is not None else None
-        if argument is not None:
-            with self._interpreter.uncertain_code():
-                warnings, _ = self._block_warnings(blocks[0], parameters, scope, depth)
-            return [(message, argument) for message, _ in warnings]
+        call_forms = condition_call_forms(condition, parameters) if condition is not None else None
+
+        # Rule out a condition on the `arguments` of an enclosing function, which an arrow function shares
+        if condition is not None and "arguments" not in scope.names and has_identifier(condition, {"arguments"}):
+            call_forms = None
+
+        # Report the warnings about a call form, logged only for the calls that the condition selects
+        if call_forms is not None:
+            warnings = []
+            branches = (statement.child_by_field_name("consequence"), statement.child_by_field_name("alternative"))
+            for branch, branch_call_forms in zip(branches, (call_forms, negate_call_forms(call_forms)), strict=True):
+                if branch is not None:
+                    with self._interpreter.uncertain_code():
+                        found, _ = self._block_warnings(branch_statements(branch), parameters, scope, depth)
+                    warnings += _narrow_warnings(found, branch_call_forms)
+            return warnings
 
         # Rule out the warnings logged only for some arguments, as they don't mean that the function is deprecated
         unknown_arguments = {name for name in parameters if name is not None and scope.lookup(name) is UNKNOWN}
@@ -374,7 +371,7 @@ class _WarningFinder:
 
         # Report the warnings of a helper, e.g. `logDeprecation("foo is deprecated")`, except those about its arguments
         helper_warnings, _ = self.function_warnings(called, this, depth + 1, arguments)
-        return [(message, None) for message, argument in helper_warnings if argument is None], None
+        return [(message, None) for message, call_form in helper_warnings if call_form is None], None
 
     def _warning_message(self, expression: Node, scope: Scope) -> str | None:
         """Return the message of a deprecation warning that an expression logs.
@@ -440,18 +437,18 @@ def _definition_deprecations(
             warnings, delegate = finder.function_warnings(function, definition.symbol.parent, 0)
 
     # If no warning is about the symbol itself, take a deprecation comment above the definition as one
-    is_deprecated = any(argument is None for _, argument in warnings)
+    is_deprecated = any(call_form is None for _, call_form in warnings)
     if not is_deprecated and comment is not None and _DEPRECATION_COMMENT_RE.search(comment):
         warnings.append((comment, None))
         delegate = definition.value if isinstance(definition.value, JSSymbol) else delegate
 
     # Create a deprecation for each warning
     deprecations = []
-    for message, argument in warnings:
+    for message, call_form in warnings:
         # Take the delegate as the replacement of the symbol, if it is another symbol that OctoPrint defines
         replacement = None
         if (
-            argument is None
+            call_form is None
             and delegate is not None
             and delegate != definition.symbol
             and interpreter.is_defined(delegate)
@@ -462,7 +459,7 @@ def _definition_deprecations(
         deprecations.append(
             JSDeprecation(
                 symbol=definition.symbol,
-                argument=argument,
+                call_form=call_form,
                 message=message,
                 since=_first_group(_SINCE_RE, message),
                 replacement=replacement or _message_replacement(message, definition.symbol, viewmodel_names),
@@ -474,22 +471,24 @@ def _definition_deprecations(
     return deprecations
 
 
-def extract_deprecations(trees: dict[str, Node], registrations: Registrations) -> list[JSDeprecation]:
-    """Extract the deprecated symbols and arguments from OctoPrint's JavaScript files.
+def extract_deprecations(
+    definitions: list[SymbolDefinition],
+    interpreter: Interpreter,
+    registrations: Registrations,
+) -> list[JSDeprecation]:
+    """Extract the deprecated symbols and call forms from the definitions of the symbols of an OctoPrint version.
 
     Args:
-        trees (dict[str, Node]): Syntax tree of each JavaScript file of an
-            OctoPrint version, by path.
+        definitions (list[SymbolDefinition]): Definitions of the symbols.
+        interpreter (Interpreter): Interpreter that ran the JavaScript files.
         registrations (Registrations): Client components and viewmodels that the
             files register.
 
     Returns:
-        list[JSDeprecation]: Deprecations, one for each deprecated symbol or
-            argument, with ``since`` set only when the code states the version.
+        list[JSDeprecation]: Deprecations, one for each deprecated symbol or call
+            form, with ``since`` set only when the code states the version.
 
     """
-    interpreter = Interpreter(trees, registrations)
-    definitions = interpreter.run()
     viewmodel_names = {constructor: viewmodel.name for (_, constructor), viewmodel in registrations.viewmodels.items()}
 
     deprecations = {}

@@ -9,8 +9,10 @@ from octoscanner.generator.output import StepTable, count_cell, count_column, st
 from octoscanner.generator.pipeline_step import PipelineStep
 
 from .deprecations_extractor import extract_deprecations
+from .interpreter import Interpreter
 from .models import JSAnalysisResult
 from .registrations_extractor import extract_registrations
+from .symbols_extractor import extract_symbols
 from .tree_sitter_utils import octoprint_js_trees
 
 if TYPE_CHECKING:
@@ -60,7 +62,12 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
         msg = f"No viewmodel registered in {package_dir}. Manual intervention required."
         raise ValueError(msg)
 
-    deprecations = extract_deprecations(trees, registrations)
+    interpreter = Interpreter(trees, registrations)
+
+    symbol_definitions = interpreter.run()
+    symbols = extract_symbols(symbol_definitions)
+
+    deprecations = extract_deprecations(symbol_definitions, interpreter, registrations)
     deprecations.sort(key=lambda deprecation: (deprecation.file_path, deprecation.line_number, deprecation.ref))
 
     # Apply "since" fallback for deprecations without an explicit version
@@ -76,7 +83,9 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
         viewmodels={
             viewmodel.name: constructor for (_, constructor), viewmodel in sorted(registrations.viewmodels.items())
         },
+        additional_viewmodel_names=registrations.additional_viewmodel_names,
         deprecations=deprecations,
+        symbols=symbols,
     )
 
 
@@ -105,8 +114,9 @@ class JSAnalyzer(PipelineStep):
             count_column("Files"),
             count_column("Client components"),
             count_column("Viewmodels"),
+            count_column("Symbols"),
             count_column("Deprecated symbols"),
-            count_column("Deprecated arguments"),
+            count_column("Deprecated call forms"),
         )
 
         versions = list(state.source_dirs.keys())
@@ -118,14 +128,15 @@ class JSAnalyzer(PipelineStep):
         state.js_analysis_results = dict(zip(versions, analyses, strict=True))
 
         for version, analysis in state.js_analysis_results.items():
-            argument_count = sum(deprecation.argument is not None for deprecation in analysis.deprecations)
+            call_form_count = sum(deprecation.call_form is not None for deprecation in analysis.deprecations)
             table.add_row(
                 version,
                 count_cell(analysis.file_count),
                 count_cell(len(analysis.client_components)),
                 count_cell(len(analysis.viewmodels)),
-                count_cell(len(analysis.deprecations) - argument_count),
-                count_cell(argument_count),
+                count_cell(len(analysis.symbols)),
+                count_cell(len(analysis.deprecations) - call_form_count),
+                count_cell(call_form_count),
             )
 
         return [table]

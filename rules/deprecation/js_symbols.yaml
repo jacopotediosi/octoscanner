@@ -28,15 +28,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.users
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.4.0
@@ -50,15 +60,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_cacheBuster
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -72,15 +92,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_flipH
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -94,15 +124,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_flipV
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -116,15 +156,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_rotate90
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -138,15 +188,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_snapshotUrl
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -160,15 +220,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_streamRatio
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -182,15 +252,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_streamTimeout
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -204,15 +284,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_streamUrl
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -226,15 +316,25 @@ rules:
   severity: MEDIUM
   patterns:
   - pattern: $RECEIVER.webcam_streamWebrtcIceServers
+  - pattern-not-inside: |-
+      $RECEIVER = <... $OWNER.settings ...>;
+      ...
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        settings                                       # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                                                                            # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )                                               # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        (?! (?: .* \. )? _? (?: core | global | all | g | printer | octoprint | oprint )? _? (?:                          # not something else written alike:
+            classic _? webcam (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `classicWebcamViewModel.settings`
+          | classic _? webcam _? wizard (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settingsViewModel  # `classicWebcamWizardViewModel.settingsViewModel`
+          | plugin _? manager (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                     # `pluginManagerViewModel.settings`
+          | settings (?: _? (?: view _? model | vm | view | model | state ) )? \??\.settings                              # `settingsViewModel.settings`
+        ) (?: \? \.? )? $ )
+        ^ (?: .* \. )?                                                                                                    # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?                                               # an optional prefix, e.g. `coreSettings` for `settings`
+        settings                                                                                                          # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 1.9.0
@@ -259,9 +359,11 @@ rules:
   languages:
   - js
   severity: MEDIUM
-  pattern-either:
-  - pattern: OctoPrint.access.users.update($ARG0, $ARG1, true, ...)
-  - pattern: OctoPrint.access.users.update($ARG0, $ARG1, false, ...)
+  patterns:
+  - pattern-either:
+    - pattern: OctoPrint.access.users.update($ARG0, $ARG1, true, ...)
+    - pattern: OctoPrint.access.users.update($ARG0, $ARG1, false, ...)
+  - pattern-not: OctoPrint.access.users.update(..., ...$UNPACKED, ...)
   metadata:
     type: deprecation
     since: 2.0.0
@@ -339,13 +441,14 @@ rules:
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        access                                         # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        \.users                                        # the path from the viewmodel to the member's object
-        $
+        (?isx)                                                               # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )  # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        ^ (?: .* \. )?                                                       # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?  # an optional prefix, e.g. `coreSettings` for `settings`
+        access                                                               # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
+        \??\.users                                                           # the path from the viewmodel to the member's object
+        (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 2.0.0
@@ -362,12 +465,13 @@ rules:
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        files                                          # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                               # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )  # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        ^ (?: .* \. )?                                                       # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?  # an optional prefix, e.g. `coreSettings` for `settings`
+        (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 2.0.0
@@ -384,12 +488,13 @@ rules:
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        files                                          # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                               # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )  # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        ^ (?: .* \. )?                                                       # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?  # an optional prefix, e.g. `coreSettings` for `settings`
+        (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 2.0.0
@@ -406,12 +511,13 @@ rules:
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        files                                          # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                               # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )  # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        ^ (?: .* \. )?                                                       # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?  # an optional prefix, e.g. `coreSettings` for `settings`
+        (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 2.0.0
@@ -428,12 +534,13 @@ rules:
   - metavariable-regex:
       metavariable: $RECEIVER
       regex: |-
-        (?isx)                                         # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
-        ^ (?: .* \. )?                                 # the object holding the viewmodel, if any, e.g. `self.`
-        _? (?: core | global | all | g )? _?           # an optional prefix, e.g. `coreSettings` for `settings`
-        slicing                                        # the name of the viewmodel without its suffix
-        (?: _? (?: viewmodel | vm | view | model ) )?  # an optional suffix, e.g. `ViewModel` or `VM`
-        $
+        (?isx)                                                               # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+        (?! (?: .* \. )? OctoPrint \??\. (?! coreui \??\. viewmodels \b ) )  # not a part of OctoPrint's JavaScript client, except the viewmodels it holds
+        ^ (?: .* \. )?                                                       # the object holding the viewmodel, if any, e.g. `self.`
+        _? (?: core | global | all | g | printer | octoprint | oprint )? _?  # an optional prefix, e.g. `coreSettings` for `settings`
+        slicing                                                              # a name of the viewmodel, without its suffix
+        (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
+        (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
   metadata:
     type: deprecation
     since: 2.0.0
