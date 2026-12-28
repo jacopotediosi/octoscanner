@@ -78,7 +78,7 @@
             - [x] Detect usage of removed viewmodels such as `usersViewModel` (e.g. if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
         - [x] Signatures: functions whose calls written for an older OctoPrint version break, e.g.
             `filesViewModel.requestData(focus, switchToPath, force)`
-        - [ ] Callbacks: viewmodel callbacks that OctoPrint no longer calls, e.g. `onWizardTabChange`
+        - [x] Callbacks: viewmodel callbacks that OctoPrint no longer calls, e.g. `onWizardTabChange`
         - [ ] Globals
             - [ ] Diff the global variables defined by the inline scripts of OctoPrint's templates (e.g. `BASEURL` in
                 `initscript.jinja2`), which the analysis of the static JS files doesn't see. When OctoPrint removes

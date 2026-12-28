@@ -9,7 +9,7 @@ It is meant to help maintainers and plugin developers quickly find issues in plu
 >
 > Static scanners are inherently imperfect: both false positives and false negatives are possible. You should therefore still consult OctoPrint's changelogs, the official [OctoPrint 2.0.0 migration guide](https://docs.octoprint.org/en/dev/plugins/migration_2_0_0.html) and the [deprecations documentation](https://docs.octoprint.org/en/dev/plugins/deprecations.html).
 >
-> This tool is also still an early version and does not yet detect everything it should (in particular, frontend-related breaking changes). The status of the implemented rules is tracked in [ROADMAP.md](ROADMAP.md).
+> This tool is also still an early version and does not yet detect everything it should. The status of the implemented rules is tracked in [ROADMAP.md](ROADMAP.md).
 
 > [!NOTE]
 > **AI-usage disclaimer**

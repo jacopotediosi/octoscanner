@@ -84,3 +84,17 @@ class JSSignatureBreakage:
         if self.position is not None:
             return f"{self.symbol.ref}(argument {self.position + 1})"
         return f"{self.symbol.ref}({self.call_form.label})"
+
+
+@dataclass(frozen=True)
+class JSCallbackRemoval:
+    """A callback that OctoPrint stopped calling on the viewmodels between two versions.
+
+    Attributes:
+        name (str): Name of the callback, e.g. ``"onWizardTabChange"``.
+        since (str): OctoPrint version that no longer calls the callback.
+
+    """
+
+    name: str
+    since: str

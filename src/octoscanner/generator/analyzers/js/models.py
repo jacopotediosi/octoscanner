@@ -257,6 +257,33 @@ class JSViewmodel:
     file_path: str
 
 
+@dataclass(frozen=True)
+class JSMentionedNames:
+    """Names that appear in the code of an OctoPrint version.
+
+    Attributes:
+        spelled_out (frozenset[str]): Every name that the code spells out, as an
+            identifier, as a property or as a string.
+        computed_prefixes (frozenset[str]): Texts that the names computed by the
+            code start with, e.g. ``"onEvent"`` for ``"onEvent" + type``.
+
+    Examples:
+        >>> names = JSMentionedNames(frozenset({"onStartup"}), frozenset({"onEvent"}))
+        >>> names.is_possibly_mentioned("onStartup"), names.is_possibly_mentioned("onEventConnected")
+        (True, True)
+        >>> names.is_possibly_mentioned("onTabChange")
+        False
+
+    """
+
+    spelled_out: frozenset[str]
+    computed_prefixes: frozenset[str]
+
+    def is_possibly_mentioned(self, name: str) -> bool:
+        """Return whether a name may appear in the code, spelled out or computed."""
+        return name in self.spelled_out or any(name.startswith(prefix) for prefix in self.computed_prefixes)
+
+
 @dataclass
 class JSAnalysisResult:
     """JavaScript analysis result for a single OctoPrint version.
@@ -274,6 +301,11 @@ class JSAnalysisResult:
         symbols_with_unknown_members (frozenset[str]): Dotted names of the
             symbols that may have members missing from ``symbols``, e.g. an
             object received from the server.
+        callbacks (dict[str, str | None]): Names of the callbacks that the version
+            calls on the viewmodels, e.g. ``"onStartup"``, each mapped to the
+            deprecation message that the code has for it, if any.
+        mentioned_names (JSMentionedNames): Names that appear in the code of
+            the version.
         plugins_considered_bundled (frozenset[str]): Identifiers of the plugins
             that the version considers bundled even when installed as separate
             packages, e.g. ``"pi_support"``.
@@ -286,4 +318,6 @@ class JSAnalysisResult:
     deprecations: list[JSDeprecation]
     symbols: dict[str, JSDefinedSymbol]
     symbols_with_unknown_members: frozenset[str]
+    callbacks: dict[str, str | None]
+    mentioned_names: JSMentionedNames
     plugins_considered_bundled: frozenset[str]

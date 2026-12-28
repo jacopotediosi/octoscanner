@@ -8,6 +8,7 @@ rule definitions, then filtering and normalizing the rules as a whole.
 from octoscanner.generator.pipeline_step import PipelineStep
 
 from .ignored_refs import IgnoredRefsProcessor
+from .js.callbacks.processor import JSCallbacksProcessor
 from .js.signatures.processor import JSSignaturesProcessor
 from .js.symbols.processor import JSSymbolsBreakingProcessor, JSSymbolsDeprecationProcessor
 from .normalization import NormalizationProcessor
@@ -29,6 +30,7 @@ GENERATION_PROCESSORS: list[PipelineStep] = [
     JSSymbolsDeprecationProcessor(),
     JSSymbolsBreakingProcessor(),
     JSSignaturesProcessor(),
+    JSCallbacksProcessor(),
 ]
 """Processors that generate the rules, in the order they must run."""
 

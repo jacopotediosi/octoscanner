@@ -152,7 +152,7 @@ _LOGGING_FUNCTIONS = {
 }
 """Functions that log a message to the browser console, as pairs of object and method, e.g. ``console.warn``."""
 
-_DEPRECATION_MESSAGE_RE = re.compile(
+DEPRECATION_MESSAGE_RE = re.compile(
     r"\bdeprecat|\brenamed\b|\blegacy\b|\bobsolete\b|\bsuperseded\b|\bdiscouraged\b"
     r"|\b(?:will|to)\s+be\s+removed\b|\b(?:scheduled|planned)\s+for\s+removal\b"
     r"|\bno\s+longer\s+supported\b|\bnot\s+supported\s+anymore\b",
@@ -398,7 +398,7 @@ class _WarningFinder:
             message = "...".join(string_literals(arguments[0]))
 
         # Return the message if it says that something is deprecated
-        return message.strip() if _DEPRECATION_MESSAGE_RE.search(message) else None
+        return message.strip() if DEPRECATION_MESSAGE_RE.search(message) else None
 
 
 # ---------------------------------------------------------------------------

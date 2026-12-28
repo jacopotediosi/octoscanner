@@ -8,6 +8,7 @@ from typing_extensions import override
 from octoscanner.generator.output import StepTable, count_cell, count_column, step_title, text_column
 from octoscanner.generator.pipeline_step import PipelineStep
 
+from .callbacks_extractor import extract_callbacks, extract_mentioned_names
 from .deprecations_extractor import extract_deprecations
 from .interpreter import Interpreter
 from .models import BUNDLED_PLUGINS_DIRECTORY, JSAnalysisResult, JSViewmodel
@@ -38,7 +39,8 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
     Raises:
         ValueError: If ``source_dir / src / octoprint`` contains no JavaScript file,
             none of a bundled plugin, or its JavaScript files register no component
-            of the JavaScript client or no viewmodel.
+            of the JavaScript client or no viewmodel, or call no callback on the
+            viewmodels.
 
     Examples:
         >>> from pathlib import Path
@@ -79,6 +81,12 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
         if deprecation.since is None:
             deprecation.since = version
 
+    callbacks = extract_callbacks(trees)
+    if not callbacks:
+        msg = f"No callback called on the viewmodels found in {package_dir}. Manual intervention required."
+        raise ValueError(msg)
+
+    mentioned_names = extract_mentioned_names(trees)
     plugins_considered_bundled = extract_plugins_considered_bundled(source_dir)
 
     return JSAnalysisResult(
@@ -93,6 +101,8 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
         deprecations=deprecations,
         symbols=symbols,
         symbols_with_unknown_members=symbols_with_unknown_members,
+        callbacks=callbacks,
+        mentioned_names=mentioned_names,
         plugins_considered_bundled=plugins_considered_bundled,
     )
 
@@ -123,6 +133,7 @@ class JSAnalyzer(PipelineStep):
             count_column("Client components"),
             count_column("Viewmodels"),
             count_column("Symbols"),
+            count_column("Callbacks"),
             count_column("Deprecated symbols"),
             count_column("Deprecated call forms"),
         )
@@ -143,6 +154,7 @@ class JSAnalyzer(PipelineStep):
                 count_cell(len(analysis.client_components)),
                 count_cell(len(analysis.viewmodels)),
                 count_cell(len(analysis.symbols)),
+                count_cell(len(analysis.callbacks)),
                 count_cell(len(analysis.deprecations) - call_form_count),
                 count_cell(call_form_count),
             )

@@ -198,6 +198,9 @@ _ASSIGNMENT_NODE_TYPES = {"assignment_expression", "augmented_assignment_express
 _MEMBER_ACCESS_NODE_TYPES = {"member_expression", "subscript_expression"}
 """Node types of member accesses, e.g. ``a.b`` and ``a["b"]``."""
 
+_NAME_NODE_TYPES = {"identifier", "property_identifier", "shorthand_property_identifier"}
+"""Node types of names, e.g. ``a`` and ``b`` in ``a.b``."""
+
 _SWAPPED_COMPARISON_OPERATORS = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 """Operator of the same comparison with its operands swapped, e.g. ``>`` for ``<``, as ``2 < a`` is ``a > 2``."""
 
@@ -234,6 +237,24 @@ def is_member_access(node: Node) -> bool:
 
     """
     return node.type in _MEMBER_ACCESS_NODE_TYPES
+
+
+def is_name(node: Node) -> bool:
+    """Return whether a syntax node is a name, e.g. ``a`` or ``b`` in ``a.b``.
+
+    Args:
+        node (Node): Syntax node.
+
+    Returns:
+        bool: Whether ``node`` is the name of a variable or of a property.
+
+    Examples:
+        >>> expression = parse_js("a.b").named_children[0].named_children[0]
+        >>> [is_name(node) for node in (expression, *expression.named_children)]
+        [False, True, True]
+
+    """
+    return node.type in _NAME_NODE_TYPES
 
 
 def strip_parentheses(node: Node) -> Node:
@@ -549,6 +570,37 @@ def string_literals(node: Node) -> list[str]:
 
     value = string_value(node)
     return [value] if value is not None else []
+
+
+def computed_string_prefix(node: Node) -> str | None:
+    """Return the text that a computed string certainly starts with.
+
+    Args:
+        node (Node): Syntax node of an expression.
+
+    Returns:
+        str | None: Text that the value of ``node`` starts with, e.g.
+            ``"onEvent"`` for ``"onEvent" + type``, or ``None`` when ``node`` is
+            not a string built from a text followed by something else.
+
+    Examples:
+        >>> sources = ['"onEvent" + type', "`onEvent${type}`", '"onEvent"', 'type + "Event"']
+        >>> [computed_string_prefix(parse_js(source).named_children[0].named_children[0]) for source in sources]
+        ['onEvent', 'onEvent', None, None]
+
+    """
+    # Get the text before the first substitution of a template literal, e.g. `onEvent${type}`
+    node = strip_parentheses(node)
+    if node.type == "template_string" and string_value(node) is None:
+        first = node.named_children[0] if node.named_children else None
+        return string_part_value(first) if first is not None and first.type == "string_fragment" else None
+
+    # Get the text that a concatenation starts with, e.g. `"onEvent" + type`
+    while node.type == "binary_expression" and node_text(required_child(node, "operator")) == "+":
+        node = strip_parentheses(required_child(node, "left"))
+        if is_string(node):
+            return string_value(node)
+    return None
 
 
 # ---------------------------------------------------------------------------

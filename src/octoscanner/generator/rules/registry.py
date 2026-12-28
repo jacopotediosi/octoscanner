@@ -57,6 +57,8 @@ class RuleFile(Enum):
 
     js_signatures_breaking = (RuleCategory.BREAKING, "JS signatures", "JS-SIG", "HIGH")
 
+    js_callbacks_breaking = (RuleCategory.BREAKING, "JS callbacks", "JS-CB", "CRITICAL")
+
     def __init__(self, category: RuleCategory, subject: str, subject_code: str, severity: str) -> None:
         """Initialize the rule file."""
         self.category = category

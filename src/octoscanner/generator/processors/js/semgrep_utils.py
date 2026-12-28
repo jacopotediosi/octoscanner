@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from octoscanner.generator.analyzers.js.models import JSArgumentType, JSRootKind
 from octoscanner.generator.processors.js.receivers import viewmodel_receiver_regex
 from octoscanner.generator.rules.builder import metavariable_regex, pattern_either
+from octoscanner.generator.rules.regex import verbose_regex
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -84,6 +85,46 @@ def viewmodel_pattern_body(name: str) -> dict:
     return {
         "patterns": [
             pattern_either([{"pattern": f'"{name}"'}, {"pattern": f"$OBJECT.{name}"}]),
+            {"pattern-regex": rf"\b{re.escape(name)}\b"},
+        ],
+    }
+
+
+def definition_pattern_body(name: str) -> dict:
+    """Build the Semgrep pattern block matching the code that defines a member of an object or class.
+
+    Args:
+        name (str): Name of the member, e.g. ``"onWizardTabChange"``.
+
+    Returns:
+        dict: Semgrep pattern block matching the definitions of a member named
+            ``name``.
+
+    """
+    # Match the definitions of a member of any name: assigned to an object, or as a property or method
+    definitions = [
+        {"pattern": "$OBJECT.$NAME = $VALUE"},
+        {"pattern": "$OBJECT[$NAME] = $VALUE"},
+        {"pattern": "{..., $NAME: $VALUE, ...}"},
+        {"pattern": "{..., $NAME(...) {...}, ...}"},
+        {"pattern": "class $CLASS { ... $NAME(...) {...} ... }"},
+    ]
+    name_regex = verbose_regex(
+        [
+            ("(?x)", "x: ignore spaces and `#` comments"),
+            ("""^ ["']?""", f'an optional quote, e.g. in `$OBJECT["{name}"]`'),
+            (re.escape(name), "the name of the member"),
+            ("""["']? $""", None),
+        ],
+    )
+
+    return {
+        "patterns": [
+            pattern_either(definitions),
+            metavariable_regex("$NAME", name_regex),
+            # Report the name of the member, not the whole object or class that defines it
+            {"focus-metavariable": "$NAME"},
+            # Match the name as text too, to let the engine skip the files that never spell it out
             {"pattern-regex": rf"\b{re.escape(name)}\b"},
         ],
     }

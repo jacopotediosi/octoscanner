@@ -46,6 +46,8 @@ The following cleanup passes are applied in order:
 15. **Stale JS signature changes**: drop signature change rules for JavaScript
     functions that the latest OctoPrint version no longer defines or defines
     with another signature.
+16. **Stale JS callbacks**: drop breaking rules for viewmodel callbacks that
+    the latest OctoPrint version calls again.
 """
 
 from __future__ import annotations
@@ -64,6 +66,7 @@ from octoscanner.generator.output import (
 )
 from octoscanner.generator.pipeline_step import PipelineStep
 
+from .js.callbacks.normalization import drop_stale_js_callbacks_breaking_rules
 from .js.signatures.normalization import drop_stale_js_signatures_breaking_rules
 from .js.symbols.normalization import (
     drop_stale_js_symbols_breaking_rules,
@@ -115,6 +118,7 @@ NORMALIZATION_PASSES: list[Callable[[PipelineState], NormalizationPassResult]] =
     drop_superseded_js_symbols_deprecation_rules,
     drop_stale_js_symbols_deprecation_rules,
     drop_stale_js_signatures_breaking_rules,
+    drop_stale_js_callbacks_breaking_rules,
 ]
 """Normalization passes, in the order they must run."""
 
