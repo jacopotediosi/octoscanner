@@ -23,3 +23,8 @@ breaking/python_symbols.yaml:
   # even when OctoPrint stops overriding them explicitly.
   - "octoprint.access.users.User.is_anonymous"
   - "octoprint.access.users.User.is_authenticated"
+
+breaking/js_signatures.yaml:
+  # OctoPrint 1.5.0 renamed the `type` parameter of `_toInternalFormat(line, type)` to `display` and
+  # added a new one named `type` after it, so calls written for the old signature still work.
+  - "terminalViewModel._toInternalFormat(argument 2)"

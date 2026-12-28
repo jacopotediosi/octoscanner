@@ -67,6 +67,9 @@ _ITERATION_FUNCTIONS = {
 }
 """Functions that call a function on each property of an object, by library global, e.g. ``_`` for Lodash."""
 
+_OBSERVABLE_FUNCTIONS = {"ko": {"observable", "observableArray"}}
+"""Functions creating a Knockout observable, i.e. a value read and written by calling it, by library."""
+
 _COMPUTED_OBSERVABLE_FUNCTIONS = {"ko": {"computed", "dependentObservable", "pureComputed"}}
 """Functions creating a Knockout computed observable, i.e. a value that a function computes when read, by library."""
 
@@ -91,6 +94,9 @@ class SymbolDefinition:
         value (object): Value given to the symbol.
         function (Closure | None): Function that runs when the symbol is called
             or read, if any.
+        is_writable (bool | None): Whether the value is a Knockout observable
+            that can be written by calling it, or ``None`` when the value is
+            not known to be an observable.
         comment (str | None): Comment above the code, if any.
         file_path (str): Path of the file containing the code, or the call that ran it.
         line_number (int): Line of the code, or of the call that ran it.
@@ -100,9 +106,31 @@ class SymbolDefinition:
     symbol: JSSymbol
     value: object
     function: Closure | None
+    is_writable: bool | None
     comment: str | None
     file_path: str
     line_number: int
+
+
+def _strip_extend_calls(expression: Node) -> Node:
+    """Return an expression without the chained calls that extend a Knockout observable.
+
+    Args:
+        expression (Node): Syntax node of the expression.
+
+    Returns:
+        Node: ``expression`` without the chained calls that extend an observable,
+            e.g. ``ko.computed(...)`` for ``ko.computed(...).extend(...)``.
+
+    """
+    # Skip the chained calls that extend the value, e.g. `.extend(...)` in `ko.computed(...).extend(...)`
+    call = strip_parentheses(expression)
+    while call.type == "call_expression":
+        callee = strip_parentheses(required_child(call, "function"))
+        if callee.type != "member_expression" or node_text(required_child(callee, "property")) != "extend":
+            break
+        call = strip_parentheses(required_child(callee, "object"))
+    return call
 
 
 class Interpreter:
@@ -848,9 +876,10 @@ class Interpreter:
         value = self.evaluate(right, scope)
         self._member_values[symbol.ref] = value
         comment = leading_comment(statement)
+        reader, is_writable = self._observable_access(right, scope)
         for alternative in alternatives(value):
-            function = self._member_function(right, alternative, scope)
-            self._record_definition(symbol, alternative, function, comment, right, scope)
+            function = alternative if isinstance(alternative, Closure) else reader
+            self._record_definition(symbol, alternative, function, comment, right, scope, is_writable=is_writable)
 
             # Explore a function as a method of the symbol's owner, or as a class if its name is capitalized
             if isinstance(alternative, Closure):
@@ -913,41 +942,45 @@ class Interpreter:
                 self._assign_members(owner, properties if isinstance(properties, ObjectLiteral) else None)
         return owner
 
-    def _member_function(self, right: Node, value: object, scope: Scope) -> Closure | None:
-        """Return the function that runs when a member is called or read.
+    def _observable_access(self, right: Node, scope: Scope) -> tuple[Closure | None, bool | None]:
+        """Return how the Knockout observable that an expression creates is read and written.
 
         Args:
-            right (Node): Syntax node of the value assigned to the member.
-            value (object): Value assigned to the member.
-            scope (Scope): Scope of the assignment.
+            right (Node): Syntax node of the expression.
+            scope (Scope): Scope of the expression.
 
         Returns:
-            Closure | None: Function run when the member is called or read, or
-                ``None`` if there is none.
+            tuple[Closure | None, bool | None]: Function that runs when the
+                observable is read, if any, and whether a value can be written to
+                the observable by calling it, e.g. not to a computed observable
+                that only reads, or ``None`` when ``right`` is not known to
+                create an observable.
 
         """
-        # Return the value if it is a function
-        if isinstance(value, Closure):
-            return value
-
-        # Skip the chained calls that extend the value, e.g. `.extend(...)` in `ko.computed(...).extend(...)`
-        call = strip_parentheses(right)
-        while call.type == "call_expression":
-            callee = strip_parentheses(required_child(call, "function"))
-            if callee.type != "member_expression" or node_text(required_child(callee, "property")) != "extend":
-                break
-            call = strip_parentheses(required_child(callee, "object"))
-
-        # Skip unless the call creates a Knockout computed observable, e.g. `ko.pureComputed(...)`
+        call = _strip_extend_calls(right)
         path = callee_path(call)
         arguments = call_arguments(call)
-        if path is None or path[-1] not in _COMPUTED_OBSERVABLE_FUNCTIONS.get(path[0], ()) or not arguments:
-            return None
+        if path is None:
+            return None, None
 
-        # Get the function that computes the observable, passed as the argument itself or as its `read` property
+        # Take a plain observable as writable, e.g. `ko.observable(1)`
+        if path[-1] in _OBSERVABLE_FUNCTIONS.get(path[0], ()):
+            return None, True
+
+        # Skip unless the call creates a Knockout computed observable, e.g. `ko.pureComputed(...)`
+        if path[-1] not in _COMPUTED_OBSERVABLE_FUNCTIONS.get(path[0], ()) or not arguments:
+            return None, None
+
+        # Take a function passed as the argument itself as what computes the observable, which can't be written then
         options = self.evaluate(arguments[0], scope)
-        accessor = self._member(options, "read") if isinstance(options, ObjectLiteral) else options
-        return accessor if isinstance(accessor, Closure) else None
+        if isinstance(options, Closure):
+            return options, False
+        if not isinstance(options, ObjectLiteral):
+            return None, None
+
+        # Get the function that computes the observable from the `read` property, and check for one to write it
+        reader = self._member(options, "read")
+        return reader if isinstance(reader, Closure) else None, self._member(options, "write") is not UNDEFINED
 
     def _record_definition(
         self,
@@ -957,11 +990,13 @@ class Interpreter:
         comment: str | None,
         node: Node,
         scope: Scope,
+        *,
+        is_writable: bool | None = None,
     ) -> None:
         """Record the definition of a symbol."""
         # Take the position of the outermost call being run, if any, rather than the position of the code itself
         file_path, line = self._call_sites[0] if self._call_sites else (scope.file_path, line_number(node))
-        self._definitions.append(SymbolDefinition(symbol, value, function, comment, file_path, line))
+        self._definitions.append(SymbolDefinition(symbol, value, function, is_writable, comment, file_path, line))
 
     def _record_unknown_member(self, symbol: JSSymbol) -> None:
         """Record that a symbol is given a member of unknown name, e.g. by ``self[key] = ...``."""

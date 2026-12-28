@@ -853,6 +853,61 @@ def argument_position(node: Node, parameters: list[str | None]) -> int | None:
     return int(index) if index.isdecimal() else None
 
 
+def own_nodes(function: Node) -> Iterator[Node]:
+    """Yield the nodes of a function that share its ``arguments`` object.
+
+    Args:
+        function (Node): Syntax node of the function.
+
+    Yields:
+        Node: Each node inside ``function``, except those of the nested
+            functions that have an ``arguments`` object of their own, i.e. all but
+            the arrow functions.
+
+    Examples:
+        >>> function = named_functions(parse_js("f = function () { a(() => b); (function () { c; })(); }"))["f"]
+        >>> [node_text(node) for node in own_nodes(function) if node.type == "identifier"]
+        ['a', 'b']
+
+    """
+    for child in function.children:
+        yield child
+        if not is_function(child) or child.type == "arrow_function":
+            yield from own_nodes(child)
+
+
+def uses_variable(node: Node, name: str) -> bool:
+    """Return whether some code uses a variable.
+
+    Args:
+        node (Node): Syntax node of the code.
+        name (str): Name of the variable.
+
+    Returns:
+        bool: Whether ``node`` uses the variable ``name``.
+
+    Examples:
+        >>> code = parse_js("a.b; (function (c) { return c; })(1);")
+        >>> uses_variable(code, "a"), uses_variable(code, "b"), uses_variable(code, "c")
+        (True, False, False)
+
+    """
+    for child in node.children:
+        # Skip a nested function with a parameter of that name, which is another variable
+        if is_function(child) and name in parameter_names(child):
+            continue
+
+        # Check whether the child is the variable itself
+        if child.type in {"identifier", "shorthand_property_identifier"} and node_text(child) == name:
+            return True
+
+        # Check whether the code of the child uses the variable
+        if uses_variable(child, name):
+            return True
+
+    return False
+
+
 def body_statements(function: Node) -> list[Node]:
     """Return the statements of the body of a function.
 

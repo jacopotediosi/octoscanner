@@ -153,21 +153,50 @@ class JSCallForm:
 
 
 @dataclass(frozen=True)
+class JSSignature:
+    """How a function takes its arguments.
+
+    Attributes:
+        parameters (tuple[str | None, ...]): Name of each parameter, in order, or
+            ``None`` for a parameter that is not a plain name.
+        max_read_arguments (int | None): Greatest number of arguments that the
+            function reads, or ``None`` when it may read any number of them.
+        checks_arguments (bool): Whether the function checks the number or the
+            types of its arguments, e.g. to accept several call forms.
+        remaps_arguments (bool): Whether the function gives a parameter the value
+            of another argument, e.g. to accept the arguments in a former order.
+
+    """
+
+    parameters: tuple[str | None, ...]
+    max_read_arguments: int | None
+    checks_arguments: bool
+    remaps_arguments: bool
+
+
+@dataclass(frozen=True)
 class JSDefinedSymbol:
     """A symbol that an OctoPrint version defines.
 
     Attributes:
         symbol (JSSymbol): The symbol.
+        signature (JSSignature | None): How the symbol takes its arguments, or
+            ``None`` when the symbol is not known to be a single function.
         alias_of (JSSymbol | None): Symbol that the symbol is another name of,
             e.g. ``accessViewModel.users`` for ``settingsViewModel.users``, or
             ``None`` when it is not known to be one.
+        is_writable (bool | None): Whether the symbol is a Knockout observable
+            that can be written by calling it, or ``None`` when the symbol is
+            not known to be an observable.
         file_path (str): Path of the source file that defines the symbol,
             relative to the OctoPrint package.
 
     """
 
     symbol: JSSymbol
+    signature: JSSignature | None
     alias_of: JSSymbol | None
+    is_writable: bool | None
     file_path: str
 
 

@@ -43,6 +43,9 @@ The following cleanup passes are applied in order:
 14. **Stale JS symbol deprecations**: drop deprecation rules for JavaScript
     symbols, or for their call forms, that the latest OctoPrint version no
     longer has or no longer declares deprecated.
+15. **Stale JS signature changes**: drop signature change rules for JavaScript
+    functions that the latest OctoPrint version no longer defines or defines
+    with another signature.
 """
 
 from __future__ import annotations
@@ -61,6 +64,7 @@ from octoscanner.generator.output import (
 )
 from octoscanner.generator.pipeline_step import PipelineStep
 
+from .js.signatures.normalization import drop_stale_js_signatures_breaking_rules
 from .js.symbols.normalization import (
     drop_stale_js_symbols_breaking_rules,
     drop_stale_js_symbols_deprecation_rules,
@@ -110,6 +114,7 @@ NORMALIZATION_PASSES: list[Callable[[PipelineState], NormalizationPassResult]] =
     drop_stale_js_symbols_breaking_rules,
     drop_superseded_js_symbols_deprecation_rules,
     drop_stale_js_symbols_deprecation_rules,
+    drop_stale_js_signatures_breaking_rules,
 ]
 """Normalization passes, in the order they must run."""
 

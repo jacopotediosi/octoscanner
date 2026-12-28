@@ -55,6 +55,8 @@ class RuleFile(Enum):
     js_symbols_deprecation = (RuleCategory.DEPRECATION, "JS symbols", "JS-SYM", "MEDIUM")
     js_symbols_breaking = (RuleCategory.BREAKING, "JS symbols", "JS-SYM", "CRITICAL")
 
+    js_signatures_breaking = (RuleCategory.BREAKING, "JS signatures", "JS-SIG", "HIGH")
+
     def __init__(self, category: RuleCategory, subject: str, subject_code: str, severity: str) -> None:
         """Initialize the rule file."""
         self.category = category

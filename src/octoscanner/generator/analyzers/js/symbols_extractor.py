@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .abstract_values import Closure
 from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS_SYMBOL, JSDefinedSymbol, JSRootKind, JSSymbol
+from .signatures_extractor import function_signature
 
 if TYPE_CHECKING:
     from collections.abc import Container
@@ -96,11 +98,20 @@ def extract_symbols(
         targets = {value for value in values if isinstance(value, JSSymbol)}
         alias_of = targets.pop() if len(targets) == 1 and all(isinstance(value, JSSymbol) for value in values) else None
 
+        # Get its signature, if it is a function
+        signatures = {function_signature(value.node) for value in values if isinstance(value, Closure)}
+        is_function = all(isinstance(value, Closure) for value in values)
+        signature = signatures.pop() if is_function and len(signatures) == 1 else None
+
+        # Check if it is an observable that can be written
+        writable = {definition.is_writable for definition in symbol_definitions}
+        is_writable = writable.pop() if len(writable) == 1 else None
+
         # Get the file of its first definition
         file_path = symbol_definitions[0].file_path
 
         # Add the symbol, by its dotted name
-        symbols[symbol.ref] = JSDefinedSymbol(symbol, alias_of, file_path)
+        symbols[symbol.ref] = JSDefinedSymbol(symbol, signature, alias_of, is_writable, file_path)
 
     # Find the symbols that may have other members, among the defined ones and those that plugins start from
     viewmodels = [JSSymbol(JSRootKind.VIEWMODEL, viewmodel.name) for viewmodel in registrations.viewmodels.values()]

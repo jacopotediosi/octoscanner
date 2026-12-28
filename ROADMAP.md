@@ -76,7 +76,7 @@
             viewmodels and their members that OctoPrint removed
             - [x] Diff between OctoPrint versions to generate all JavaScript removal rules
             - [x] Detect usage of removed viewmodels such as `usersViewModel` (e.g. if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
-        - [ ] Signatures: functions whose calls written for an older OctoPrint version break, e.g.
+        - [x] Signatures: functions whose calls written for an older OctoPrint version break, e.g.
             `filesViewModel.requestData(focus, switchToPath, force)`
         - [ ] Callbacks: viewmodel callbacks that OctoPrint no longer calls, e.g. `onWizardTabChange`
         - [ ] Globals
