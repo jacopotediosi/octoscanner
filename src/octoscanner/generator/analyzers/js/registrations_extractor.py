@@ -10,6 +10,7 @@ from .tree_sitter_utils import (
     call_arguments,
     callee_path,
     created_instances,
+    line_number,
     named_functions,
     node_text,
     non_comment_children,
@@ -141,6 +142,10 @@ def extract_registrations(trees: dict[str, Node]) -> Registrations:
     Returns:
         Registrations: Components of the JavaScript client and registrations of the viewmodels.
 
+    Raises:
+        ValueError: If a file registers a component whose name or class can't be
+            read, or a viewmodel whose constructor can't be read.
+
     """
     registrations = Registrations()
 
@@ -159,24 +164,36 @@ def extract_registrations(trees: dict[str, Node]) -> Registrations:
 
             match callee_path(call), call_arguments(call):
                 # A component, e.g. `OctoPrintClient.registerComponent("printer", OctoPrintPrinterClient)`
-                case [*_, owner, function], [name, class_name] if (
-                    owner == OCTOPRINT_CLIENT_CLASS
-                    and function in _COMPONENT_REGISTRATION_FUNCTIONS
-                    and class_name.type == "identifier"
+                case [*_, owner, function], arguments if (
+                    owner == OCTOPRINT_CLIENT_CLASS and function in _COMPONENT_REGISTRATION_FUNCTIONS
                 ):
-                    component_name = string_value(name)
-                    if component_name is not None:
-                        path = (*_COMPONENT_REGISTRATION_FUNCTIONS[function], component_name)
-                        component = JSSymbol(JSRootKind.CLIENT, OCTOPRINT_CLIENT.root, path)
-                        registrations.components[file_path, node_text(class_name)] = component
+                    # Get the name and the class of the component, which must be a string and a name
+                    name, class_name = arguments if len(arguments) == 2 else (None, None)
+                    component_name = string_value(name) if name is not None else None
+                    if component_name is None or class_name is None or class_name.type != "identifier":
+                        msg = (
+                            f"Cannot read the component registered at {file_path}:{line_number(call)}. "
+                            "Manual intervention required."
+                        )
+                        raise ValueError(msg)
+
+                    path = (*_COMPONENT_REGISTRATION_FUNCTIONS[function], component_name)
+                    component = JSSymbol(JSRootKind.CLIENT, OCTOPRINT_CLIENT.root, path)
+                    registrations.components[file_path, node_text(class_name)] = component
 
                 # Some viewmodels, e.g. `OCTOPRINT_VIEWMODELS.push({construct: SettingsViewModel, ...})`
                 case [*_, owner, "push"], items if owner in _VIEWMODEL_LISTS:
                     for item in items:
                         registration = _viewmodel_registration(item)
-                        if registration is not None:
-                            constructor, viewmodel = registration
-                            registrations.viewmodels[file_path, constructor] = viewmodel
+                        if registration is None:
+                            msg = (
+                                f"Cannot read the viewmodel registered at {file_path}:{line_number(item)}. "
+                                "Manual intervention required."
+                            )
+                            raise ValueError(msg)
+
+                        constructor, viewmodel = registration
+                        registrations.viewmodels[file_path, constructor] = viewmodel
 
     # Find the components that the constructors of other components create, e.g. `OctoPrint.access.users`
     # for `this.users = new OctoPrintAccessUsersClient(this)` in the constructor of `OctoPrintAccessClient`

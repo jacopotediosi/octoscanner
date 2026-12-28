@@ -15,6 +15,9 @@ class JSRootKind(StrEnum):
     VIEWMODEL = "viewmodel"
     """A viewmodel, reached through the dependencies of the plugin's viewmodels."""
 
+    GLOBAL = "global"
+    """A global of OctoPrint's JavaScript code, reached by its name, e.g. the ``OctoPrintClient`` class."""
+
 
 @dataclass(frozen=True)
 class JSSymbol:
@@ -69,6 +72,12 @@ OCTOPRINT_CLIENT = JSSymbol(JSRootKind.CLIENT, "OctoPrint")
 
 OCTOPRINT_CLIENT_CLASS = "OctoPrintClient"
 """Name of the class of OctoPrint's JavaScript client."""
+
+OCTOPRINT_CLIENT_CLASS_SYMBOL = JSSymbol(JSRootKind.GLOBAL, OCTOPRINT_CLIENT_CLASS)
+"""The class of OctoPrint's JavaScript client, i.e. the ``OctoPrintClient`` global."""
+
+BUNDLED_PLUGINS_DIRECTORY = "plugins"
+"""Directory of the plugins bundled with OctoPrint, relative to the OctoPrint package."""
 
 
 class JSArgumentType(StrEnum):
@@ -200,6 +209,25 @@ class JSDeprecation:
         return f"{self.symbol.ref}({self.call_form.label})"
 
 
+@dataclass(frozen=True)
+class JSViewmodel:
+    """A viewmodel that an OctoPrint version registers.
+
+    Attributes:
+        constructor (str): Name of the constructor of the viewmodel, e.g.
+            ``"SettingsViewModel"``.
+        additional_names (tuple[str, ...]): Other names the viewmodel is
+            registered by, e.g. ``("gcodeFilesViewModel",)`` for ``filesViewModel``.
+        file_path (str): Path of the source file that registers the viewmodel,
+            relative to the OctoPrint package.
+
+    """
+
+    constructor: str
+    additional_names: tuple[str, ...]
+    file_path: str
+
+
 @dataclass
 class JSAnalysisResult:
     """JavaScript analysis result for a single OctoPrint version.
@@ -209,21 +237,24 @@ class JSAnalysisResult:
         client_components (dict[str, str]): Dotted name of each component of the
             JavaScript client, e.g. ``"OctoPrint.printer"``, mapped to the name
             of its class, e.g. ``"OctoPrintPrinterClient"``.
-        viewmodels (dict[str, str]): Dependency name of each viewmodel, e.g.
-            ``"settingsViewModel"``, mapped to the name of its constructor,
-            e.g. ``"SettingsViewModel"``.
-        additional_viewmodel_names (dict[str, str]): Other names that viewmodels
-            are registered by, e.g. ``"gcodeFilesViewModel"``, each mapped to the
-            dependency name of its viewmodel, e.g. ``"filesViewModel"``.
+        viewmodels (dict[str, JSViewmodel]): Viewmodels that the version
+            registers, by dependency name, e.g. ``"settingsViewModel"``.
         deprecations (list[JSDeprecation]): All detected deprecations.
         symbols (dict[str, JSDefinedSymbol]): Symbols that the version defines,
             by dotted name.
+        symbols_with_unknown_members (frozenset[str]): Dotted names of the
+            symbols that may have members missing from ``symbols``, e.g. an
+            object received from the server.
+        plugins_considered_bundled (frozenset[str]): Identifiers of the plugins
+            that the version considers bundled even when installed as separate
+            packages, e.g. ``"pi_support"``.
 
     """
 
     file_count: int
     client_components: dict[str, str]
-    viewmodels: dict[str, str]
-    additional_viewmodel_names: dict[str, str]
+    viewmodels: dict[str, JSViewmodel]
     deprecations: list[JSDeprecation]
     symbols: dict[str, JSDefinedSymbol]
+    symbols_with_unknown_members: frozenset[str]
+    plugins_considered_bundled: frozenset[str]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from itertools import product
 from typing import TYPE_CHECKING
 
@@ -10,6 +11,8 @@ from octoscanner.generator.processors.js.receivers import viewmodel_receiver_reg
 from octoscanner.generator.rules.builder import metavariable_regex, pattern_either
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from octoscanner.generator.analyzers.js.models import JSCallForm, JSSymbol
     from octoscanner.generator.processors.js.receivers import ViewmodelReceivers
 
@@ -67,7 +70,31 @@ def call_form_uses(name: str, form: JSCallForm) -> list[str]:
     return uses
 
 
-def symbol_pattern_body(symbol: JSSymbol, uses: list[str], receivers: ViewmodelReceivers) -> dict:
+def viewmodel_pattern_body(name: str) -> dict:
+    """Build the Semgrep pattern block matching the code that names a viewmodel.
+
+    Args:
+        name (str): Name of the viewmodel, e.g. ``"usersViewModel"``.
+
+    Returns:
+        dict: Semgrep pattern block matching ``name`` as a string, e.g. in the
+            dependencies of a viewmodel, or as a property.
+
+    """
+    return {
+        "patterns": [
+            pattern_either([{"pattern": f'"{name}"'}, {"pattern": f"$OBJECT.{name}"}]),
+            {"pattern-regex": rf"\b{re.escape(name)}\b"},
+        ],
+    }
+
+
+def symbol_pattern_body(
+    symbol: JSSymbol,
+    uses: list[str],
+    receivers: ViewmodelReceivers,
+    excluded_members: Iterable[str] = (),
+) -> dict:
     """Build the Semgrep pattern block matching some uses of a symbol in plugin code.
 
     Args:
@@ -76,6 +103,8 @@ def symbol_pattern_body(symbol: JSSymbol, uses: list[str], receivers: ViewmodelR
             the symbol, e.g. ``"initSd"`` or ``"update($ARG0, true, ...)"``.
         receivers (ViewmodelReceivers): How to recognize the expressions that
             reach the viewmodel of ``symbol``, if it belongs to one.
+        excluded_members (Iterable[str]): Names of the members of ``symbol``
+            whose uses must not match.
 
     Returns:
         dict: Semgrep pattern block matching ``uses`` of ``symbol``. A member of
@@ -95,10 +124,11 @@ def symbol_pattern_body(symbol: JSSymbol, uses: list[str], receivers: ViewmodelR
     receiver = _RECEIVER if is_viewmodel else ".".join((symbol.root, *symbol.path[:-1]))
     clauses = [pattern_either([{"pattern": f"{receiver}.{use}"} for use in uses])]
 
-    # Leave out the calls that unpack an array into their arguments
+    # Leave out the calls that unpack an array into their arguments, and the uses of the excluded members
     name = symbol.path[-1]
     if any(use.endswith(")") for use in uses):
         clauses.append({"pattern-not": f"{receiver}.{name}(..., ...$UNPACKED, ...)"})
+    clauses += [{"pattern-not-inside": f"{receiver}.{name}.{member}"} for member in excluded_members]
     if is_viewmodel:
         # Leave out the receivers assigned a value made from something else written alike, e.g. `x = access.users`
         members = {namesake.path[-1] for namesake in receivers.namesakes if namesake.path}

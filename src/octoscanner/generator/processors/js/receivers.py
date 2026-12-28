@@ -105,9 +105,8 @@ def viewmodel_receivers(symbol: JSSymbol, state: PipelineState) -> ViewmodelRece
     # Get the other names of the viewmodel in any version
     additional_names = set()
     for analysis in analyses:
-        for additional_name, name in analysis.additional_viewmodel_names.items():
-            if name == viewmodel_name:
-                additional_names.add(additional_name)
+        if viewmodel_name in analysis.viewmodels:
+            additional_names.update(analysis.viewmodels[viewmodel_name].additional_names)
     names = (viewmodel_name, *sorted(additional_names))
 
     # Build the regex of the names that plugins may write for the viewmodel
@@ -118,7 +117,8 @@ def viewmodel_receivers(symbol: JSSymbol, state: PipelineState) -> ViewmodelRece
     # Get the names of the other viewmodels in any version
     other_names = set()
     for analysis in analyses:
-        other_names.update(analysis.viewmodels, analysis.additional_viewmodel_names)
+        for name, viewmodel in analysis.viewmodels.items():
+            other_names.update((name, *viewmodel.additional_names))
     other_names.difference_update(names)
 
     # Find the other viewmodels that plugins may write as the viewmodel, e.g. `printerState` for a `stateViewModel`

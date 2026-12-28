@@ -10,7 +10,8 @@ from octoscanner.generator.pipeline_step import PipelineStep
 
 from .deprecations_extractor import extract_deprecations
 from .interpreter import Interpreter
-from .models import JSAnalysisResult
+from .models import BUNDLED_PLUGINS_DIRECTORY, JSAnalysisResult, JSViewmodel
+from .plugins_considered_bundled_extractor import extract_plugins_considered_bundled
 from .registrations_extractor import extract_registrations
 from .symbols_extractor import extract_symbols
 from .tree_sitter_utils import octoprint_js_trees
@@ -36,8 +37,8 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
 
     Raises:
         ValueError: If ``source_dir / src / octoprint`` contains no JavaScript file,
-            or its JavaScript files register no component of the JavaScript client or
-            no viewmodel.
+            none of a bundled plugin, or its JavaScript files register no component
+            of the JavaScript client or no viewmodel.
 
     Examples:
         >>> from pathlib import Path
@@ -53,6 +54,9 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
     if not trees:
         msg = f"No JavaScript file found in {package_dir}"
         raise ValueError(msg)
+    if not any(path.startswith(f"{BUNDLED_PLUGINS_DIRECTORY}/") for path in trees):
+        msg = f"No JavaScript file found in {package_dir / BUNDLED_PLUGINS_DIRECTORY}. Manual intervention required."
+        raise ValueError(msg)
 
     registrations = extract_registrations(trees)
     if not registrations.components:
@@ -65,7 +69,7 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
     interpreter = Interpreter(trees, registrations)
 
     symbol_definitions = interpreter.run()
-    symbols = extract_symbols(symbol_definitions)
+    symbols, symbols_with_unknown_members = extract_symbols(symbol_definitions, interpreter, registrations)
 
     deprecations = extract_deprecations(symbol_definitions, interpreter, registrations)
     deprecations.sort(key=lambda deprecation: (deprecation.file_path, deprecation.line_number, deprecation.ref))
@@ -75,17 +79,21 @@ def _js_analyze(source_dir: Path, version: str) -> JSAnalysisResult:
         if deprecation.since is None:
             deprecation.since = version
 
+    plugins_considered_bundled = extract_plugins_considered_bundled(source_dir)
+
     return JSAnalysisResult(
         file_count=len(trees),
         client_components={
             component.ref: class_name for (_, class_name), component in sorted(registrations.components.items())
         },
         viewmodels={
-            viewmodel.name: constructor for (_, constructor), viewmodel in sorted(registrations.viewmodels.items())
+            viewmodel.name: JSViewmodel(constructor, viewmodel.additional_names, file_path)
+            for (file_path, constructor), viewmodel in sorted(registrations.viewmodels.items())
         },
-        additional_viewmodel_names=registrations.additional_viewmodel_names,
         deprecations=deprecations,
         symbols=symbols,
+        symbols_with_unknown_members=symbols_with_unknown_members,
+        plugins_considered_bundled=plugins_considered_bundled,
     )
 
 

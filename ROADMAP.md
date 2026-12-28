@@ -72,22 +72,19 @@
 - [ ] Frontend changes
     - [x] Deprecation: JS usage of any deprecated function
     - [ ] Breaking: JS usage of removed things
-        - [ ] Diff between OctoPrint versions to generate all JavaScript removal rules. Perhaps use jsdoc and diff the longnames.
-            Make sure to detect at least:
-            - `usersViewModel` -> `accessViewModel.users`
-            - `FilesViewModel.requestData(focus, switchToPath, force)` signature change
-            - `FilesViewModel.fromResponse` signature change
-            - `SettingsViewModel.requestData(callback)` signature change
-            - `onWizardTabChange` -> `onBeforeWizardTabChange`
-            - `OctoPrintClient.logs` -> `OctoPrintClient.plugins.logging`
-            - `OctoPrintClient.users` -> `OctoPrintClient.access.users`
-            - `OctoPrintClient.getRequestHeaders` signature change
-            - `OctoPrintClient.deprecatedMethod` removed
-            - `OctoPrintClient.deprecatedVariable` signature change
-        - [ ] Detect usage of removed viewmodels such as `usersViewModel` (e.g. if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
-        - [ ] Also diff the global variables defined by the inline scripts of OctoPrint's templates (e.g. `BASEURL` in
-            `initscript.jinja2`), which jsdoc on the static JS files doesn't see. When OctoPrint removes `UI_API_KEY`,
-            drop the handcrafted deprecation rule for it (`deprecation/js_globals.yaml`)
+        - [x] Symbols: members of the JavaScript client (`OctoPrint.*`) and of its class (`OctoPrintClient.*`),
+            viewmodels and their members that OctoPrint removed
+            - [x] Diff between OctoPrint versions to generate all JavaScript removal rules
+            - [x] Detect usage of removed viewmodels such as `usersViewModel` (e.g. if a plugin pushes it to `OCTOPRINT_VIEWMODELS`)
+        - [ ] Signatures: functions whose calls written for an older OctoPrint version break, e.g.
+            `filesViewModel.requestData(focus, switchToPath, force)`
+        - [ ] Callbacks: viewmodel callbacks that OctoPrint no longer calls, e.g. `onWizardTabChange`
+        - [ ] Globals
+            - [ ] Diff the global variables defined by the inline scripts of OctoPrint's templates (e.g. `BASEURL` in
+                `initscript.jinja2`), which the analysis of the static JS files doesn't see. When OctoPrint removes
+                `UI_API_KEY`, drop the handcrafted deprecation rule for it (`deprecation/js_globals.yaml`)
+            - [ ] Diff the globals defined by OctoPrint's static JS files (e.g. the functions of `helpers.js` and the
+                `GCODE` object of the G-code viewer, which lost `GCODE.gCodeReader.getLayerSpeeds` in 1.11.8)
     - [ ] Breaking: Jinja usage of removed viewmodels or deprecated/removed viewmodel members,
             e.g. `bedlevelvisualizer_tab.jinja2` uses the removed `settingsViewModel.webcam_rotate90()`
     - [ ] Breaking: JS, CSS or Jinja usage of DOM element ids removed from OctoPrint's templates

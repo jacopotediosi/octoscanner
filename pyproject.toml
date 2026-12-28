@@ -38,7 +38,7 @@ where = ["src"]
 "octoscanner.generator" = ["ignored_refs.yaml"]
 
 [tool.codespell]
-ignore-words-list = "commitish,comittish,forin"
+ignore-words-list = "assignin,commitish,comittish,forin"
 
 [tool.ruff]
 line-length = 120

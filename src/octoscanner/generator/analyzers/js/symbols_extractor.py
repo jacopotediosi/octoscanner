@@ -4,21 +4,60 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .models import JSDefinedSymbol, JSSymbol
+from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS_SYMBOL, JSDefinedSymbol, JSRootKind, JSSymbol
 
 if TYPE_CHECKING:
-    from .interpreter import SymbolDefinition
+    from collections.abc import Container
+
+    from .interpreter import Interpreter, SymbolDefinition
+    from .registrations_extractor import Registrations
 
 
-def extract_symbols(definitions: list[SymbolDefinition]) -> dict[str, JSDefinedSymbol]:
+def is_member_possibly_defined(
+    ref: str,
+    symbols: Container[str],
+    symbols_with_unknown_members: Container[str],
+) -> bool:
+    """Return whether a member may be defined, given the symbols that are defined.
+
+    Args:
+        ref (str): Dotted name of the member, e.g. ``"OctoPrint.printer.initSd"``.
+        symbols (Container[str]): Dotted names of the symbols defined.
+        symbols_with_unknown_members (Container[str]): Dotted names of the
+            symbols that may have members other than the defined ones.
+
+    Returns:
+        bool: Whether ``ref`` is among ``symbols``, or belongs to one of
+            ``symbols_with_unknown_members``.
+
+    Examples:
+        >>> is_member_possibly_defined("a.b.c", {"a.b"}, {"a.b"}), is_member_possibly_defined("a.c", {"a.b"}, {"a.b"})
+        (True, False)
+
+    """
+    names = ref.split(".")
+    owners = (".".join(names[:length]) for length in range(1, len(names)))
+    return ref in symbols or any(owner in symbols_with_unknown_members for owner in owners)
+
+
+def extract_symbols(
+    definitions: list[SymbolDefinition],
+    interpreter: Interpreter,
+    registrations: Registrations,
+) -> tuple[dict[str, JSDefinedSymbol], frozenset[str]]:
     """Extract the symbols that an OctoPrint version defines, i.e. those that its code gives a value to.
 
     Args:
         definitions (list[SymbolDefinition]): Definitions of the symbols, i.e.
             the code giving each of them a value.
+        interpreter (Interpreter): Interpreter that ran the JavaScript files.
+        registrations (Registrations): Client components and viewmodels that the
+            files register.
 
     Returns:
-        dict[str, JSDefinedSymbol]: Symbols defined, by dotted name.
+        tuple[dict[str, JSDefinedSymbol], frozenset[str]]: Symbols defined, by
+            dotted name, and dotted names of the symbols that may have members
+            other than the defined ones.
 
     Examples:
         >>> from octoscanner.generator.analyzers.js.interpreter import Interpreter
@@ -36,7 +75,9 @@ def extract_symbols(definitions: list[SymbolDefinition]) -> dict[str, JSDefinedS
         ...     });
         ... '''
         >>> trees = {"foo.js": parse_js(source)}
-        >>> symbols = extract_symbols(Interpreter(trees, extract_registrations(trees)).run())
+        >>> registrations = extract_registrations(trees)
+        >>> interpreter = Interpreter(trees, registrations)
+        >>> symbols, symbols_with_unknown_members = extract_symbols(interpreter.run(), interpreter, registrations)
         >>> sorted(symbols)
         ['fooViewModel.refresh', 'fooViewModel.settings']
 
@@ -61,4 +102,23 @@ def extract_symbols(definitions: list[SymbolDefinition]) -> dict[str, JSDefinedS
         # Add the symbol, by its dotted name
         symbols[symbol.ref] = JSDefinedSymbol(symbol, alias_of, file_path)
 
-    return symbols
+    # Find the symbols that may have other members, among the defined ones and those that plugins start from
+    viewmodels = [JSSymbol(JSRootKind.VIEWMODEL, viewmodel.name) for viewmodel in registrations.viewmodels.values()]
+    owners = [OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS_SYMBOL, *viewmodels, *definitions_by_symbol]
+    symbols_with_unknown_members = frozenset(owner.ref for owner in owners if interpreter.has_unknown_members(owner))
+
+    # Drop the symbols that are only another name of a member with no definition, as they have no value either
+    while True:
+        undefined = [
+            ref
+            for ref, defined in symbols.items()
+            if defined.alias_of is not None
+            and defined.alias_of.path
+            and not is_member_possibly_defined(defined.alias_of.ref, symbols, symbols_with_unknown_members)
+        ]
+        if not undefined:
+            break
+        for ref in undefined:
+            del symbols[ref]
+
+    return symbols, symbols_with_unknown_members

@@ -20,7 +20,7 @@ from .abstract_values import (
     one_of,
     truthiness,
 )
-from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS, JSRootKind, JSSymbol
+from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS, OCTOPRINT_CLIENT_CLASS_SYMBOL, JSRootKind, JSSymbol
 from .tree_sitter_utils import (
     body_statements,
     branch_statements,
@@ -70,6 +70,14 @@ _ITERATION_FUNCTIONS = {
 _COMPUTED_OBSERVABLE_FUNCTIONS = {"ko": {"computed", "dependentObservable", "pureComputed"}}
 """Functions creating a Knockout computed observable, i.e. a value that a function computes when read, by library."""
 
+_EXTENSION_FUNCTIONS = {
+    "Object": {"assign"},
+    "_": {"assign", "assignIn", "defaults", "defaultsDeep", "extend", "merge"},
+    "$": {"extend"},
+    "jQuery": {"extend"},
+}
+"""Functions that copy the properties of other objects to their first argument, by library global."""
+
 _FUNCTION_CALL_METHODS = {"apply", "call"}
 """Methods of a function that call it, e.g. ``fn.call(thisValue, a)`` and ``fn.apply(thisValue, [a])`` for ``fn(a)``."""
 
@@ -112,6 +120,9 @@ class Interpreter:
         self._trees = trees
         self._registrations = registrations
 
+        self._additional_viewmodel_names = registrations.additional_viewmodel_names
+        """Name of each viewmodel by its other names, e.g. ``filesViewModel`` for ``gcodeFilesViewModel``."""
+
         self._static_functions = self._find_static_functions()
         """Functions assigned to a member of a class, e.g. ``OctoPrintClient.deprecated``, by dotted name."""
 
@@ -135,6 +146,18 @@ class Interpreter:
 
         self._uncertain_since: list[int] = []
         """Number of scopes that existed when each piece of uncertain code being run began, outermost first."""
+
+        self._exploring: tuple[str, int, int] | None = None
+        """Key of the function being explored, if any."""
+
+        self._called: set[tuple[str, int, int]] = set()
+        """Keys of the functions called by the code."""
+
+        self._constructed: dict[tuple[str, int, int], JSSymbol] = {}
+        """Symbol that each constructor run so far constructs, by key of the constructor."""
+
+        self._unknown_members: list[tuple[JSSymbol, tuple[str, int, int] | None]] = []
+        """Symbols given a member of unknown name, each with the key of the function being explored then, if any."""
 
     def _find_static_functions(self) -> dict[str, Closure]:
         """Find the functions assigned to a member of a class, e.g. ``OctoPrintClient.deprecated = function ...``."""
@@ -171,8 +194,10 @@ class Interpreter:
                 function, this = self._exploration_queue.popleft()
                 if function.key not in self._explored:
                     self._explored.add(function.key)
+                    self._exploring = function.key
                     with self.uncertain_code():
                         self._run_function(function, None, this, None)
+                    self._exploring = None
 
         # Return a copy, as code run later may record other definitions
         return list(self._definitions)
@@ -463,6 +488,8 @@ class Interpreter:
             case [library, method], [collection, callback] if method in _ITERATION_FUNCTIONS.get(library, ()):
                 self._run_iteration(library, collection, callback, scope)
                 return UNKNOWN
+            case [library, method], [target, *sources] if method in _EXTENSION_FUNCTIONS.get(library, ()):
+                return self._run_extension(target, sources, scope)
 
         # Run the function if it has no parameters, or if some argument is known
         called, this, values = self.resolve_call(node, scope)
@@ -569,6 +596,8 @@ class Interpreter:
         # Keep track of the call while it runs
         scope = function.call_scope(this, arguments)
         self._running.append(function.key)
+        if arguments is not None:
+            self._called.add(function.key)
         if call_site is not None:
             self._call_sites.append(call_site)
 
@@ -612,7 +641,12 @@ class Interpreter:
             self._queue_exploration(value, UNKNOWN)
             return
 
+        # Record the definition of a client component, which no assignment in the code makes
+        if instance.path:
+            self._record_definition(instance, UNKNOWN, None, None, value.node, scope)
+
         # Run the constructor, with the symbol as `this`
+        self._constructed[value.key] = instance
         self._run_function(value, arguments, instance, None)
 
     def _queue_exploration(self, function: Closure, this: object) -> None:
@@ -661,6 +695,9 @@ class Interpreter:
         if isinstance(value, ViewmodelDependencies):
             index = int(name) if name.isdigit() else None
             dependency = name if index is None else value.names[index] if index < len(value.names) else None
+
+            # Take another name of a viewmodel as the viewmodel itself, e.g. `gcodeFilesViewModel`
+            dependency = self._additional_viewmodel_names.get(dependency or "", dependency)
             return JSSymbol(JSRootKind.VIEWMODEL, dependency) if dependency else UNKNOWN
 
         # Get an argument of a function call, or the number of arguments
@@ -676,6 +713,10 @@ class Interpreter:
         # Return the function itself for its `apply` or `call`, which only call it
         if isinstance(value, Closure) and name in _FUNCTION_CALL_METHODS:
             return value
+
+        # Get the prototype of a constructor, i.e. the symbol it constructs
+        if isinstance(value, Closure) and name == "prototype":
+            return self._constructed.get(value.key, UNKNOWN)
 
         # Leave any other member unknown
         return UNKNOWN
@@ -718,6 +759,12 @@ class Interpreter:
         if is_member_access(left):
             target = self.evaluate(left.child_by_field_name("object"), scope)
             name = self._member_name(left, scope)
+
+            # Take a static member of the class of the JavaScript client as a member of that global
+            if isinstance(target, ClientClass) and target.instance == OCTOPRINT_CLIENT and name != "prototype":
+                target = OCTOPRINT_CLIENT_CLASS_SYMBOL
+            if isinstance(target, JSSymbol) and name is None:
+                self._record_unknown_member(target)
             if isinstance(target, JSSymbol) and name is not None and right is not None and operator is None:
                 return self._assign_member(target.member(name), right, scope, statement)
 
@@ -784,7 +831,12 @@ class Interpreter:
             # Declare the returned variable, e.g. `self`, as the symbol
             function_scope = Scope(scope, UNKNOWN, scope.file_path)
             function_scope.declare(name, symbol)
-            self._member_values[symbol.ref] = UNKNOWN
+
+            # Give the symbol the object that the variable is declared with, recording its definition
+            properties = ObjectLiteral(value, function_scope)
+            self._member_values[symbol.ref] = properties
+            self._record_definition(symbol, properties, None, leading_comment(statement), right, scope)
+            self._assign_members(symbol, properties)
 
             # Run the function without the declaration of that variable, which would replace the symbol by a new object
             declaration = required_child(function, "body").child_with_descendant(value)
@@ -800,10 +852,36 @@ class Interpreter:
             function = self._member_function(right, alternative, scope)
             self._record_definition(symbol, alternative, function, comment, right, scope)
 
-            # If the value is a function, explore it
+            # Explore a function as a method of the symbol's owner, or as a class if its name is capitalized
             if isinstance(alternative, Closure):
-                self._queue_exploration(alternative, symbol.parent)
+                self._queue_exploration(alternative, UNKNOWN if symbol.path[-1][:1].isupper() else symbol.parent)
+
+            # If the value is an object literal, give its properties to the symbol
+            if isinstance(alternative, ObjectLiteral):
+                is_written_here = strip_parentheses(right) == alternative.node
+                self._assign_members(symbol, alternative if is_written_here else None)
         return value
+
+    def _assign_members(self, symbol: JSSymbol, properties: ObjectLiteral | None) -> None:
+        """Give a symbol the properties of an object, recording the definitions of its members.
+
+        Args:
+            symbol (JSSymbol): The symbol.
+            properties (ObjectLiteral | None): Object literal whose properties
+                ``symbol`` is given, or ``None`` for an object whose properties
+                are unknown.
+
+        """
+        # Give the symbol some members of unknown name, unless the names of all the properties are known
+        names = object_properties(properties.node) if properties is not None else {}
+        is_known = properties is not None and not properties.assigned and not properties.has_unknown_properties
+        if properties is None or not is_known or len(names) != len(non_comment_children(properties.node)):
+            self._record_unknown_member(symbol)
+            return
+
+        # Give the symbol a member for each property
+        for name, value in names.items():
+            self._assign_member(symbol.member(name), value, properties.scope, None)
 
     def _define_property(self, target: Node, name: Node, descriptor: Node, scope: Scope, node: Node) -> None:
         """Run a call to ``Object.defineProperty``, recording the member it defines."""
@@ -811,6 +889,8 @@ class Interpreter:
         owner = self.evaluate(target, scope)
         member = self.evaluate(name, scope)
         options = self._held_value(self.evaluate(descriptor, scope))
+        if isinstance(owner, JSSymbol) and not isinstance(member, str):
+            self._record_unknown_member(owner)
         if not isinstance(owner, JSSymbol) or not isinstance(member, str) or not isinstance(options, ObjectLiteral):
             return
 
@@ -818,6 +898,20 @@ class Interpreter:
         getter = self._member(options, "get")
         function = getter if isinstance(getter, Closure) else None
         self._record_definition(owner.member(member), UNKNOWN, function, None, node, scope)
+
+    def _run_extension(self, target: Node, sources: list[Node], scope: Scope) -> object:
+        """Run a call that copies the properties of objects to its first argument, e.g. ``Object.assign(self, {})``."""
+        # Skip the flag that jQuery takes before the object extended, e.g. `$.extend(true, self, {...})`
+        owner = self.evaluate(target, scope)
+        if isinstance(owner, bool) and sources:
+            owner, sources = self.evaluate(sources[0], scope), sources[1:]
+
+        # Give the object extended the properties of the other objects, if it is a symbol
+        for source in sources:
+            properties = self._held_value(self.evaluate(source, scope))
+            if isinstance(owner, JSSymbol):
+                self._assign_members(owner, properties if isinstance(properties, ObjectLiteral) else None)
+        return owner
 
     def _member_function(self, right: Node, value: object, scope: Scope) -> Closure | None:
         """Return the function that runs when a member is called or read.
@@ -869,6 +963,10 @@ class Interpreter:
         file_path, line = self._call_sites[0] if self._call_sites else (scope.file_path, line_number(node))
         self._definitions.append(SymbolDefinition(symbol, value, function, comment, file_path, line))
 
+    def _record_unknown_member(self, symbol: JSSymbol) -> None:
+        """Record that a symbol is given a member of unknown name, e.g. by ``self[key] = ...``."""
+        self._unknown_members.append((symbol, self._exploring))
+
     def _resolve_alias(self, symbol: JSSymbol) -> JSSymbol:
         """Return a symbol, or the symbol it is an alias of."""
         # Follow the aliases, unless they are circular
@@ -896,6 +994,38 @@ class Interpreter:
             if isinstance(held, (Closure, ObjectLiteral)):
                 return held
         return value
+
+    def has_unknown_members(self, symbol: JSSymbol) -> bool:
+        """Return whether a symbol may have members other than those that the code of the files defines by name.
+
+        Args:
+            symbol (JSSymbol): The symbol.
+
+        Returns:
+            bool: Whether ``symbol`` may have members that the code doesn't define
+                by name, e.g. an object received from the server, or one whose
+                constructor could not be run.
+
+        """
+        # Check for a member of unknown name, unless given by a function that the code also calls
+        for owner, explored in self._unknown_members:
+            if owner == symbol and (explored is None or explored not in self._called):
+                return True
+
+        # Check whether the constructor of a viewmodel or of a client component was run
+        viewmodels = {viewmodel.name for viewmodel in self._registrations.viewmodels.values()}
+        is_viewmodel = symbol.root_kind is JSRootKind.VIEWMODEL and not symbol.path and symbol.root in viewmodels
+        if is_viewmodel or symbol in self._registrations.components.values():
+            return symbol not in self._constructed.values()
+
+        # Take the JavaScript client and its class as having only the members defined by name
+        if not symbol.path:
+            return False
+
+        # Rule out any other symbol that holds a function, a symbol, a plain value or an object literal
+        value = self._member_values.get(symbol.ref, UNKNOWN)
+        known = (Closure, JSSymbol, ObjectLiteral, str, bool, int)
+        return not all(isinstance(held, known) for held in alternatives(value))
 
     def is_defined(self, symbol: JSSymbol) -> bool:
         """Return whether the code of the files defines a symbol.
