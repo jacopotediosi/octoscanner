@@ -16,20 +16,20 @@ from octoscanner.generator.analyzers.python.griffe_utils import (
     griffe_module_path,
     griffe_symbol_kind,
 )
-from octoscanner.generator.analyzers.python.models import PythonSymbol, SymbolKind
-from octoscanner.generator.processors.python.models import Removal
+from octoscanner.generator.analyzers.python.models import PythonSymbol, PythonSymbolKind
+from octoscanner.generator.processors.python.models import PythonRemoval
 
 
-def _removal_of(member: griffe.Object | griffe.Alias, kind: SymbolKind, since: str) -> Removal | None:
+def _removal_of(member: griffe.Object | griffe.Alias, kind: PythonSymbolKind, since: str) -> PythonRemoval | None:
     """Build the removal of a member that an OctoPrint version no longer has.
 
     Args:
         member (griffe.Object | griffe.Alias): Removed member.
-        kind (SymbolKind): Symbol kind of ``member``.
+        kind (PythonSymbolKind): Symbol kind of ``member``.
         since (str): OctoPrint version that no longer has ``member``.
 
     Returns:
-        Removal | None: Removal of ``member``, or ``None`` if the removal isn't reported.
+        PythonRemoval | None: Removal of ``member``, or ``None`` if the removal isn't reported.
 
     """
     # Check if the parent is a class
@@ -39,7 +39,7 @@ def _removal_of(member: griffe.Object | griffe.Alias, kind: SymbolKind, since: s
 
     # Skip nested classes (e.g. BaseModel.Config) - they can't be imported
     # directly and are usually internal implementation details
-    if kind == SymbolKind.CLASS and class_name is not None:
+    if kind == PythonSymbolKind.CLASS and class_name is not None:
         return None
 
     # Skip __init__: the class is still instantiable via the inherited constructor
@@ -52,7 +52,7 @@ def _removal_of(member: griffe.Object | griffe.Alias, kind: SymbolKind, since: s
         class_name=class_name,
         module_path=None if member.is_module else griffe_module_path(member),
     )
-    return Removal(symbol, since)
+    return PythonRemoval(symbol, since)
 
 
 def _find_griffe_removals(
@@ -60,7 +60,7 @@ def _find_griffe_removals(
     old_module: griffe.Module,
     v_new: str,
     new_module: griffe.Module,
-) -> list[Removal]:
+) -> list[PythonRemoval]:
     """Find removals between two OctoPrint versions using ``griffe.find_breaking_changes``.
 
     Args:
@@ -70,8 +70,8 @@ def _find_griffe_removals(
         new_module (griffe.Module): Griffe module for the newer OctoPrint version.
 
     Returns:
-        list[Removal]: List of ``Removal`` objects from Griffe's breaking
-            changes analysis.
+        list[PythonRemoval]: PythonRemovals reported by Griffe's breaking changes
+            analysis.
 
     """
     removals = []
@@ -99,7 +99,7 @@ def _find_custom_removals(
     old_module: griffe.Module,
     v_new: str,
     new_module: griffe.Module,
-) -> list[Removal]:
+) -> list[PythonRemoval]:
     """Find removals between two OctoPrint versions with custom tree-walking.
 
     Walks Griffe's ``.members`` trees recursively.
@@ -122,7 +122,7 @@ def _find_custom_removals(
         new_module (griffe.Module): Griffe module for the newer OctoPrint version.
 
     Returns:
-        list[Removal]: List of ``Removal`` objects.
+        list[PythonRemoval]: Symbols removed in the newer version.
 
     Examples:
         >>> old = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
@@ -206,7 +206,7 @@ def _find_custom_removals(
         old: griffe.Object | griffe.Alias,
         new: griffe.Object | griffe.Alias | None,
         new_class_index: dict[str, griffe.Object | griffe.Alias],
-    ) -> list[Removal]:
+    ) -> list[PythonRemoval]:
         """Recursively compare old and new module trees, returning found removals.
 
         Walks through all members of ``old`` and checks if they exist in ``new``.
@@ -222,7 +222,7 @@ def _find_custom_removals(
                 relocated.
 
         Returns:
-            list[Removal]: List of detected removals.
+            list[PythonRemoval]: List of detected removals.
 
         Example:
             >>> removals = diff(old_module, new_module, new_class_index)
@@ -278,11 +278,11 @@ def _find_custom_removals(
                     # Not an alias to another class - actually removed
                     symbol = PythonSymbol(
                         name=old_member.name,
-                        kind=SymbolKind.CLASS,
+                        kind=PythonSymbolKind.CLASS,
                         class_name=None,
                         module_path=griffe_module_path(old_member),
                     )
-                    removals.append(Removal(symbol, v_new))
+                    removals.append(PythonRemoval(symbol, v_new))
                 else:
                     # It's an alias - class name still usable, check internal differences
                     removals.extend(diff(old_member, alias_target, new_class_index))
@@ -297,7 +297,7 @@ def _find_custom_removals(
     return diff(old_module, new_module, new_module_class_index)
 
 
-def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module: griffe.Module) -> list[Removal]:
+def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module: griffe.Module) -> list[PythonRemoval]:
     """Find all removals by merging ``_find_griffe_removals`` and ``_find_custom_removals`` results.
 
     Combines our custom diffing with Griffe's breaking changes.
@@ -309,12 +309,12 @@ def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module:
         new_module (griffe.Module): Griffe module for the newer OctoPrint version.
 
     Returns:
-        list[Removal]: Deduplicated list of ``Removal`` objects from both sources.
+        list[PythonRemoval]: PythonRemovals from both sources, without duplicates.
 
     Examples:
         >>> removals = find_removals("1.10.0", old_module, "1.11.0", new_module)
         >>> removals[0]
-        Removal(symbol=PythonSymbol(name='trustedDownstream', ...), since='1.11.0')
+        PythonRemoval(symbol=PythonSymbol(name='trustedDownstream', ...), since='1.11.0')
 
     """
     # Get removals

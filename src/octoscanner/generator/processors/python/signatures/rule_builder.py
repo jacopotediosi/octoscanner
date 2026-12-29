@@ -10,7 +10,7 @@ from octoscanner.generator.processors.python.class_hierarchy import ancestry_dep
 from octoscanner.generator.processors.python.models import (
     KEYWORD_BREAKAGE_KINDS,
     POSITIONAL_BREAKAGE_KINDS,
-    SignatureBreakageKind,
+    PythonSignatureBreakageKind,
 )
 from octoscanner.generator.processors.python.receivers import (
     format_plugin_self_hint,
@@ -25,15 +25,15 @@ from octoscanner.generator.rules.builder import build_rule, metavariable_regex, 
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
-    from octoscanner.generator.processors.python.models import SignatureBreakage
+    from octoscanner.generator.processors.python.models import PythonSignatureBreakage
     from octoscanner.generator.rules.collector import RuleCollector
 
 
-def _callee_prefixes(breakage: SignatureBreakage, receivers_map: dict[str, list[str]]) -> list[str]:
+def _callee_prefixes(breakage: PythonSignatureBreakage, receivers_map: dict[str, list[str]]) -> list[str]:
     """Build the expressions plugins use to reach the member of a signature breakage.
 
     Args:
-        breakage (SignatureBreakage): Breakage about the member to reach.
+        breakage (PythonSignatureBreakage): Breakage about the member to reach.
         receivers_map (dict[str, list[str]]): Class name -> expressions
             plugins use to reach the class or its instances.
 
@@ -54,11 +54,11 @@ def _callee_prefixes(breakage: SignatureBreakage, receivers_map: dict[str, list[
     return [f"{breakage.module_path}.{breakage.name}"]
 
 
-def _pattern_body(breakage: SignatureBreakage, prefixes: list[str]) -> dict:
+def _pattern_body(breakage: PythonSignatureBreakage, prefixes: list[str]) -> dict:
     """Build the Semgrep pattern block matching the code a breakage affects.
 
     Args:
-        breakage (SignatureBreakage): Breakage to build the pattern block for.
+        breakage (PythonSignatureBreakage): Breakage to build the pattern block for.
         prefixes (list[str]): Semgrep expressions reaching the member of
             ``breakage``.
 
@@ -78,22 +78,22 @@ def _pattern_body(breakage: SignatureBreakage, prefixes: list[str]) -> dict:
         arguments = f"{positional_arguments_pattern((breakage.position or 0) + 1)}, ..."
         clauses = list(EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS)
     # Leave out the calls passing the parameter by name, or enough positional arguments to reach it
-    elif breakage.kind is SignatureBreakageKind.ARGUMENT_REQUIRED:
+    elif breakage.kind is PythonSignatureBreakageKind.ARGUMENT_REQUIRED:
         clauses = [{"pattern-not": f"$CALLEE(..., {breakage.parameter}=$V, ...)"}]
         if breakage.position is not None:
             clauses.append({"pattern-not": f"$CALLEE({positional_arguments_pattern(breakage.position + 1)}, ...)"})
         clauses += EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS
     # Match the calls passing any keyword argument
-    elif breakage.kind is SignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED:
+    elif breakage.kind is PythonSignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED:
         arguments = "..., $KEYWORD=$V, ..."
         if breakage.known_keywords:
             clauses = [metavariable_regex("$KEYWORD", f"(?!(?:{'|'.join(breakage.known_keywords)})$)")]
     # Match the reads of the member, leaving out calls to it
-    elif breakage.kind is SignatureBreakageKind.VALUE_FORM_REMOVED:
+    elif breakage.kind is PythonSignatureBreakageKind.VALUE_FORM_REMOVED:
         arguments = None
         clauses = [{"pattern-not-inside": f"{prefix}(...)"} for prefix in prefixes]
     # Leave out the awaited calls
-    elif breakage.kind is SignatureBreakageKind.BECAME_COROUTINE:
+    elif breakage.kind is PythonSignatureBreakageKind.BECAME_COROUTINE:
         clauses = [{"pattern-not-inside": "await $AWAITED"}]
 
     # Match the member through any of the prefixes
@@ -105,11 +105,11 @@ def _pattern_body(breakage: SignatureBreakage, prefixes: list[str]) -> dict:
     return {"patterns": [positive_block, *clauses]} if clauses else positive_block
 
 
-def _messages(breakage: SignatureBreakage) -> tuple[str, str]:
+def _messages(breakage: PythonSignatureBreakage) -> tuple[str, str]:
     """Build the message and the suggestion of a signature change rule.
 
     Args:
-        breakage (SignatureBreakage): Breakage to describe.
+        breakage (PythonSignatureBreakage): Breakage to describe.
 
     Returns:
         tuple[str, str]: A ``(message, suggestion)`` tuple, where ``message``
@@ -134,38 +134,40 @@ def _messages(breakage: SignatureBreakage) -> tuple[str, str]:
 
     # Describe each kind of breakage
     messages = {
-        SignatureBreakageKind.KEYWORD_REJECTED: (
+        PythonSignatureBreakageKind.KEYWORD_REJECTED: (
             f"Since OctoPrint {breakage.since}, {subject} no longer accepts the keyword argument "
             f"`{breakage.parameter}`."
         ),
-        SignatureBreakageKind.KEYWORD_IGNORED: (
+        PythonSignatureBreakageKind.KEYWORD_IGNORED: (
             f"Since OctoPrint {breakage.since}, {subject} silently ignores the keyword argument `{breakage.parameter}`."
         ),
-        SignatureBreakageKind.POSITIONAL_REJECTED: f"Since OctoPrint {breakage.since}, {subject} {positional_limit}.",
-        SignatureBreakageKind.POSITIONAL_IGNORED: (
+        PythonSignatureBreakageKind.POSITIONAL_REJECTED: (
+            f"Since OctoPrint {breakage.since}, {subject} {positional_limit}."
+        ),
+        PythonSignatureBreakageKind.POSITIONAL_IGNORED: (
             f"Since OctoPrint {breakage.since}, {subject} silently ignores positional argument {position + 1}, "
             f"which set `{breakage.parameter}` in earlier versions."
         ),
-        SignatureBreakageKind.POSITIONAL_REBOUND: (
+        PythonSignatureBreakageKind.POSITIONAL_REBOUND: (
             f"Since OctoPrint {breakage.since}, positional argument {position + 1} of {subject} is "
             f"`{breakage.rebound_parameter}` instead of `{breakage.parameter}`: calls written for earlier versions "
             f"pass their `{breakage.parameter}` value as `{breakage.rebound_parameter}`."
         ),
-        SignatureBreakageKind.ARGUMENT_REQUIRED: (
+        PythonSignatureBreakageKind.ARGUMENT_REQUIRED: (
             f"Since OctoPrint {breakage.since}, {subject} requires the argument `{breakage.parameter}`."
         ),
-        SignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED: (
+        PythonSignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED: (
             f"Since OctoPrint {breakage.since}, {subject} no longer accepts arbitrary keyword arguments."
         ),
-        SignatureBreakageKind.CALL_FORM_REMOVED: (
+        PythonSignatureBreakageKind.CALL_FORM_REMOVED: (
             f"Since OctoPrint {breakage.since}, {subject} is no longer callable: it returns a plain value, so "
             f"`{breakage.name}()` raises `TypeError`."
         ),
-        SignatureBreakageKind.VALUE_FORM_REMOVED: (
+        PythonSignatureBreakageKind.VALUE_FORM_REMOVED: (
             f"Since OctoPrint {breakage.since}, {subject} is a method: reading `{breakage.name}` returns the "
             "method itself instead of a value."
         ),
-        SignatureBreakageKind.BECAME_COROUTINE: (
+        PythonSignatureBreakageKind.BECAME_COROUTINE: (
             f"Since OctoPrint {breakage.since}, {subject} is a coroutine function: calling it returns a coroutine "
             "that does nothing until awaited."
         ),
@@ -173,11 +175,13 @@ def _messages(breakage: SignatureBreakage) -> tuple[str, str]:
 
     # Suggest how to fix each kind of breakage
     suggestions = {
-        SignatureBreakageKind.CALL_FORM_REMOVED: (
+        PythonSignatureBreakageKind.CALL_FORM_REMOVED: (
             f"Read `{breakage.name}` as an attribute instead of calling `{breakage.name}()`."
         ),
-        SignatureBreakageKind.VALUE_FORM_REMOVED: f"Call `{breakage.name}()` instead of reading `{breakage.name}`.",
-        SignatureBreakageKind.BECAME_COROUTINE: f"Await the call to `{breakage.name}(...)`.",
+        PythonSignatureBreakageKind.VALUE_FORM_REMOVED: (
+            f"Call `{breakage.name}()` instead of reading `{breakage.name}`."
+        ),
+        PythonSignatureBreakageKind.BECAME_COROUTINE: f"Await the call to `{breakage.name}(...)`.",
     }
     default_suggestion = f"Update the call to {callee} to match its new signature."
 
@@ -187,14 +191,14 @@ def _messages(breakage: SignatureBreakage) -> tuple[str, str]:
 
 def make_rule(
     rule_id: str,
-    breakage: SignatureBreakage,
+    breakage: PythonSignatureBreakage,
     receivers_map: dict[str, list[str]],
 ) -> dict | None:
     """Create a Semgrep signature change rule.
 
     Args:
         rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SIG-0001"``).
-        breakage (SignatureBreakage): The breakage to convert into a rule.
+        breakage (PythonSignatureBreakage): The breakage to convert into a rule.
         receivers_map (dict[str, list[str]]): Class name -> expressions
             plugins use to reach the class or its instances.
 
@@ -203,9 +207,9 @@ def make_rule(
             can be built.
 
     Examples:
-        >>> breakage = SignatureBreakage(
+        >>> breakage = PythonSignatureBreakage(
         ...     name="add_file",
-        ...     kind=SignatureBreakageKind.KEYWORD_REJECTED,
+        ...     kind=PythonSignatureBreakageKind.KEYWORD_REJECTED,
         ...     since="1.11.0",
         ...     class_name="FileManager",
         ...     module_path="octoprint.filemanager",
@@ -268,23 +272,23 @@ def make_rule(
 
 
 def generate_rules(
-    breakages: list[SignatureBreakage],
+    breakages: list[PythonSignatureBreakage],
     collector: RuleCollector,
     class_hierarchy: dict[str, list[str]],
 ) -> None:
     """Add signature change rules to a collector, skipping those matching the same code as a rule there.
 
     Args:
-        breakages (list[SignatureBreakage]): Breakages to generate rules for.
+        breakages (list[PythonSignatureBreakage]): Breakages to generate rules for.
         collector (RuleCollector): Collector to add the rules to.
         class_hierarchy (dict[str, list[str]]): Class -> base-names mapping
             for receiver inheritance.
 
     Examples:
         >>> breakages = [
-        ...     SignatureBreakage(
+        ...     PythonSignatureBreakage(
         ...         name="add_file",
-        ...         kind=SignatureBreakageKind.KEYWORD_REJECTED,
+        ...         kind=PythonSignatureBreakageKind.KEYWORD_REJECTED,
         ...         since="1.11.0",
         ...         class_name="FileManager",
         ...         module_path="octoprint.filemanager",

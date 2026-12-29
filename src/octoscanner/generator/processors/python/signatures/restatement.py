@@ -11,8 +11,8 @@ from octoscanner.generator.analyzers.python.griffe_utils import has_reliable_def
 from octoscanner.generator.processors.python.models import (
     ACCESS_FORM_BREAKAGE_KINDS,
     POSITIONAL_BREAKAGE_KINDS,
-    SignatureBreakage,
-    SignatureBreakageKind,
+    PythonSignatureBreakage,
+    PythonSignatureBreakageKind,
 )
 
 from .breakages import CallComparison
@@ -26,14 +26,14 @@ if TYPE_CHECKING:
 
 
 def _access_form_breakage_holds(
-    breakage: SignatureBreakage,
+    breakage: PythonSignatureBreakage,
     latest_member: griffe.Object | griffe.Alias,
     latest_property_shims: set[tuple[str, str, str]],
 ) -> bool:
     """Return whether a breakage in how a member is accessed holds in the latest OctoPrint version.
 
     Args:
-        breakage (SignatureBreakage): Breakage of kind ``CALL_FORM_REMOVED`` or
+        breakage (PythonSignatureBreakage): Breakage of kind ``CALL_FORM_REMOVED`` or
             ``VALUE_FORM_REMOVED``.
         latest_member (griffe.Object | griffe.Alias): Member ``breakage`` is
             about, as defined in the OctoPrint version to check ``breakage``
@@ -47,7 +47,7 @@ def _access_form_breakage_holds(
 
     """
     # Check whether a member that stopped being callable is still not callable
-    if breakage.kind is SignatureBreakageKind.CALL_FORM_REMOVED:
+    if breakage.kind is PythonSignatureBreakageKind.CALL_FORM_REMOVED:
         return not (
             isinstance(latest_member, griffe.Function)
             or (breakage.module_path, breakage.class_name, breakage.name) in latest_property_shims
@@ -61,7 +61,7 @@ def _restate_required_breakage(
     parameter: str,
     position: int | None,
     comparison: CallComparison,
-) -> SignatureBreakage | None:
+) -> PythonSignatureBreakage | None:
     """Restate a required argument breakage for the latest OctoPrint version.
 
     Args:
@@ -73,7 +73,7 @@ def _restate_required_breakage(
             written against with the latest signature, to restate the breakage for.
 
     Returns:
-        SignatureBreakage | None: Breakage of the calls lacking ``parameter``,
+        PythonSignatureBreakage | None: Breakage of the calls lacking ``parameter``,
             or its replacement, in the latest signature, or ``None`` when the
             latest signature requires neither.
 
@@ -95,13 +95,13 @@ def _restate_required_breakage(
 
     # Report the breakage
     return comparison.make_breakage(
-        kind=SignatureBreakageKind.ARGUMENT_REQUIRED,
+        kind=PythonSignatureBreakageKind.ARGUMENT_REQUIRED,
         parameter=actual_parameter.name,
         position=actual.position(actual_parameter.name),
     )
 
 
-def _restate_keyword_breakage(keyword: str, comparison: CallComparison) -> SignatureBreakage | None:
+def _restate_keyword_breakage(keyword: str, comparison: CallComparison) -> PythonSignatureBreakage | None:
     """Restate a keyword argument breakage for the latest OctoPrint version.
 
     Args:
@@ -110,7 +110,7 @@ def _restate_keyword_breakage(keyword: str, comparison: CallComparison) -> Signa
             written against with the latest signature, to restate the breakage for.
 
     Returns:
-        SignatureBreakage | None: Breakage of the calls passing ``keyword`` to
+        PythonSignatureBreakage | None: Breakage of the calls passing ``keyword`` to
             the latest signature, or ``None`` when the latest signature may
             accept ``keyword``.
 
@@ -132,26 +132,26 @@ def _restate_keyword_breakage(keyword: str, comparison: CallComparison) -> Signa
 
 
 def _restate_call_breakage(
-    breakage: SignatureBreakage,
+    breakage: PythonSignatureBreakage,
     old: CallSignature,
     latest: CallSignature,
-) -> SignatureBreakage | None:
+) -> PythonSignatureBreakage | None:
     """Restate a breakage about call arguments for the latest OctoPrint version.
 
     Args:
-        breakage (SignatureBreakage): Breakage about keyword, positional or required
+        breakage (PythonSignatureBreakage): Breakage about keyword, positional or required
             arguments.
         old (CallSignature): Signature that calls are written against.
         latest (CallSignature): Signature to restate ``breakage`` for.
 
     Returns:
-        SignatureBreakage | None: ``breakage`` restated for ``latest``, or
+        PythonSignatureBreakage | None: ``breakage`` restated for ``latest``, or
             ``None`` when ``latest`` undid ``breakage``.
 
     """
     # Build the breakage factory for the member
     make_breakage = partial(
-        SignatureBreakage,
+        PythonSignatureBreakage,
         name=breakage.name,
         since=breakage.since,
         class_name=breakage.class_name,
@@ -160,7 +160,7 @@ def _restate_call_breakage(
     comparison = CallComparison(old, latest, make_breakage)
 
     # Restate arbitrary keyword argument breakages
-    if breakage.kind is SignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED:
+    if breakage.kind is PythonSignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED:
         return comparison.unknown_keywords_breakage()
 
     # Report breakages without a parameter unchanged, since they can't be restated
@@ -168,7 +168,7 @@ def _restate_call_breakage(
         return breakage
 
     # Restate required argument breakages
-    if breakage.kind is SignatureBreakageKind.ARGUMENT_REQUIRED:
+    if breakage.kind is PythonSignatureBreakageKind.ARGUMENT_REQUIRED:
         return _restate_required_breakage(breakage.parameter, breakage.position, comparison)
 
     # Restate positional argument breakages
@@ -180,21 +180,21 @@ def _restate_call_breakage(
 
 
 def restate_signature_breakage(
-    breakage: SignatureBreakage,
+    breakage: PythonSignatureBreakage,
     old_analysis: PythonAnalysisResult,
     latest_analysis: PythonAnalysisResult,
-) -> SignatureBreakage | None:
+) -> PythonSignatureBreakage | None:
     """Restate a breakage for the latest OctoPrint version.
 
     Args:
-        breakage (SignatureBreakage): Breakage to restate.
+        breakage (PythonSignatureBreakage): Breakage to restate.
         old_analysis (PythonAnalysisResult): Analysis result of the OctoPrint
             version that calls are written against.
         latest_analysis (PythonAnalysisResult): Analysis result of the OctoPrint
             version to restate ``breakage`` for.
 
     Returns:
-        SignatureBreakage | None: ``breakage`` restated for the OctoPrint
+        PythonSignatureBreakage | None: ``breakage`` restated for the OctoPrint
             version of ``latest_analysis``, ``breakage`` itself when ``breakage``
             can't be checked against ``latest_analysis``, or ``None`` when
             ``breakage`` may no longer hold.
@@ -223,7 +223,7 @@ def restate_signature_breakage(
         return breakage
 
     # Restate the breakage of a member that became a coroutine function
-    if breakage.kind is SignatureBreakageKind.BECAME_COROUTINE:
+    if breakage.kind is PythonSignatureBreakageKind.BECAME_COROUTINE:
         return breakage if "async" in latest_member.labels else None
 
     # Restate breakages about call arguments

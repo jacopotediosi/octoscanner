@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     import griffe
 
 
-class SymbolKind(StrEnum):
+class PythonSymbolKind(StrEnum):
     """Kinds of Python symbols.
 
     Matches Griffe's ``Kind`` enum.
@@ -27,7 +27,7 @@ class PythonAnalysisResult:
     """Python analysis result for a single OctoPrint version.
 
     Attributes:
-        deprecations (list[Deprecation]): All detected deprecations.
+        deprecations (list[PythonDeprecation]): All detected deprecations.
         class_hierarchy (dict[str, list[str]]): Class name -> list of base
             class names.
         griffe_module (griffe.Module): The loaded Griffe module tree.
@@ -62,7 +62,7 @@ class PythonAnalysisResult:
 
     """
 
-    deprecations: list[Deprecation]
+    deprecations: list[PythonDeprecation]
     class_hierarchy: dict[str, list[str]]
     griffe_module: griffe.Module
     settings_paths: set[tuple[str, ...]]
@@ -114,7 +114,7 @@ class PythonSymbol:
     Attributes:
         name (str): Symbol name (e.g. ``"getApiKey"``) or dotted module path
             for modules.
-        kind (SymbolKind): Symbol kind - see :class:`SymbolKind` for values.
+        kind (PythonSymbolKind): Symbol kind.
         class_name (str | None): Enclosing class name, or ``None`` for symbols
             not defined in a class.
         module_path (str | None): Dotted path of the module defining the symbol
@@ -122,14 +122,14 @@ class PythonSymbol:
             ``name`` is already the full dotted path.
 
     Examples:
-        >>> symbol = PythonSymbol("getApiKey", SymbolKind.FUNCTION, "UserManager", "octoprint.access.users")
+        >>> symbol = PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "UserManager", "octoprint.access.users")
         >>> symbol.ref
         'octoprint.access.users.UserManager.getApiKey'
 
     """
 
     name: str
-    kind: SymbolKind
+    kind: PythonSymbolKind
     class_name: str | None
     module_path: str | None
 
@@ -140,7 +140,7 @@ class PythonSymbol:
 
 
 @dataclass
-class Deprecation:
+class PythonDeprecation:
     """A deprecation detected in OctoPrint source code.
 
     Attributes:
@@ -151,8 +151,8 @@ class Deprecation:
         line_number (int): Source line number where the deprecation was detected.
 
     Examples:
-        >>> deprecation = Deprecation(
-        ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "UserManager", "octoprint.access.users"),
+        >>> deprecation = PythonDeprecation(
+        ...     symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "UserManager", "octoprint.access.users"),
         ...     message="Replaced by apikey.",
         ...     since="1.8.0",
         ...     line_number=42,

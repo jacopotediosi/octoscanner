@@ -1,6 +1,6 @@
 """Generate Semgrep rules for deprecated OctoPrint Python symbols.
 
-- Generates new Semgrep rules from ``Deprecation`` objects.
+- Generates new Semgrep rules from the deprecations found.
 - Parses deprecation messages to extract replacement suggestions for each rule.
 """
 
@@ -15,7 +15,7 @@ from octoscanner.generator.processors.python.semgrep_utils import build_python_s
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
-    from octoscanner.generator.analyzers.python.models import Deprecation, PythonSymbol
+    from octoscanner.generator.analyzers.python.models import PythonDeprecation, PythonSymbol
     from octoscanner.generator.rules.collector import RuleCollector
 
 # ---------------------------------------------------------------------------
@@ -46,25 +46,25 @@ def _create_suggestion(message: str, symbol: PythonSymbol) -> str:
             ``"Remove usage of `octoprint.access.UserManager.getApiKey`."``.
 
     Examples:
-        >>> from octoscanner.generator.analyzers.python.models import PythonSymbol, SymbolKind
+        >>> from octoscanner.generator.analyzers.python.models import PythonSymbol, PythonSymbolKind
         >>> _create_suggestion(
         ...     "Renamed to apikey",
-        ...     PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
+        ...     PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),
         ... )
         'Use `octoprint.access.User.apikey` instead.'
         >>> _create_suggestion(
         ...     "use flask.request.remote_addr",
-        ...     PythonSymbol("get_remote_address", SymbolKind.FUNCTION, None, "octoprint.server"),
+        ...     PythonSymbol("get_remote_address", PythonSymbolKind.FUNCTION, None, "octoprint.server"),
         ... )
         'Use `flask.request.remote_addr` instead.'
         >>> _create_suggestion(
         ...     "No longer needed",
-        ...     PythonSymbol("old_func", SymbolKind.FUNCTION, None, "octoprint.util"),
+        ...     PythonSymbol("old_func", PythonSymbolKind.FUNCTION, None, "octoprint.util"),
         ... )
         'Remove usage of `octoprint.util.old_func`.'
         >>> _create_suggestion(
         ...     "Moved elsewhere",
-        ...     PythonSymbol("octoprint.util.comm", SymbolKind.MODULE, None, None),
+        ...     PythonSymbol("octoprint.util.comm", PythonSymbolKind.MODULE, None, None),
         ... )
         'Remove usage of `octoprint.util.comm`.'
 
@@ -104,12 +104,12 @@ def _create_suggestion(message: str, symbol: PythonSymbol) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _make_rule(rule_id: str, deprecation: Deprecation, receivers_map: dict[str, list[str]]) -> dict | None:
+def _make_rule(rule_id: str, deprecation: PythonDeprecation, receivers_map: dict[str, list[str]]) -> dict | None:
     """Create a Semgrep deprecation rule.
 
     Args:
         rule_id (str): Unique rule identifier (e.g. ``"DEP-PY-SYM-0001"``).
-        deprecation (Deprecation): The deprecation to convert into a rule.
+        deprecation (PythonDeprecation): The deprecation to convert into a rule.
         receivers_map (dict[str, list[str]]): Class name -> expressions
             plugins use to reach the class or its instances.
 
@@ -119,9 +119,9 @@ def _make_rule(rule_id: str, deprecation: Deprecation, receivers_map: dict[str, 
 
     Examples:
         >>> from pprint import pprint
-        >>> from octoscanner.generator.analyzers.python.models import SymbolKind
-        >>> deprecation = Deprecation(
-        ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
+        >>> from octoscanner.generator.analyzers.python.models import PythonSymbolKind
+        >>> deprecation = PythonDeprecation(
+        ...     symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),
         ...     message="Use apikey",
         ...     since="1.8.0",
         ...     line_number=42,
@@ -169,14 +169,14 @@ def _make_rule(rule_id: str, deprecation: Deprecation, receivers_map: dict[str, 
 
 
 def generate_deprecation_rules(
-    deprecations: list[Deprecation],
+    deprecations: list[PythonDeprecation],
     collector: RuleCollector,
     class_hierarchy: dict[str, list[str]],
 ) -> None:
     """Add deprecation rules to a collector, skipping those matching the same code as a rule there.
 
     Args:
-        deprecations (list[Deprecation]): Deprecations to generate rules for.
+        deprecations (list[PythonDeprecation]): Deprecations to generate rules for.
         collector (RuleCollector): Collector to add the rules to.
         class_hierarchy (dict[str, list[str]]): Class -> base-names
             mapping for receiver inheritance.

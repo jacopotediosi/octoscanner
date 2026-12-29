@@ -12,7 +12,7 @@ from octoscanner.generator.analyzers.python.griffe_utils import (
     griffe_module_path,
     has_reliable_definition,
 )
-from octoscanner.generator.processors.python.models import SignatureBreakage, SignatureBreakageKind
+from octoscanner.generator.processors.python.models import PythonSignatureBreakage, PythonSignatureBreakageKind
 
 from .breakages import call_breakages
 from .refs import member_from_ref
@@ -42,7 +42,7 @@ def find_signature_breakages(
     v_new: str,
     old_analysis: PythonAnalysisResult,
     new_analysis: PythonAnalysisResult,
-) -> list[SignatureBreakage]:
+) -> list[PythonSignatureBreakage]:
     """Detect the breakages caused by the signature changes between two OctoPrint versions.
 
     Args:
@@ -51,7 +51,7 @@ def find_signature_breakages(
         new_analysis (PythonAnalysisResult): Analysis result of the newer OctoPrint version.
 
     Returns:
-        list[SignatureBreakage]: The ways calls and accesses written against the
+        list[PythonSignatureBreakage]: The ways calls and accesses written against the
             older OctoPrint version break against the newer one.
 
     """
@@ -85,7 +85,7 @@ def find_signature_breakages(
             class_name = griffe_class_name(old_member)
             module_path = griffe_module_path(old_member)
             make_breakage = partial(
-                SignatureBreakage,
+                PythonSignatureBreakage,
                 name=old_member.name,
                 since=v_new,
                 class_name=class_name,
@@ -103,11 +103,11 @@ def find_signature_breakages(
                     "property" in new_member.labels
                     and (module_path, class_name, old_member.name) not in new_property_shims
                 ):
-                    breakages.append(make_breakage(kind=SignatureBreakageKind.CALL_FORM_REMOVED))
+                    breakages.append(make_breakage(kind=PythonSignatureBreakageKind.CALL_FORM_REMOVED))
 
                 # Add the breakage of a property or value attribute that became a function
                 case griffe.Attribute(), griffe.Function() if _holds_value(old_member):
-                    breakages.append(make_breakage(kind=SignatureBreakageKind.VALUE_FORM_REMOVED))
+                    breakages.append(make_breakage(kind=PythonSignatureBreakageKind.VALUE_FORM_REMOVED))
 
     # Add the breakages of the properties that stopped returning a callable shim
     breakages.extend(_find_removed_call_forms(v_new, old_analysis.callable_property_shims, new_property_shims))
@@ -120,7 +120,7 @@ def _find_removed_call_forms(
     v_new: str,
     old_property_shims: set[tuple[str, str, str]],
     new_property_shims: set[tuple[str, str, str]],
-) -> list[SignatureBreakage]:
+) -> list[PythonSignatureBreakage]:
     """Detect properties that stopped being callable between OctoPrint versions, because their callable shim is gone.
 
     Args:
@@ -133,14 +133,14 @@ def _find_removed_call_forms(
             triples.
 
     Returns:
-        list[SignatureBreakage]: One breakage per property whose callable shim is
+        list[PythonSignatureBreakage]: One breakage per property whose callable shim is
             gone.
 
     """
     return [
-        SignatureBreakage(
+        PythonSignatureBreakage(
             name=name,
-            kind=SignatureBreakageKind.CALL_FORM_REMOVED,
+            kind=PythonSignatureBreakageKind.CALL_FORM_REMOVED,
             since=v_new,
             class_name=class_name,
             module_path=module_path,

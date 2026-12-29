@@ -8,7 +8,7 @@ from packaging.version import Version
 
 from octoscanner.generator.analyzers.python.griffe_utils import griffe_class_name, griffe_module_path
 from octoscanner.generator.processors.models import NormalizationPassResult, ReworkedRule, RuleRework
-from octoscanner.generator.processors.python.models import SignatureBreakage, SignatureBreakageKind
+from octoscanner.generator.processors.python.models import PythonSignatureBreakage, PythonSignatureBreakageKind
 from octoscanner.generator.processors.python.receivers import get_receivers_map
 from octoscanner.generator.rules.identity import pattern_sig_from_rule, ref_from_rule, rules_by_ref, since_from_rule
 from octoscanner.generator.rules.registry import RuleFile
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from octoscanner.generator.pipeline_state import PipelineState
 
 
-def _breakage_from_rule(rule: dict, module: griffe.Module) -> SignatureBreakage | None:
+def _breakage_from_rule(rule: dict, module: griffe.Module) -> PythonSignatureBreakage | None:
     """Rebuild the breakage a signature change rule reports.
 
     Args:
@@ -33,7 +33,7 @@ def _breakage_from_rule(rule: dict, module: griffe.Module) -> SignatureBreakage 
             ``rule`` in.
 
     Returns:
-        SignatureBreakage | None: Breakage that ``rule`` reports, or ``None`` when
+        PythonSignatureBreakage | None: Breakage that ``rule`` reports, or ``None`` when
             ``module`` doesn't define the member ``rule`` refers to.
 
     """
@@ -44,9 +44,9 @@ def _breakage_from_rule(rule: dict, module: griffe.Module) -> SignatureBreakage 
 
     # Rebuild the breakage from the member and the metadata of the rule
     metadata = rule["metadata"]
-    breakage = SignatureBreakage(
+    breakage = PythonSignatureBreakage(
         name=member.name,
-        kind=SignatureBreakageKind(metadata["_kind"]),
+        kind=PythonSignatureBreakageKind(metadata["_kind"]),
         since=metadata["since"],
         class_name=griffe_class_name(member),
         module_path=griffe_module_path(member),

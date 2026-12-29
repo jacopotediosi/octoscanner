@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.analyzers.python.models import PythonSymbol, SymbolKind
+from octoscanner.generator.analyzers.python.models import PythonSymbol, PythonSymbolKind
 from octoscanner.generator.rules.builder import build_rule, pattern_either
 from octoscanner.generator.rules.regex import verbose_regex
 
@@ -115,27 +115,28 @@ def python_symbol_patterns(symbol: PythonSymbol, receivers: list[str] | None = N
         list[dict]: List of Semgrep pattern dicts, or empty list if invalid.
 
     Examples:
-        >>> python_symbol_patterns(PythonSymbol("octoprint.server.api", SymbolKind.MODULE, None, None))
+        >>> python_symbol_patterns(PythonSymbol("octoprint.server.api", PythonSymbolKind.MODULE, None, None))
         [{'pattern': 'import octoprint.server.api'},
          {'pattern': 'from octoprint.server import api'},
          {'pattern': 'from octoprint.server.api import $X'}]
-        >>> python_symbol_patterns(PythonSymbol("User", SymbolKind.CLASS, None, "octoprint.access"))
+        >>> python_symbol_patterns(PythonSymbol("User", PythonSymbolKind.CLASS, None, "octoprint.access"))
         [{'pattern': 'from octoprint.access import User'}, {'pattern': 'octoprint.access.User'}]
         >>> python_symbol_patterns(
-        ...     PythonSymbol("start", SymbolKind.FUNCTION, "Printer", None),
+        ...     PythonSymbol("start", PythonSymbolKind.FUNCTION, "Printer", None),
         ...     receivers=["_printer", "printer"],
         ... )
         [{'pattern': '$X._printer.start'}, {'pattern': 'printer.start'}]
-        >>> python_symbol_patterns(PythonSymbol("apikey", SymbolKind.ATTRIBUTE, "User", None), receivers=["user"])
+        >>> python_symbol_patterns(PythonSymbol("apikey", PythonSymbolKind.ATTRIBUTE, "User", None), receivers=["user"])
         [{'pattern': 'user.apikey'}]
-        >>> python_symbol_patterns(PythonSymbol("user_permission", SymbolKind.ATTRIBUTE, None, "octoprint.server"))
+        >>> symbol = PythonSymbol("user_permission", PythonSymbolKind.ATTRIBUTE, None, "octoprint.server")
+        >>> python_symbol_patterns(symbol)
         [{'pattern': 'octoprint.server.user_permission'}, {'pattern': 'from octoprint.server import user_permission'}]
-        >>> python_symbol_patterns(PythonSymbol("some_func", SymbolKind.FUNCTION, None, "octoprint.util"))
+        >>> python_symbol_patterns(PythonSymbol("some_func", PythonSymbolKind.FUNCTION, None, "octoprint.util"))
         [{'pattern': 'octoprint.util.some_func'}, {'pattern': 'from octoprint.util import some_func'}]
 
     """
     # MODULE: import statements (import X, from parent import X, from X import $Y)
-    if symbol.kind == SymbolKind.MODULE:
+    if symbol.kind == PythonSymbolKind.MODULE:
         patterns = [{"pattern": f"import {symbol.name}"}]
         if "." in symbol.name:
             parent, leaf = symbol.name.rsplit(".", 1)
@@ -144,7 +145,7 @@ def python_symbol_patterns(symbol: PythonSymbol, receivers: list[str] | None = N
         return patterns
 
     # CLASS: class imports (from module import Class, module.Class)
-    if symbol.kind == SymbolKind.CLASS:
+    if symbol.kind == PythonSymbolKind.CLASS:
         if not symbol.module_path:
             return []
         return [
@@ -315,7 +316,7 @@ def build_python_symbol_rule(
         >>> rule = build_python_symbol_rule(
         ...     RuleFile.python_symbols_breaking,
         ...     rule_id="BRK-PY-SYM-0001",
-        ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "UserManager", "octoprint.access.users"),
+        ...     symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "UserManager", "octoprint.access.users"),
         ...     receivers_map=receivers,
         ...     message="Removed.",
         ...     since="1.8.0",

@@ -7,12 +7,12 @@ import contextlib
 import griffe
 
 from .griffe_utils import griffe_class_name, griffe_module_path
-from .models import Deprecation, PythonSymbol, SymbolKind
+from .models import PythonDeprecation, PythonSymbol, PythonSymbolKind
 
 
 def walk_griffe(
     member: griffe.Object,
-    deprecations: list[Deprecation],
+    deprecations: list[PythonDeprecation],
     class_hierarchy: dict[str, list[str]],
 ) -> None:
     """Populate ``deprecations`` and ``class_hierarchy`` from Griffe's tree.
@@ -22,8 +22,8 @@ def walk_griffe(
 
     Args:
         member (griffe.Object): Root Griffe object to walk.
-        deprecations (list[Deprecation]): List to populate with detected
-            ``Deprecation`` objects to (modified in place).
+        deprecations (list[PythonDeprecation]): List to populate with the detected
+            deprecations (modified in place).
         class_hierarchy (dict[str, list[str]]): Dict to populate with
             class -> base-names mappings (modified in place).
 
@@ -44,7 +44,7 @@ def walk_griffe(
 
     # Populate deprecations
     if isinstance(member, griffe.Class | griffe.Function) and member.decorators:
-        kind = SymbolKind.CLASS if isinstance(member, griffe.Class) else SymbolKind.FUNCTION
+        kind = PythonSymbolKind.CLASS if isinstance(member, griffe.Class) else PythonSymbolKind.FUNCTION
         class_name = griffe_class_name(member)
         module_path = griffe_module_path(member)
 
@@ -64,7 +64,7 @@ def walk_griffe(
                             elif not hasattr(arg, "name") and not message:
                                 message = str(arg).strip("'\"")
                 deprecations.append(
-                    Deprecation(
+                    PythonDeprecation(
                         PythonSymbol(member.name, kind, class_name, module_path),
                         message,
                         since or None,

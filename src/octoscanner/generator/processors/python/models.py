@@ -8,7 +8,7 @@ from enum import StrEnum
 from octoscanner.generator.analyzers.python.models import PythonSymbol, build_fqn
 
 
-class SignatureBreakageKind(StrEnum):
+class PythonSignatureBreakageKind(StrEnum):
     """Kinds of breakage in how a member can be called or accessed.
 
     - ``KEYWORD_REJECTED``: a keyword argument the member accepted, as a
@@ -59,26 +59,28 @@ class SignatureBreakageKind(StrEnum):
     BECAME_COROUTINE = "became_coroutine"
 
 
-KEYWORD_BREAKAGE_KINDS = frozenset((SignatureBreakageKind.KEYWORD_REJECTED, SignatureBreakageKind.KEYWORD_IGNORED))
+KEYWORD_BREAKAGE_KINDS = frozenset(
+    (PythonSignatureBreakageKind.KEYWORD_REJECTED, PythonSignatureBreakageKind.KEYWORD_IGNORED),
+)
 """Kinds of the breakages about a keyword argument."""
 
 POSITIONAL_BREAKAGE_KINDS = frozenset(
     (
-        SignatureBreakageKind.POSITIONAL_REJECTED,
-        SignatureBreakageKind.POSITIONAL_IGNORED,
-        SignatureBreakageKind.POSITIONAL_REBOUND,
+        PythonSignatureBreakageKind.POSITIONAL_REJECTED,
+        PythonSignatureBreakageKind.POSITIONAL_IGNORED,
+        PythonSignatureBreakageKind.POSITIONAL_REBOUND,
     ),
 )
 """Kinds of the breakages about a positional argument."""
 
 ACCESS_FORM_BREAKAGE_KINDS = frozenset(
-    (SignatureBreakageKind.CALL_FORM_REMOVED, SignatureBreakageKind.VALUE_FORM_REMOVED),
+    (PythonSignatureBreakageKind.CALL_FORM_REMOVED, PythonSignatureBreakageKind.VALUE_FORM_REMOVED),
 )
 """Kinds of the breakages about whether a member is called or read."""
 
 
 @dataclass(frozen=True)
-class Removal:
+class PythonRemoval:
     """A symbol removed between two OctoPrint versions.
 
     Attributes:
@@ -86,8 +88,8 @@ class Removal:
         since (str): OctoPrint version where the symbol was removed (e.g. ``"1.8.0"``).
 
     Examples:
-        >>> removal = Removal(
-        ...     symbol=PythonSymbol("oldMethod", SymbolKind.FUNCTION, "PrinterInterface", "octoprint.printer"),
+        >>> removal = PythonRemoval(
+        ...     symbol=PythonSymbol("oldMethod", PythonSymbolKind.FUNCTION, "PrinterInterface", "octoprint.printer"),
         ...     since="1.8.0",
         ... )
 
@@ -98,13 +100,12 @@ class Removal:
 
 
 @dataclass(frozen=True)
-class SignatureBreakage:
+class PythonSignatureBreakage:
     """A way calls or accesses to a member fail or misbehave, e.g. a keyword argument the member rejects.
 
     Attributes:
         name (str): Member name (e.g. ``"add_file"``).
-        kind (SignatureBreakageKind): How calls or accesses break - see
-            :class:`SignatureBreakageKind` for values.
+        kind (PythonSignatureBreakageKind): How calls or accesses break.
         since (str): OctoPrint version from which calls written for the
             previous version break (e.g. ``"1.8.0"``).
         class_name (str | None): Enclosing class name, or ``None`` for
@@ -127,17 +128,17 @@ class SignatureBreakage:
             Empty for other kinds.
 
     Examples:
-        >>> breakage = SignatureBreakage(
+        >>> breakage = PythonSignatureBreakage(
         ...     name="add_file",
-        ...     kind=SignatureBreakageKind.KEYWORD_REJECTED,
+        ...     kind=PythonSignatureBreakageKind.KEYWORD_REJECTED,
         ...     since="1.10.0",
         ...     class_name="FileManager",
         ...     module_path="octoprint.filemanager",
         ...     parameter="destination",
         ... )
-        >>> breakage = SignatureBreakage(
+        >>> breakage = PythonSignatureBreakage(
         ...     name="connect",
-        ...     kind=SignatureBreakageKind.POSITIONAL_REBOUND,
+        ...     kind=PythonSignatureBreakageKind.POSITIONAL_REBOUND,
         ...     since="2.0.0",
         ...     class_name="Printer",
         ...     module_path="octoprint.printer.standard",
@@ -149,7 +150,7 @@ class SignatureBreakage:
     """
 
     name: str
-    kind: SignatureBreakageKind
+    kind: PythonSignatureBreakageKind
     since: str
     class_name: str | None
     module_path: str

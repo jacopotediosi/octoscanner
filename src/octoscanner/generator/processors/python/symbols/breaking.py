@@ -1,7 +1,7 @@
 """Generate Semgrep rules for removed OctoPrint Python symbols.
 
-Converts the ``Removal`` objects found by :func:`~.removal_detection.find_removals`
-into Semgrep breaking rules.
+Converts the removals found by :func:`~.removal_detection.find_removals` into
+Semgrep breaking rules.
 """
 
 from __future__ import annotations
@@ -9,20 +9,20 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.analyzers.python.models import SymbolKind
+from octoscanner.generator.analyzers.python.models import PythonSymbolKind
 from octoscanner.generator.processors.python.class_hierarchy import ancestry_depth, filter_subclass_duplicates
 from octoscanner.generator.processors.python.receivers import format_plugin_self_hint, get_receivers_map
 from octoscanner.generator.processors.python.semgrep_utils import build_python_symbol_rule
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
-    from octoscanner.generator.processors.python.models import Removal
+    from octoscanner.generator.processors.python.models import PythonRemoval
     from octoscanner.generator.rules.collector import RuleCollector
 
 
 def _make_rule(
     rule_id: str,
-    removal: Removal,
+    removal: PythonRemoval,
     receivers_map: dict[str, list[str]],
     deprecated_refs_since_map: dict[str, str | None],
 ) -> dict | None:
@@ -30,7 +30,7 @@ def _make_rule(
 
     Args:
         rule_id (str): Unique rule identifier (e.g. ``"BRK-PY-SYM-0001"``).
-        removal (Removal): The removal to convert into a rule.
+        removal (PythonRemoval): The removal to convert into a rule.
         receivers_map (dict[str, list[str]]): Class name -> expressions
             plugins use to reach the class or its instances.
         deprecated_refs_since_map (dict[str, str | None]): Refs of the deprecated
@@ -42,8 +42,8 @@ def _make_rule(
             cannot produce a valid pattern.
 
     Examples:
-        >>> removal = Removal(
-        ...     symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
+        >>> removal = PythonRemoval(
+        ...     symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),
         ...     since="1.8.0",
         ... )
         >>> rule = _make_rule(
@@ -71,9 +71,9 @@ def _make_rule(
     ref = symbol.ref
 
     # Pick the message parts based on the symbol kind.
-    if symbol.kind == SymbolKind.MODULE:
+    if symbol.kind == PythonSymbolKind.MODULE:
         label, suggestion_verb = "Module ", "Remove imports of"
-    elif symbol.kind == SymbolKind.CLASS:
+    elif symbol.kind == PythonSymbolKind.CLASS:
         label, suggestion_verb = "Class ", "Remove usage of"
     else:
         label, suggestion_verb = "", "Remove usage of"
@@ -110,7 +110,7 @@ def _make_rule(
 
 
 def generate_removal_rules(
-    removals: list[Removal],
+    removals: list[PythonRemoval],
     collector: RuleCollector,
     class_hierarchy: dict[str, list[str]],
     deprecated_refs_since_map: dict[str, str | None],
@@ -118,7 +118,7 @@ def generate_removal_rules(
     """Add breaking rules for removed symbols to a collector, skipping those matching the same code as a rule there.
 
     Args:
-        removals (list[Removal]): List of ``Removal`` objects to generate rules for.
+        removals (list[PythonRemoval]): Removals to generate rules for.
         collector (RuleCollector): Collector to add the rules to.
         class_hierarchy (dict[str, list[str]]): Class -> base-names
             mapping for receiver inheritance.
@@ -129,8 +129,8 @@ def generate_removal_rules(
 
     Examples:
         >>> removals = [
-        ...     Removal(
-        ...         symbol=PythonSymbol("getApiKey", SymbolKind.FUNCTION, "User", "octoprint.access"),
+        ...     PythonRemoval(
+        ...         symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),
         ...         since="1.11.0",
         ...     ),
         ... ]
@@ -144,7 +144,7 @@ def generate_removal_rules(
     """
     receivers_map = get_receivers_map(class_hierarchy)
 
-    removed_classes = {removal.symbol.name for removal in removals if removal.symbol.kind == SymbolKind.CLASS}
+    removed_classes = {removal.symbol.name for removal in removals if removal.symbol.kind == PythonSymbolKind.CLASS}
 
     # Filter out duplicate removals where the same member is removed from both
     # a base class and its subclass (e.g. User.is_anonymous and ApiUser.is_anonymous),
@@ -177,7 +177,7 @@ def generate_removal_rules(
         # Skip members of removed classes that have no useful receivers:
         # the class import rule already catches the import, and using just
         # the bare class name pattern would risk false positives.
-        if symbol.class_name and symbol.kind not in {SymbolKind.CLASS, SymbolKind.MODULE}:
+        if symbol.class_name and symbol.kind not in {PythonSymbolKind.CLASS, PythonSymbolKind.MODULE}:
             receivers = receivers_map.get(symbol.class_name)
             if not receivers and symbol.class_name in removed_classes:
                 continue

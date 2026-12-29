@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import griffe
 
-from octoscanner.generator.processors.python.models import SignatureBreakage, SignatureBreakageKind
+from octoscanner.generator.processors.python.models import PythonSignatureBreakage, PythonSignatureBreakageKind
 
 from .call_signatures import VARIADIC_PARAMETER_KINDS, VariadicParameter, call_signature
 
@@ -24,24 +24,24 @@ class CallComparison:
     Attributes:
         expected (CallSignature): Signature that calls are written against.
         actual (CallSignature): Signature to check the calls against.
-        make_breakage (Callable[..., SignatureBreakage]): Factory of
-            :class:`SignatureBreakage`, taking only the breakage-specific fields,
-            such as ``kind``.
+        make_breakage (Callable[..., PythonSignatureBreakage]): Factory of
+            breakages, taking only the breakage-specific fields, such as
+            ``kind``.
 
     """
 
     expected: CallSignature
     actual: CallSignature
-    make_breakage: Callable[..., SignatureBreakage]
+    make_breakage: Callable[..., PythonSignatureBreakage]
 
-    def keyword_argument_breakage(self, keyword: str) -> SignatureBreakage | None:
+    def keyword_argument_breakage(self, keyword: str) -> PythonSignatureBreakage | None:
         """Detect how passing a keyword argument breaks against the actual signature.
 
         Args:
             keyword (str): Name of the keyword argument.
 
         Returns:
-            SignatureBreakage | None: Breakage of passing ``keyword``, or ``None``
+            PythonSignatureBreakage | None: Breakage of passing ``keyword``, or ``None``
                 when the actual signature may accept ``keyword``.
 
         """
@@ -53,20 +53,20 @@ class CallComparison:
 
         # Report keyword arguments rejected for lack of `**kwargs`
         if actual.var_keyword is None:
-            return self.make_breakage(kind=SignatureBreakageKind.KEYWORD_REJECTED, parameter=keyword)
+            return self.make_breakage(kind=PythonSignatureBreakageKind.KEYWORD_REJECTED, parameter=keyword)
 
         # Report keyword arguments landing in a `**kwargs` that never reads them
         if not actual.var_keyword.undecidable and keyword not in actual.var_keyword.read_keys:
-            return self.make_breakage(kind=SignatureBreakageKind.KEYWORD_IGNORED, parameter=keyword)
+            return self.make_breakage(kind=PythonSignatureBreakageKind.KEYWORD_IGNORED, parameter=keyword)
 
         # Rule out keyword arguments `**kwargs` reads, or uses in ways that can't be known
         return None
 
-    def unknown_keywords_breakage(self) -> SignatureBreakage | None:
+    def unknown_keywords_breakage(self) -> PythonSignatureBreakage | None:
         """Detect whether arbitrary keyword arguments accepted by the expected signature break against the actual one.
 
         Returns:
-            SignatureBreakage | None: Breakage of passing the actual signature the
+            PythonSignatureBreakage | None: Breakage of passing the actual signature the
                 arbitrary keyword arguments that the expected one accepts, or
                 ``None`` when the actual signature accepts them too.
 
@@ -79,11 +79,11 @@ class CallComparison:
 
         # Report breakages
         return self.make_breakage(
-            kind=SignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED,
+            kind=PythonSignatureBreakageKind.UNKNOWN_KEYWORDS_REJECTED,
             known_keywords=tuple(sorted({*actual.named_keywords, *expected.accepted_keywords})),
         )
 
-    def positional_argument_breakage(self, position: int, intended_parameter: str) -> SignatureBreakage | None:
+    def positional_argument_breakage(self, position: int, intended_parameter: str) -> PythonSignatureBreakage | None:
         """Detect how a positional argument breaks against the actual signature.
 
         Args:
@@ -91,7 +91,7 @@ class CallComparison:
             intended_parameter (str): Name of the parameter the argument is meant to set.
 
         Returns:
-            SignatureBreakage | None: Breakage of the positional argument at
+            PythonSignatureBreakage | None: Breakage of the positional argument at
                 ``position``, or ``None`` when that argument may still set
                 ``intended_parameter``.
 
@@ -104,7 +104,7 @@ class CallComparison:
         # Report arguments with no parameter to bind to
         if bound_parameter is None:
             return self.make_breakage(
-                kind=SignatureBreakageKind.POSITIONAL_REJECTED,
+                kind=PythonSignatureBreakageKind.POSITIONAL_REJECTED,
                 parameter=intended_parameter,
                 position=position,
             )
@@ -118,7 +118,7 @@ class CallComparison:
             if bound_parameter.used:
                 return None
             return self.make_breakage(
-                kind=SignatureBreakageKind.POSITIONAL_IGNORED,
+                kind=PythonSignatureBreakageKind.POSITIONAL_IGNORED,
                 parameter=intended_parameter,
                 position=position,
             )
@@ -128,7 +128,7 @@ class CallComparison:
         destinations = actual.var_keyword.key_destinations.get(intended_parameter) if actual.var_keyword else None
         if destinations and bound_parameter.name not in destinations:
             return self.make_breakage(
-                kind=SignatureBreakageKind.POSITIONAL_REBOUND,
+                kind=PythonSignatureBreakageKind.POSITIONAL_REBOUND,
                 parameter=intended_parameter,
                 position=position,
                 rebound_parameter=bound_parameter.name,
@@ -163,13 +163,13 @@ class CallComparison:
         # Check whether one of them was required and removed
         return any(p.required and actual.parameter(p.name) is None for p in candidates)
 
-    def required_breakages(self) -> list[SignatureBreakage]:
+    def required_breakages(self) -> list[PythonSignatureBreakage]:
         """Detect the parameters that the actual signature requires but calls don't pass.
 
         For example, a parameter that the actual signature adds without a default value.
 
         Returns:
-            list[SignatureBreakage]: One breakage for each parameter that the actual
+            list[PythonSignatureBreakage]: One breakage for each parameter that the actual
                 signature requires but calls written against the expected one
                 don't pass.
 
@@ -200,7 +200,7 @@ class CallComparison:
             # Report the parameter
             breakages.append(
                 self.make_breakage(
-                    kind=SignatureBreakageKind.ARGUMENT_REQUIRED,
+                    kind=PythonSignatureBreakageKind.ARGUMENT_REQUIRED,
                     parameter=parameter.name,
                     position=position,
                 ),
@@ -212,19 +212,19 @@ class CallComparison:
 def call_breakages(
     old_function: griffe.Function,
     new_function: griffe.Function,
-    make_breakage: Callable[..., SignatureBreakage],
-) -> list[SignatureBreakage]:
+    make_breakage: Callable[..., PythonSignatureBreakage],
+) -> list[PythonSignatureBreakage]:
     """Detect how calls written against ``old_function`` break against ``new_function``.
 
     Args:
         old_function (griffe.Function): Function that calls are written against.
         new_function (griffe.Function): Function to check the calls against.
-        make_breakage (Callable[..., SignatureBreakage]): Factory of
-            :class:`SignatureBreakage`, taking only the breakage-specific fields,
-            such as ``kind``.
+        make_breakage (Callable[..., PythonSignatureBreakage]): Factory of
+            breakages, taking only the breakage-specific fields, such as
+            ``kind``.
 
     Returns:
-        list[SignatureBreakage]: The ways calls written against ``old_function``
+        list[PythonSignatureBreakage]: The ways calls written against ``old_function``
             break against ``new_function``.
 
     """
@@ -246,7 +246,7 @@ def call_breakages(
     positional_breakage = next(filter(None, positional_breakages), None)
     if positional_breakage is None and old.var_positional is not None and new.var_positional is None:
         positional_breakage = make_breakage(
-            kind=SignatureBreakageKind.POSITIONAL_REJECTED,
+            kind=PythonSignatureBreakageKind.POSITIONAL_REJECTED,
             parameter=old.var_positional.name,
             position=len(new.positional),
         )
@@ -257,7 +257,7 @@ def call_breakages(
 
     # Check whether the function became a coroutine function
     if "async" in new_function.labels and "async" not in old_function.labels:
-        breakages.append(make_breakage(kind=SignatureBreakageKind.BECAME_COROUTINE))
+        breakages.append(make_breakage(kind=PythonSignatureBreakageKind.BECAME_COROUTINE))
 
     # Return only breakages
     return [breakage for breakage in breakages if breakage is not None]

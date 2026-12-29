@@ -7,38 +7,38 @@ from pathlib import Path
 import griffe
 
 from .ast_utils import conditional_definition_lines
-from .models import SymbolKind
+from .models import PythonSymbolKind
 
 
-def griffe_symbol_kind(member: griffe.Object | griffe.Alias) -> SymbolKind | None:
-    """Map a Griffe object to a :class:`.SymbolKind`.
+def griffe_symbol_kind(member: griffe.Object | griffe.Alias) -> PythonSymbolKind | None:
+    """Map a Griffe object to its symbol kind.
 
     Args:
         member (griffe.Object | griffe.Alias): A Griffe object.
 
     Returns:
-        SymbolKind | None: The symbol kind, or ``None`` if the kind is unknown
+        PythonSymbolKind | None: The symbol kind, or ``None`` if the kind is unknown
             or cannot be determined.
 
     Examples:
         >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
         >>> griffe_symbol_kind(octoprint["printer.PrinterInterface"])
-        <SymbolKind.CLASS: 'class'>
+        <PythonSymbolKind.CLASS: 'class'>
         >>> griffe_symbol_kind(octoprint["access.users.User.is_active"])
-        <SymbolKind.ATTRIBUTE: 'attribute'>
+        <PythonSymbolKind.ATTRIBUTE: 'attribute'>
         >>> griffe_symbol_kind(octoprint["access.users.UserManager.check_password"])
-        <SymbolKind.FUNCTION: 'function'>
+        <PythonSymbolKind.FUNCTION: 'function'>
 
     """
     try:
         if member.is_class:
-            return SymbolKind.CLASS
+            return PythonSymbolKind.CLASS
         if member.is_function:
-            return SymbolKind.FUNCTION
+            return PythonSymbolKind.FUNCTION
         if member.is_attribute:
-            return SymbolKind.ATTRIBUTE
+            return PythonSymbolKind.ATTRIBUTE
         if member.is_module:
-            return SymbolKind.MODULE
+            return PythonSymbolKind.MODULE
     except griffe.AliasResolutionError:
         pass
     return None

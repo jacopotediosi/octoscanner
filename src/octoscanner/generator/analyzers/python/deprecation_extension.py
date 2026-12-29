@@ -15,7 +15,7 @@ import griffe
 from typing_extensions import override
 
 from .ast_utils import call_argument, callee_name, is_deprecation_warning_call, string_value
-from .models import Deprecation, PythonSymbol, SymbolKind
+from .models import PythonDeprecation, PythonSymbol, PythonSymbolKind
 
 
 class _DeprecationASTVisitor(ast.NodeVisitor):
@@ -36,8 +36,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
 
     Attributes:
         module_path (str): Dotted module path analyzed.
-        deprecations (list[Deprecation]): Accumulated list of detected
-            ``Deprecation`` objects.
+        deprecations (list[PythonDeprecation]): Deprecations detected so far.
 
     Examples:
         >>> tree = ast.parse(open("octoprint_src/2.0.0/src/octoprint/printer/__init__.py").read())
@@ -50,14 +49,21 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
 
     def __init__(self, module_path: str) -> None:
         self.module_path = module_path
-        self.deprecations: list[Deprecation] = []
+        self.deprecations: list[PythonDeprecation] = []
         self._current_class: str | None = None
         self._in_function: bool = False
 
-    def _add_deprecation(self, name: str, kind: SymbolKind, message: str, since: str | None, line_number: int) -> None:
+    def _add_deprecation(
+        self,
+        name: str,
+        kind: PythonSymbolKind,
+        message: str,
+        since: str | None,
+        line_number: int,
+    ) -> None:
         """Record the deprecation of a member of the module or class being visited."""
         symbol = PythonSymbol(name, kind, self._current_class, self.module_path)
-        self.deprecations.append(Deprecation(symbol, message, since, line_number))
+        self.deprecations.append(PythonDeprecation(symbol, message, since, line_number))
 
     @staticmethod
     def _parse_deprecated_call(node: ast.expr) -> tuple[str, str | None]:
@@ -113,7 +119,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
         """Detect ``@deprecated(...)`` stacked on ``@property`` (or setter/deleter).
 
         If ``node`` is a property with a ``@deprecated(...)`` decorator, appends
-        a :class:`Deprecation` to ``self.deprecations``.
+        its deprecation to ``self.deprecations``.
 
         This is needed because Griffe only recognizes PEP 702's
         ``@warnings.deprecated``, not OctoPrint's custom ``@deprecated``. When stacked
@@ -139,7 +145,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
         for decorator in node.decorator_list:
             message, since = self._parse_deprecated_call(decorator)
             if message:
-                self._add_deprecation(node.name, SymbolKind.ATTRIBUTE, message, since, node.lineno)
+                self._add_deprecation(node.name, PythonSymbolKind.ATTRIBUTE, message, since, node.lineno)
 
     def visit_Expr(self, node: ast.Expr) -> None:
         # Module-level warnings.warn("...", DeprecationWarning)
@@ -151,8 +157,8 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
             and is_deprecation_warning_call(call)
         ):
             message = string_value(call_argument(call, 0, "message")) or ""
-            symbol = PythonSymbol(self.module_path, SymbolKind.MODULE, None, None)
-            self.deprecations.append(Deprecation(symbol, message, None, node.lineno))
+            symbol = PythonSymbol(self.module_path, PythonSymbolKind.MODULE, None, None)
+            self.deprecations.append(PythonDeprecation(symbol, message, None, node.lineno))
 
     def visit_Assign(self, node: ast.Assign) -> None:
         if len(node.targets) != 1:
@@ -179,7 +185,7 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
                         pairs.append((kw.arg, repl, kw.value.lineno))
             for old_name, repl, lineno in pairs:
                 message = f"{old_name} has been renamed to {repl}" if repl else f"{old_name} is deprecated"
-                self._add_deprecation(old_name, SymbolKind.FUNCTION, message, None, lineno)
+                self._add_deprecation(old_name, PythonSymbolKind.FUNCTION, message, None, lineno)
 
         # OctoPrint's curried decorator pattern:
         # ``name = deprecated("msg", since="...")(func)`` or
@@ -194,15 +200,15 @@ class _DeprecationASTVisitor(ast.NodeVisitor):
                     else (target.attr if isinstance(target, ast.Attribute) else "")
                 )
                 if name_id:
-                    self._add_deprecation(name_id, SymbolKind.FUNCTION, message, since, node.lineno)
+                    self._add_deprecation(name_id, PythonSymbolKind.FUNCTION, message, since, node.lineno)
 
 
 class GriffeDeprecationExtension(griffe.Extension):
     """Griffe extension that detects OctoPrint specific deprecation patterns during module loading.
 
     Attributes:
-        deprecations (list[Deprecation]): Accumulated ``Deprecation``
-            objects from all parsed modules.
+        deprecations (list[PythonDeprecation]): Deprecations detected in all
+            parsed modules.
 
     Examples:
         >>> ext = GriffeDeprecationExtension()

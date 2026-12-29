@@ -9,16 +9,16 @@ from packaging.version import Version
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from octoscanner.generator.analyzers.python.models import Deprecation
+    from octoscanner.generator.analyzers.python.models import PythonDeprecation
 
 
-def ref_earliest_since_map(deprecations: Iterable[Deprecation]) -> dict[str, str | None]:
+def ref_earliest_since_map(deprecations: Iterable[PythonDeprecation]) -> dict[str, str | None]:
     """Build a map of ref -> earliest ``since`` version.
 
     Keeps the earliest ``since`` when several deprecations have the same ref.
 
     Args:
-        deprecations (Iterable[Deprecation]): Deprecations, possibly several
+        deprecations (Iterable[PythonDeprecation]): Deprecations, possibly several
             with the same ref.
 
     Returns:
@@ -27,8 +27,8 @@ def ref_earliest_since_map(deprecations: Iterable[Deprecation]) -> dict[str, str
 
     Examples:
         >>> deprecations = [
-        ...     Deprecation(PythonSymbol("foo", SymbolKind.FUNCTION, "Cls", "mod"), "msg", "1.8.0", 1),
-        ...     Deprecation(PythonSymbol("foo", SymbolKind.FUNCTION, "Cls", "mod"), "msg", "1.6.0", 1),
+        ...     PythonDeprecation(PythonSymbol("foo", PythonSymbolKind.FUNCTION, "Cls", "mod"), "msg", "1.8.0", 1),
+        ...     PythonDeprecation(PythonSymbol("foo", PythonSymbolKind.FUNCTION, "Cls", "mod"), "msg", "1.6.0", 1),
         ... ]
         >>> refs = ref_earliest_since_map(deprecations)
         >>> refs["mod.Cls.foo"]

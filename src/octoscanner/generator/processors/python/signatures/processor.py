@@ -1,9 +1,9 @@
 """Generate Semgrep rules for OctoPrint members whose way of being called or accessed broke between versions.
 
 For every member present in two consecutive OctoPrint versions, code written
-against the older version is checked against the newer one, detecting the
-breakages listed in :class:`SignatureBreakageKind`. Each breakage is then restated
-for the latest OctoPrint version, which may have undone or changed it.
+against the older version is checked against the newer one. Each breakage found
+is then restated for the latest OctoPrint version, which may have undone or
+changed it.
 """
 
 from __future__ import annotations
