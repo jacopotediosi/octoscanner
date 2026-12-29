@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING
 from .deprecations_extractor import DEPRECATION_MESSAGE_RE
 from .models import JSMentionedNames
 from .tree_sitter_utils import (
+    IDENTIFIER_PATTERN,
     call_arguments,
-    callee_path,
+    callee_name,
     computed_string_prefix,
     is_name,
     node_text,
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
 _DISPATCH_FUNCTIONS = {"callViewModel": 1, "callViewModelIf": 1, "callViewModels": 1, "callViewModelsIf": 1}
 """Position of the name of the callback among the arguments of each function that calls a callback on viewmodels."""
 
-_NAME_RE = re.compile(r"^[A-Za-z_$][\w$]*$")
+_NAME_RE = re.compile(rf"^{IDENTIFIER_PATTERN}$")
 """Regex matching the strings that can be the name of a member, e.g. ``onStartup``."""
 
 
@@ -44,8 +45,7 @@ def extract_callbacks(trees: dict[str, Node]) -> dict[str, str | None]:
     for tree in trees.values():
         for node in walk(tree):
             # Get the name that a call passes to a function calling callbacks, e.g. `callViewModels(all, "onStartup")`
-            function = (callee_path(node) or [""])[-1] if node.type == "call_expression" else ""
-            position = _DISPATCH_FUNCTIONS.get(function)
+            position = _DISPATCH_FUNCTIONS.get(callee_name(node) or "")
             arguments = call_arguments(node) if position is not None else []
             name = string_value(arguments[position]) if position is not None and position < len(arguments) else None
             if name is None:

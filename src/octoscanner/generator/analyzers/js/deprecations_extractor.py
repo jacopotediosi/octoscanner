@@ -36,6 +36,7 @@ from .call_forms import condition_call_forms, conjoin_call_forms, negate_call_fo
 from .interpreter import MAX_CALL_DEPTH, Interpreter
 from .models import OCTOPRINT_CLIENT, OCTOPRINT_CLIENT_CLASS, JSCallForm, JSDeprecation, JSSymbol
 from .tree_sitter_utils import (
+    IDENTIFIER_PATTERN,
     body_statements,
     branch_statements,
     call_arguments,
@@ -80,7 +81,7 @@ _REMOVAL_RE = re.compile(
 )
 """Regex matching the version that a message gives for a planned removal, e.g. ``removed in OctoPrint 3.0.0``."""
 
-_DOTTED_NAME_PATTERN = r"`?([\w$]+(?:\.[\w$]+)*)(?:\([^()]*\))?`?"
+_DOTTED_NAME_PATTERN = rf"`?({IDENTIFIER_PATTERN}(?:\.{IDENTIFIER_PATTERN})*)(?:\([^()]*\))?`?"
 """Regex matching a dotted name in a message, e.g. ``OctoPrint.printer.initSd`` or ``foo()``, capturing the name."""
 
 _REPLACEMENT_RES = [

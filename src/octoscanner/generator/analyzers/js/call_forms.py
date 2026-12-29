@@ -9,7 +9,8 @@ from .models import JSArgumentType, JSCallForm, JSTypedArgument
 from .tree_sitter_utils import (
     argument_position,
     call_arguments,
-    callee_path,
+    callee_name,
+    expression_operator,
     is_arguments_length,
     node_text,
     required_child,
@@ -242,13 +243,13 @@ def condition_call_forms(condition: Node, parameters: list[str | None]) -> list[
         return [JSCallForm(min_arguments=1)]
 
     # Negate the call forms of a negated condition, e.g. `!_.isString(a)`
-    if condition.type == "unary_expression" and node_text(required_child(condition, "operator")) == "!":
+    if condition.type == "unary_expression" and expression_operator(condition) == "!":
         forms = condition_call_forms(required_child(condition, "argument"), parameters)
         return None if forms is None else negate_call_forms(forms)
 
     # Take a call of a type check on an argument, e.g. `_.isString(a)`
     if condition.type == "call_expression":
-        types = _TYPE_CHECK_FUNCTIONS.get((callee_path(condition) or [""])[-1])
+        types = _TYPE_CHECK_FUNCTIONS.get(callee_name(condition) or "")
         arguments = call_arguments(condition)
         form = _typed_argument_call_form(arguments[0], types, parameters) if types and len(arguments) == 1 else None
         return None if form is None else [form]
@@ -258,7 +259,7 @@ def condition_call_forms(condition: Node, parameters: list[str | None]) -> list[
         return None
 
     # Get the operator and the operands of the binary operation
-    operator = node_text(required_child(condition, "operator"))
+    operator = expression_operator(condition)
     left, right = required_child(condition, "left"), required_child(condition, "right")
 
     # Take any operation other than `&&` and `||` as a comparison, e.g. `arguments.length > 1`

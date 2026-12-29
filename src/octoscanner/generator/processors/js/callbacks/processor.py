@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
+from octoscanner.generator.analyzers.js.tree_sitter_utils import IDENTIFIER_PATTERN
 from octoscanner.generator.output import RuleGenerationRow, rule_generation_table, step_title
 from octoscanner.generator.pipeline_step import PipelineStep
 from octoscanner.generator.processors.js.models import JSCallbackRemoval
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from octoscanner.generator.analyzers.js.models import JSAnalysisResult
     from octoscanner.generator.pipeline_state import PipelineState
 
-_QUOTED_NAME_RE = re.compile(r"""["'`]([A-Za-z_$][\w$]*)["'`]""")
+_QUOTED_NAME_RE = re.compile(rf"""["'`]({IDENTIFIER_PATTERN})["'`]""")
 """Regex matching a name quoted in a message, e.g. ``"onBeforeWizardTabChange"``, capturing the name."""
 
 _DOCS_URL = "https://docs.octoprint.org/en/dev/plugins/viewmodels.html#sec-plugins-viewmodels-callbacks"

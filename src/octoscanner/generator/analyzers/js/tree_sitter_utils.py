@@ -201,6 +201,15 @@ _MEMBER_ACCESS_NODE_TYPES = {"member_expression", "subscript_expression"}
 _NAME_NODE_TYPES = {"identifier", "property_identifier", "shorthand_property_identifier"}
 """Node types of names, e.g. ``a`` and ``b`` in ``a.b``."""
 
+_VARIABLE_NODE_TYPES = {"identifier", "shorthand_property_identifier"}
+"""Node types of the uses of a variable, e.g. ``a`` in ``a.b`` and in ``{a}``."""
+
+IDENTIFIER_PATTERN = r"[A-Za-z_$][\w$]*"
+"""Regex pattern matching a JavaScript name, e.g. ``onStartup``."""
+
+_TYPE_CHECK_RE = re.compile(r"^is[A-Z]")
+"""Regex matching the names of the functions that check the type of a value, e.g. ``isString``."""
+
 _SWAPPED_COMPARISON_OPERATORS = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 """Operator of the same comparison with its operands swapped, e.g. ``>`` for ``<``, as ``2 < a`` is ``a > 2``."""
 
@@ -255,6 +264,42 @@ def is_name(node: Node) -> bool:
 
     """
     return node.type in _NAME_NODE_TYPES
+
+
+def is_variable(node: Node) -> bool:
+    """Return whether a syntax node is a use of a variable, e.g. ``a`` in ``a.b`` or in ``{a}``.
+
+    Args:
+        node (Node): Syntax node.
+
+    Returns:
+        bool: Whether ``node`` is the name of a variable.
+
+    Examples:
+        >>> expression = parse_js("a.b").named_children[0].named_children[0]
+        >>> [is_variable(node) for node in expression.named_children]
+        [True, False]
+
+    """
+    return node.type in _VARIABLE_NODE_TYPES
+
+
+def expression_operator(node: Node) -> str:
+    """Return the operator of a unary or binary expression.
+
+    Args:
+        node (Node): Syntax node of the expression.
+
+    Returns:
+        str: The operator, e.g. ``"!"`` or ``"==="``.
+
+    Examples:
+        >>> sources = ["!a", "a === b", "typeof a"]
+        >>> [expression_operator(parse_js(source).named_children[0].named_children[0]) for source in sources]
+        ['!', '===', 'typeof']
+
+    """
+    return node_text(required_child(node, "operator"))
 
 
 def strip_parentheses(node: Node) -> Node:
@@ -351,7 +396,7 @@ def typeof_operand(node: Node) -> Node | None:
         ('a', None)
 
     """
-    if node.type != "unary_expression" or node_text(required_child(node, "operator")) != "typeof":
+    if node.type != "unary_expression" or expression_operator(node) != "typeof":
         return None
     return required_child(node, "argument")
 
@@ -412,6 +457,44 @@ def callee_path(node: Node) -> list[str] | None:
     """
     node = strip_parentheses(node)
     return member_path(required_child(node, "function")) if node.type == "call_expression" else None
+
+
+def callee_name(node: Node) -> str | None:
+    """Return the name of the function that a call calls.
+
+    Args:
+        node (Node): Syntax node of an expression.
+
+    Returns:
+        str | None: Name of the function that ``node`` calls, e.g. ``"warn"`` for
+            ``console.warn("a")``, or ``None`` when ``node`` is not a call, or
+            when the function is not written as a chain of names.
+
+    Examples:
+        >>> callee_name(parse_js("console.warn('a')").named_children[0].named_children[0])
+        'warn'
+
+    """
+    path = callee_path(node)
+    return path[-1] if path else None
+
+
+def is_type_check(node: Node) -> bool:
+    """Return whether an expression calls a function that checks the type of a value, e.g. ``_.isString(a)``.
+
+    Args:
+        node (Node): Syntax node of the expression.
+
+    Returns:
+        bool: Whether ``node`` is a call of a function named as a type check.
+
+    Examples:
+        >>> sources = ["_.isString(a)", "isCustomThing(a)", "update(a)"]
+        >>> [is_type_check(parse_js(source).named_children[0].named_children[0]) for source in sources]
+        [True, True, False]
+
+    """
+    return _TYPE_CHECK_RE.match(callee_name(node) or "") is not None
 
 
 def object_properties(node: Node) -> dict[str, Node]:
@@ -563,7 +646,7 @@ def string_literals(node: Node) -> list[str]:
 
     """
     node = strip_parentheses(node)
-    if node.type == "binary_expression" and node_text(required_child(node, "operator")) == "+":
+    if node.type == "binary_expression" and expression_operator(node) == "+":
         return [*string_literals(required_child(node, "left")), *string_literals(required_child(node, "right"))]
     if node.type == "template_string":
         return [node_text(child) for child in node.named_children if child.type == "string_fragment"]
@@ -596,7 +679,7 @@ def computed_string_prefix(node: Node) -> str | None:
         return string_part_value(first) if first is not None and first.type == "string_fragment" else None
 
     # Get the text that a concatenation starts with, e.g. `"onEvent" + type`
-    while node.type == "binary_expression" and node_text(required_child(node, "operator")) == "+":
+    while node.type == "binary_expression" and expression_operator(node) == "+":
         node = strip_parentheses(required_child(node, "left"))
         if is_string(node):
             return string_value(node)
@@ -950,7 +1033,7 @@ def uses_variable(node: Node, name: str) -> bool:
             continue
 
         # Check whether the child is the variable itself
-        if child.type in {"identifier", "shorthand_property_identifier"} and node_text(child) == name:
+        if is_variable(child) and node_text(child) == name:
             return True
 
         # Check whether the code of the child uses the variable

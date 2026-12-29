@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING
 
 from .models import JSSignature
@@ -10,8 +9,9 @@ from .tree_sitter_utils import (
     ARGUMENTS_OBJECT,
     argument_position,
     call_arguments,
-    callee_path,
+    expression_operator,
     is_arguments_length,
+    is_type_check,
     node_text,
     own_nodes,
     parameter_names,
@@ -24,9 +24,6 @@ from .tree_sitter_utils import (
 
 if TYPE_CHECKING:
     from tree_sitter import Node
-
-_TYPE_CHECK_RE = re.compile(r"^is[A-Z]")
-"""Regex matching the names of the functions that check the type of a value, e.g. ``isString``."""
 
 
 def function_signature(function: Node) -> JSSignature:
@@ -81,10 +78,10 @@ def function_signature(function: Node) -> JSSignature:
         if operand is not None:
             # Check a `typeof` test, e.g. `typeof a === "string"`
             checked = [operand]
-        elif node.type == "binary_expression" and node_text(required_child(node, "operator")) == "instanceof":
+        elif node.type == "binary_expression" and expression_operator(node) == "instanceof":
             # Check an `instanceof` test, e.g. `a instanceof Array`
             checked = [required_child(node, "left")]
-        elif node.type == "call_expression" and _TYPE_CHECK_RE.match((callee_path(node) or [""])[-1]):
+        elif is_type_check(node):
             # Check a call of a type check, e.g. `_.isString(a)`
             checked = call_arguments(node)
         else:

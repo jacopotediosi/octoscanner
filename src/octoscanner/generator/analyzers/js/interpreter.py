@@ -28,11 +28,13 @@ from .tree_sitter_utils import (
     callee_path,
     declared_value,
     expression_body,
+    expression_operator,
     invoked_function,
     is_assignment,
     is_function,
     is_member_access,
     is_string,
+    is_variable,
     is_variable_declaration,
     leading_comment,
     line_number,
@@ -398,18 +400,18 @@ class Interpreter:
         # Evaluate names and members
         if kind == "this":
             return scope.this
-        if kind in {"identifier", "shorthand_property_identifier"}:
+        if is_variable(node):
             return self._evaluate_name(node_text(node), scope)
         if is_member_access(node):
             owner = self.evaluate(node.child_by_field_name("object"), scope)
             return self._member(owner, self._member_name(node, scope))
 
         # Evaluate operations
-        if kind == "unary_expression" and node_text(required_child(node, "operator")) == "!":
+        if kind == "unary_expression" and expression_operator(node) == "!":
             truth = truthiness(self.evaluate(node.child_by_field_name("argument"), scope))
             return UNKNOWN if truth is None else not truth
         if kind == "binary_expression":
-            operator = node_text(required_child(node, "operator"))
+            operator = expression_operator(node)
             return self._evaluate_binary(operator, required_child(node, "left"), required_child(node, "right"), scope)
         if kind == "ternary_expression":
             truth = truthiness(self.evaluate(node.child_by_field_name("condition"), scope))
