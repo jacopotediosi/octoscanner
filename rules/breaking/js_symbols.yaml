@@ -100,7 +100,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of the `printerSafetyCheckViewModel` viewmodel.
+    suggestion: Remove usage of the `printerSafetyCheckViewModel` viewmodel. If there
+      is no other way to support older OctoPrint versions, list it in `optional` instead
+      of `dependencies` and put `?.` after it wherever it is used.
     _ref: printerSafetyCheckViewModel
 - id: BRK-JS-SYM-0002
   message: '`backupViewModel.backupUploadButton` has been removed in OctoPrint 1.5.0.'
@@ -158,7 +160,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `backupViewModel.backupUploadButton`.
+    suggestion: Remove usage of `backupViewModel.backupUploadButton`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: backupViewModel.backupUploadButton
 - id: BRK-JS-SYM-0003
   message: '`coreWizardAclViewModel.decision` has been removed in OctoPrint 1.5.0.'
@@ -216,7 +220,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `coreWizardAclViewModel.decision`.
+    suggestion: Remove usage of `coreWizardAclViewModel.decision`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: coreWizardAclViewModel.decision
 - id: BRK-JS-SYM-0004
   message: '`coreWizardAclViewModel.keepAccessControl` has been removed in OctoPrint
@@ -275,7 +281,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `coreWizardAclViewModel.keepAccessControl`.
+    suggestion: Remove usage of `coreWizardAclViewModel.keepAccessControl`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardAclViewModel.keepAccessControl
 - id: BRK-JS-SYM-0005
   message: '`coreWizardAclViewModel.disableAccessControl` has been removed in OctoPrint
@@ -334,7 +342,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `coreWizardAclViewModel.disableAccessControl`.
+    suggestion: Remove usage of `coreWizardAclViewModel.disableAccessControl`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardAclViewModel.disableAccessControl
 - id: BRK-JS-SYM-0006
   message: '`coreWizardAclViewModel.onWizardFinish` has been removed in OctoPrint
@@ -393,7 +403,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `coreWizardAclViewModel.onWizardFinish`.
+    suggestion: Remove usage of `coreWizardAclViewModel.onWizardFinish`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardAclViewModel.onWizardFinish
 - id: BRK-JS-SYM-0007
   message: '`pluginManagerViewModel.notifications` has been removed in OctoPrint 1.5.0.'
@@ -451,7 +463,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `pluginManagerViewModel.notifications`.
+    suggestion: Remove usage of `pluginManagerViewModel.notifications`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel.notifications
 - id: BRK-JS-SYM-0008
   message: '`pluginManagerViewModel.invalidArchive` has been removed in OctoPrint
@@ -510,7 +524,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `pluginManagerViewModel.invalidArchive`.
+    suggestion: Remove usage of `pluginManagerViewModel.invalidArchive`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel.invalidArchive
 - id: BRK-JS-SYM-0009
   message: '`pluginManagerViewModel.enableArchiveInstall` has been removed in OctoPrint
@@ -569,7 +585,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `pluginManagerViewModel.enableArchiveInstall`.
+    suggestion: Remove usage of `pluginManagerViewModel.enableArchiveInstall`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel.enableArchiveInstall
 - id: BRK-JS-SYM-0010
   message: '`OctoPrint.plugins.printer_safety_check` has been removed in OctoPrint
@@ -620,7 +638,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `OctoPrint.plugins.printer_safety_check`.
+    suggestion: Remove usage of `OctoPrint.plugins.printer_safety_check`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.plugins.printer_safety_check
 - id: BRK-JS-SYM-0011
   message: '`OctoPrint.plugins.printer_safety_check.base` has been removed in OctoPrint
@@ -669,7 +689,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `OctoPrint.plugins.printer_safety_check.base`.
+    suggestion: Remove usage of `OctoPrint.plugins.printer_safety_check.base`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.plugins.printer_safety_check.base
 - id: BRK-JS-SYM-0012
   message: '`OctoPrint.plugins.printer_safety_check.get` has been removed in OctoPrint
@@ -718,7 +740,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `OctoPrint.plugins.printer_safety_check.get`.
+    suggestion: Remove usage of `OctoPrint.plugins.printer_safety_check.get`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.plugins.printer_safety_check.get
 - id: BRK-JS-SYM-0013
   message: '`printerSafetyCheckViewModel.loginState` has been removed in OctoPrint
@@ -777,7 +801,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.loginState`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.loginState`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.loginState
 - id: BRK-JS-SYM-0014
   message: '`printerSafetyCheckViewModel.printerState` has been removed in OctoPrint
@@ -836,7 +862,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.printerState`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.printerState`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.printerState
 - id: BRK-JS-SYM-0015
   message: '`printerSafetyCheckViewModel.access` has been removed in OctoPrint 1.5.0.'
@@ -894,7 +922,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.access`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.access`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.access
 - id: BRK-JS-SYM-0016
   message: '`printerSafetyCheckViewModel.warnings` has been removed in OctoPrint 1.5.0.'
@@ -952,7 +982,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.warnings`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.warnings`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.warnings
 - id: BRK-JS-SYM-0017
   message: '`printerSafetyCheckViewModel.requestData` has been removed in OctoPrint
@@ -1011,7 +1043,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.requestData`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.requestData`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.requestData
 - id: BRK-JS-SYM-0018
   message: '`printerSafetyCheckViewModel.fromResponse` has been removed in OctoPrint
@@ -1070,7 +1104,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.fromResponse`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.fromResponse`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.fromResponse
 - id: BRK-JS-SYM-0019
   message: '`printerSafetyCheckViewModel.onStartup` has been removed in OctoPrint
@@ -1129,7 +1165,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.onStartup`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.onStartup`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.onStartup
 - id: BRK-JS-SYM-0020
   message: '`printerSafetyCheckViewModel.onUserLoggedOut` has been removed in OctoPrint
@@ -1188,7 +1226,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.onUserLoggedOut`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.onUserLoggedOut`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.onUserLoggedOut
 - id: BRK-JS-SYM-0021
   message: '`printerSafetyCheckViewModel.onUserLoggedIn` has been removed in OctoPrint
@@ -1247,7 +1287,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `printerSafetyCheckViewModel.onUserLoggedIn`.
+    suggestion: Remove usage of `printerSafetyCheckViewModel.onUserLoggedIn`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.onUserLoggedIn
 - id: BRK-JS-SYM-0022
   message: '`printerSafetyCheckViewModel.onUserPermissionsChanged` has been removed
@@ -1307,6 +1349,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove usage of `printerSafetyCheckViewModel.onUserPermissionsChanged`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.onUserPermissionsChanged
 - id: BRK-JS-SYM-0023
   message: '`printerSafetyCheckViewModel.onDataUpdaterPluginMessage` has been removed
@@ -1366,6 +1410,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove usage of `printerSafetyCheckViewModel.onDataUpdaterPluginMessage`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: printerSafetyCheckViewModel.onDataUpdaterPluginMessage
 - id: BRK-JS-SYM-0024
   message: '`filesViewModel._handleDragOver` has been removed in OctoPrint 1.5.0.'
@@ -1423,7 +1469,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `filesViewModel._handleDragOver`.
+    suggestion: Remove usage of `filesViewModel._handleDragOver`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel._handleDragOver
 - id: BRK-JS-SYM-0025
   message: '`settingsViewModel.feature_gcodeViewer` has been removed in OctoPrint
@@ -1491,7 +1539,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `settingsViewModel.feature_gcodeViewer`.
+    suggestion: Remove usage of `settingsViewModel.feature_gcodeViewer`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_gcodeViewer
 - id: BRK-JS-SYM-0026
   message: '`settingsViewModel.feature_sizeThreshold` has been removed in OctoPrint
@@ -1559,7 +1609,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `settingsViewModel.feature_sizeThreshold`.
+    suggestion: Remove usage of `settingsViewModel.feature_sizeThreshold`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_sizeThreshold
 - id: BRK-JS-SYM-0027
   message: '`settingsViewModel.feature_mobileSizeThreshold` has been removed in OctoPrint
@@ -1627,7 +1679,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `settingsViewModel.feature_mobileSizeThreshold`.
+    suggestion: Remove usage of `settingsViewModel.feature_mobileSizeThreshold`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_mobileSizeThreshold
 - id: BRK-JS-SYM-0028
   message: '`settingsViewModel.feature_sizeThreshold_str` has been removed in OctoPrint
@@ -1695,7 +1749,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `settingsViewModel.feature_sizeThreshold_str`.
+    suggestion: Remove usage of `settingsViewModel.feature_sizeThreshold_str`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_sizeThreshold_str
 - id: BRK-JS-SYM-0029
   message: '`settingsViewModel.feature_mobileSizeThreshold_str` has been removed in
@@ -1764,6 +1820,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Remove usage of `settingsViewModel.feature_mobileSizeThreshold_str`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_mobileSizeThreshold_str
 - id: BRK-JS-SYM-0030
   message: '`settingsViewModel.serial_timeoutDetection` has been removed in OctoPrint
@@ -1831,7 +1889,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of `settingsViewModel.serial_timeoutDetection`.
+    suggestion: Remove usage of `settingsViewModel.serial_timeoutDetection`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutDetection
 - id: BRK-JS-SYM-0031
   message: '`loggingViewModel.configuredLoggersSorted` has been removed in OctoPrint
@@ -1890,7 +1950,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `loggingViewModel.configuredLoggersSorted`.
+    suggestion: Remove usage of `loggingViewModel.configuredLoggersSorted`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: loggingViewModel.configuredLoggersSorted
 - id: BRK-JS-SYM-0032
   message: '`pluginManagerViewModel.fromResponse` has been removed in OctoPrint 1.6.0.'
@@ -1948,7 +2010,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `pluginManagerViewModel.fromResponse`.
+    suggestion: Remove usage of `pluginManagerViewModel.fromResponse`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel.fromResponse
 - id: BRK-JS-SYM-0033
   message: '`pluginManagerViewModel._fromPluginsResponse` has been removed in OctoPrint
@@ -2007,7 +2071,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `pluginManagerViewModel._fromPluginsResponse`.
+    suggestion: Remove usage of `pluginManagerViewModel._fromPluginsResponse`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel._fromPluginsResponse
 - id: BRK-JS-SYM-0034
   message: '`pluginManagerViewModel._fromOrphanResponse` has been removed in OctoPrint
@@ -2066,7 +2132,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `pluginManagerViewModel._fromOrphanResponse`.
+    suggestion: Remove usage of `pluginManagerViewModel._fromOrphanResponse`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel._fromOrphanResponse
 - id: BRK-JS-SYM-0035
   message: '`pluginManagerViewModel._fromRepositoryResponse` has been removed in OctoPrint
@@ -2126,6 +2194,8 @@ rules:
     type: breaking
     since: 1.6.0
     suggestion: Remove usage of `pluginManagerViewModel._fromRepositoryResponse`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel._fromRepositoryResponse
 - id: BRK-JS-SYM-0036
   message: '`pluginManagerViewModel._fromPipResponse` has been removed in OctoPrint
@@ -2184,7 +2254,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `pluginManagerViewModel._fromPipResponse`.
+    suggestion: Remove usage of `pluginManagerViewModel._fromPipResponse`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel._fromPipResponse
 - id: BRK-JS-SYM-0037
   message: '`pluginManagerViewModel.dataDeferred` has been removed in OctoPrint 1.6.0.'
@@ -2242,7 +2314,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `pluginManagerViewModel.dataDeferred`.
+    suggestion: Remove usage of `pluginManagerViewModel.dataDeferred`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel.dataDeferred
 - id: BRK-JS-SYM-0038
   message: '`pluginManagerViewModel.requestData` has been removed in OctoPrint 1.6.0.'
@@ -2300,7 +2374,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Remove usage of `pluginManagerViewModel.requestData`.
+    suggestion: Remove usage of `pluginManagerViewModel.requestData`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: pluginManagerViewModel.requestData
 - id: BRK-JS-SYM-0039
   message: '`OctoPrint.files.pathForElement` was deprecated since OctoPrint 1.4.0
@@ -2349,7 +2425,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Use `OctoPrint.files.pathForEntry` instead.
+    suggestion: Use `OctoPrint.files.pathForEntry` instead. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.files.pathForElement
 - id: BRK-JS-SYM-0040
   message: '`OctoPrint.files.elementByPath` was deprecated since OctoPrint 1.4.0 and
@@ -2398,7 +2476,9 @@ rules:
   metadata:
     type: breaking
     since: 1.6.0
-    suggestion: Use `OctoPrint.files.entryForPath` instead.
+    suggestion: Use `OctoPrint.files.entryForPath` instead. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.files.elementByPath
 - id: BRK-JS-SYM-0041
   message: '`gcodeViewModel.reader_sortLayers` has been removed in OctoPrint 1.8.0.'
@@ -2456,7 +2536,9 @@ rules:
   metadata:
     type: breaking
     since: 1.8.0
-    suggestion: Remove usage of `gcodeViewModel.reader_sortLayers`.
+    suggestion: Remove usage of `gcodeViewModel.reader_sortLayers`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: gcodeViewModel.reader_sortLayers
 - id: BRK-JS-SYM-0042
   message: '`filesViewModel.highlightCurrentFilename` has been removed in OctoPrint
@@ -2515,7 +2597,9 @@ rules:
   metadata:
     type: breaking
     since: 1.8.0
-    suggestion: Remove usage of `filesViewModel.highlightCurrentFilename`.
+    suggestion: Remove usage of `filesViewModel.highlightCurrentFilename`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.highlightCurrentFilename
 - id: BRK-JS-SYM-0043
   message: '`filesViewModel.highlightFilename` has been removed in OctoPrint 1.8.0.'
@@ -2573,7 +2657,9 @@ rules:
   metadata:
     type: breaking
     since: 1.8.0
-    suggestion: Remove usage of `filesViewModel.highlightFilename`.
+    suggestion: Remove usage of `filesViewModel.highlightFilename`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.highlightFilename
 - id: BRK-JS-SYM-0044
   message: The `coreWizardWebcamViewModel` viewmodel has been removed in OctoPrint
@@ -2626,7 +2712,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of the `coreWizardWebcamViewModel` viewmodel.
+    suggestion: Remove usage of the `coreWizardWebcamViewModel` viewmodel. If there
+      is no other way to support older OctoPrint versions, list it in `optional` instead
+      of `dependencies` and put `?.` after it wherever it is used.
     _ref: coreWizardWebcamViewModel
 - id: BRK-JS-SYM-0045
   message: '`coreWizardWebcamViewModel.settingsViewModel` has been removed in OctoPrint
@@ -2685,7 +2773,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `coreWizardWebcamViewModel.settingsViewModel`.
+    suggestion: Remove usage of `coreWizardWebcamViewModel.settingsViewModel`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardWebcamViewModel.settingsViewModel
 - id: BRK-JS-SYM-0046
   message: '`coreWizardWebcamViewModel.required` has been removed in OctoPrint 1.9.0.'
@@ -2743,7 +2833,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `coreWizardWebcamViewModel.required`.
+    suggestion: Remove usage of `coreWizardWebcamViewModel.required`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardWebcamViewModel.required
 - id: BRK-JS-SYM-0047
   message: '`coreWizardWebcamViewModel.onWizardDetails` has been removed in OctoPrint
@@ -2802,7 +2894,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `coreWizardWebcamViewModel.onWizardDetails`.
+    suggestion: Remove usage of `coreWizardWebcamViewModel.onWizardDetails`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardWebcamViewModel.onWizardDetails
 - id: BRK-JS-SYM-0048
   message: '`coreWizardWebcamViewModel.onWizardFinish` has been removed in OctoPrint
@@ -2861,7 +2955,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `coreWizardWebcamViewModel.onWizardFinish`.
+    suggestion: Remove usage of `coreWizardWebcamViewModel.onWizardFinish`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardWebcamViewModel.onWizardFinish
 - id: BRK-JS-SYM-0049
   message: '`gcodeViewModel.errorCount` has been removed in OctoPrint 1.9.0.'
@@ -2919,7 +3015,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `gcodeViewModel.errorCount`.
+    suggestion: Remove usage of `gcodeViewModel.errorCount`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: gcodeViewModel.errorCount
 - id: BRK-JS-SYM-0050
   message: '`gcodeViewModel.showGCodeViewer` has been removed in OctoPrint 1.9.0.'
@@ -2977,7 +3075,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `gcodeViewModel.showGCodeViewer`.
+    suggestion: Remove usage of `gcodeViewModel.showGCodeViewer`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: gcodeViewModel.showGCodeViewer
 - id: BRK-JS-SYM-0051
   message: '`controlViewModel.webcamDisableTimeout` has been removed in OctoPrint
@@ -3036,7 +3136,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamDisableTimeout`.
+    suggestion: Remove usage of `controlViewModel.webcamDisableTimeout`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamDisableTimeout
 - id: BRK-JS-SYM-0052
   message: '`controlViewModel.webcamLoaded` has been removed in OctoPrint 1.9.0.'
@@ -3094,7 +3196,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamLoaded`.
+    suggestion: Remove usage of `controlViewModel.webcamLoaded`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamLoaded
 - id: BRK-JS-SYM-0053
   message: '`controlViewModel.webcamMjpgEnabled` has been removed in OctoPrint 1.9.0.'
@@ -3152,7 +3256,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamMjpgEnabled`.
+    suggestion: Remove usage of `controlViewModel.webcamMjpgEnabled`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamMjpgEnabled
 - id: BRK-JS-SYM-0054
   message: '`controlViewModel.webcamHlsEnabled` has been removed in OctoPrint 1.9.0.'
@@ -3210,7 +3316,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamHlsEnabled`.
+    suggestion: Remove usage of `controlViewModel.webcamHlsEnabled`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamHlsEnabled
 - id: BRK-JS-SYM-0055
   message: '`controlViewModel.webcamWebRTCEnabled` has been removed in OctoPrint 1.9.0.'
@@ -3268,7 +3376,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamWebRTCEnabled`.
+    suggestion: Remove usage of `controlViewModel.webcamWebRTCEnabled`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamWebRTCEnabled
 - id: BRK-JS-SYM-0056
   message: '`controlViewModel.webcamError` has been removed in OctoPrint 1.9.0.'
@@ -3326,7 +3436,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamError`.
+    suggestion: Remove usage of `controlViewModel.webcamError`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamError
 - id: BRK-JS-SYM-0057
   message: '`controlViewModel.webcamMuted` has been removed in OctoPrint 1.9.0.'
@@ -3384,7 +3496,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamMuted`.
+    suggestion: Remove usage of `controlViewModel.webcamMuted`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamMuted
 - id: BRK-JS-SYM-0058
   message: '`controlViewModel.webRTCPeerConnection` has been removed in OctoPrint
@@ -3443,7 +3557,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webRTCPeerConnection`.
+    suggestion: Remove usage of `controlViewModel.webRTCPeerConnection`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webRTCPeerConnection
 - id: BRK-JS-SYM-0059
   message: '`controlViewModel.webcamElementHls` has been removed in OctoPrint 1.9.0.'
@@ -3504,7 +3620,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementHls`.
+    suggestion: Remove usage of `controlViewModel.webcamElementHls`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementHls
 - id: BRK-JS-SYM-0060
   message: '`controlViewModel.webcamElementWebrtc` has been removed in OctoPrint 1.9.0.'
@@ -3564,7 +3682,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementWebrtc`.
+    suggestion: Remove usage of `controlViewModel.webcamElementWebrtc`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementWebrtc
 - id: BRK-JS-SYM-0061
   message: '`controlViewModel.webcamRatioClass` has been removed in OctoPrint 1.9.0.'
@@ -3622,7 +3742,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamRatioClass`.
+    suggestion: Remove usage of `controlViewModel.webcamRatioClass`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamRatioClass
 - id: BRK-JS-SYM-0062
   message: '`controlViewModel._getActiveWebcamVideoElement` has been removed in OctoPrint
@@ -3681,7 +3803,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._getActiveWebcamVideoElement`.
+    suggestion: Remove usage of `controlViewModel._getActiveWebcamVideoElement`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._getActiveWebcamVideoElement
 - id: BRK-JS-SYM-0063
   message: '`controlViewModel.launchWebcamPictureInPicture` has been removed in OctoPrint
@@ -3740,7 +3864,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.launchWebcamPictureInPicture`.
+    suggestion: Remove usage of `controlViewModel.launchWebcamPictureInPicture`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.launchWebcamPictureInPicture
 - id: BRK-JS-SYM-0064
   message: '`controlViewModel.launchWebcamFullscreen` has been removed in OctoPrint
@@ -3799,7 +3925,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.launchWebcamFullscreen`.
+    suggestion: Remove usage of `controlViewModel.launchWebcamFullscreen`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.launchWebcamFullscreen
 - id: BRK-JS-SYM-0065
   message: '`controlViewModel.toggleWebcamMute` has been removed in OctoPrint 1.9.0.'
@@ -3857,7 +3985,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.toggleWebcamMute`.
+    suggestion: Remove usage of `controlViewModel.toggleWebcamMute`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.toggleWebcamMute
 - id: BRK-JS-SYM-0066
   message: '`controlViewModel._disableWebcam` has been removed in OctoPrint 1.9.0.'
@@ -3915,7 +4045,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._disableWebcam`.
+    suggestion: Remove usage of `controlViewModel._disableWebcam`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._disableWebcam
 - id: BRK-JS-SYM-0067
   message: '`controlViewModel._enableWebcam` has been removed in OctoPrint 1.9.0.'
@@ -3973,7 +4105,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._enableWebcam`.
+    suggestion: Remove usage of `controlViewModel._enableWebcam`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._enableWebcam
 - id: BRK-JS-SYM-0068
   message: '`controlViewModel.onWebcamLoaded` has been removed in OctoPrint 1.9.0.'
@@ -4031,7 +4165,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.onWebcamLoaded`.
+    suggestion: Remove usage of `controlViewModel.onWebcamLoaded`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onWebcamLoaded
 - id: BRK-JS-SYM-0069
   message: '`controlViewModel.onWebcamErrored` has been removed in OctoPrint 1.9.0.'
@@ -4089,7 +4225,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.onWebcamErrored`.
+    suggestion: Remove usage of `controlViewModel.onWebcamErrored`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onWebcamErrored
 - id: BRK-JS-SYM-0070
   message: '`controlViewModel.onTabChange` has been removed in OctoPrint 1.9.0.'
@@ -4147,7 +4285,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.onTabChange`.
+    suggestion: Remove usage of `controlViewModel.onTabChange`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onTabChange
 - id: BRK-JS-SYM-0071
   message: '`controlViewModel.syncWebcamElements` has been removed in OctoPrint 1.9.0.'
@@ -4205,7 +4345,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.syncWebcamElements`.
+    suggestion: Remove usage of `controlViewModel.syncWebcamElements`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.syncWebcamElements
 - id: BRK-JS-SYM-0072
   message: '`controlViewModel.onStartup` has been removed in OctoPrint 1.9.0.'
@@ -4263,7 +4405,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.onStartup`.
+    suggestion: Remove usage of `controlViewModel.onStartup`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onStartup
 - id: BRK-JS-SYM-0073
   message: '`controlViewModel._switchToMjpgWebcam` has been removed in OctoPrint 1.9.0.'
@@ -4321,7 +4465,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._switchToMjpgWebcam`.
+    suggestion: Remove usage of `controlViewModel._switchToMjpgWebcam`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._switchToMjpgWebcam
 - id: BRK-JS-SYM-0074
   message: '`controlViewModel._switchToHlsWebcam` has been removed in OctoPrint 1.9.0.'
@@ -4379,7 +4525,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._switchToHlsWebcam`.
+    suggestion: Remove usage of `controlViewModel._switchToHlsWebcam`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._switchToHlsWebcam
 - id: BRK-JS-SYM-0075
   message: '`controlViewModel._switchToWebRTCWebcam` has been removed in OctoPrint
@@ -4438,7 +4586,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._switchToWebRTCWebcam`.
+    suggestion: Remove usage of `controlViewModel._switchToWebRTCWebcam`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._switchToWebRTCWebcam
 - id: BRK-JS-SYM-0076
   message: '`controlViewModel._updateVideoTagWebcamLayout` has been removed in OctoPrint
@@ -4497,7 +4647,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel._updateVideoTagWebcamLayout`.
+    suggestion: Remove usage of `controlViewModel._updateVideoTagWebcamLayout`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._updateVideoTagWebcamLayout
 - id: BRK-JS-SYM-0077
   message: '`controlViewModel.webcamElementHls.onresize` has been removed in OctoPrint
@@ -4557,7 +4709,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementHls.onresize`.
+    suggestion: Remove usage of `controlViewModel.webcamElementHls.onresize`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementHls.onresize
 - id: BRK-JS-SYM-0078
   message: '`controlViewModel.webcamElementHls.src` has been removed in OctoPrint
@@ -4617,7 +4771,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementHls.src`.
+    suggestion: Remove usage of `controlViewModel.webcamElementHls.src`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementHls.src
 - id: BRK-JS-SYM-0079
   message: '`controlViewModel.hls` has been removed in OctoPrint 1.9.0.'
@@ -4675,7 +4831,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.hls`.
+    suggestion: Remove usage of `controlViewModel.hls`. If there is no other way to
+      support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: controlViewModel.hls
 - id: BRK-JS-SYM-0080
   message: '`controlViewModel.webcamElementWebrtc.onresize` has been removed in OctoPrint
@@ -4735,7 +4893,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementWebrtc.onresize`.
+    suggestion: Remove usage of `controlViewModel.webcamElementWebrtc.onresize`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementWebrtc.onresize
 - id: BRK-JS-SYM-0081
   message: '`controlViewModel.webcamElementWebrtc.muted` has been removed in OctoPrint
@@ -4795,7 +4955,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementWebrtc.muted`.
+    suggestion: Remove usage of `controlViewModel.webcamElementWebrtc.muted`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementWebrtc.muted
 - id: BRK-JS-SYM-0082
   message: '`controlViewModel.webcamElementHls.muted` has been removed in OctoPrint
@@ -4855,7 +5017,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `controlViewModel.webcamElementHls.muted`.
+    suggestion: Remove usage of `controlViewModel.webcamElementHls.muted`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.webcamElementHls.muted
 - id: BRK-JS-SYM-0083
   message: '`filesViewModel._focus` has been removed in OctoPrint 1.9.0.'
@@ -4913,7 +5077,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `filesViewModel._focus`.
+    suggestion: Remove usage of `filesViewModel._focus`. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: filesViewModel._focus
 - id: BRK-JS-SYM-0084
   message: '`filesViewModel._handleUploadAlways` has been removed in OctoPrint 1.9.0.'
@@ -4971,7 +5137,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `filesViewModel._handleUploadAlways`.
+    suggestion: Remove usage of `filesViewModel._handleUploadAlways`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel._handleUploadAlways
 - id: BRK-JS-SYM-0085
   message: '`settingsViewModel.webcam_available_ratios` has been removed in OctoPrint
@@ -5039,7 +5207,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.webcam_available_ratios`.
+    suggestion: Remove usage of `settingsViewModel.webcam_available_ratios`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.webcam_available_ratios
 - id: BRK-JS-SYM-0086
   message: '`settingsViewModel.folder_timelapseTmp` has been removed in OctoPrint
@@ -5107,7 +5277,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.folder_timelapseTmp`.
+    suggestion: Remove usage of `settingsViewModel.folder_timelapseTmp`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.folder_timelapseTmp
 - id: BRK-JS-SYM-0087
   message: '`settingsViewModel.folder_logs` has been removed in OctoPrint 1.9.0.'
@@ -5174,7 +5346,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.folder_logs`.
+    suggestion: Remove usage of `settingsViewModel.folder_logs`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.folder_logs
 - id: BRK-JS-SYM-0088
   message: '`settingsViewModel.webcam_streamUrlEscaped` has been removed in OctoPrint
@@ -5242,7 +5416,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.webcam_streamUrlEscaped`.
+    suggestion: Remove usage of `settingsViewModel.webcam_streamUrlEscaped`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.webcam_streamUrlEscaped
 - id: BRK-JS-SYM-0089
   message: '`settingsViewModel.webcam_streamType` has been removed in OctoPrint 1.9.0.'
@@ -5309,7 +5485,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.webcam_streamType`.
+    suggestion: Remove usage of `settingsViewModel.webcam_streamType`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.webcam_streamType
 - id: BRK-JS-SYM-0090
   message: '`settingsViewModel.webcam_streamValid` has been removed in OctoPrint 1.9.0.'
@@ -5376,7 +5554,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.webcam_streamValid`.
+    suggestion: Remove usage of `settingsViewModel.webcam_streamValid`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.webcam_streamValid
 - id: BRK-JS-SYM-0091
   message: '`settingsViewModel.testWebcamStreamUrlBusy` has been removed in OctoPrint
@@ -5444,7 +5624,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.testWebcamStreamUrlBusy`.
+    suggestion: Remove usage of `settingsViewModel.testWebcamStreamUrlBusy`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.testWebcamStreamUrlBusy
 - id: BRK-JS-SYM-0092
   message: '`settingsViewModel.testWebcamStreamUrl` has been removed in OctoPrint
@@ -5512,7 +5694,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.testWebcamStreamUrl`.
+    suggestion: Remove usage of `settingsViewModel.testWebcamStreamUrl`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.testWebcamStreamUrl
 - id: BRK-JS-SYM-0093
   message: '`settingsViewModel.testWebcamSnapshotUrlBusy` has been removed in OctoPrint
@@ -5580,7 +5764,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.testWebcamSnapshotUrlBusy`.
+    suggestion: Remove usage of `settingsViewModel.testWebcamSnapshotUrlBusy`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.testWebcamSnapshotUrlBusy
 - id: BRK-JS-SYM-0094
   message: '`settingsViewModel.testWebcamSnapshotUrl` has been removed in OctoPrint
@@ -5648,7 +5834,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `settingsViewModel.testWebcamSnapshotUrl`.
+    suggestion: Remove usage of `settingsViewModel.testWebcamSnapshotUrl`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.testWebcamSnapshotUrl
 - id: BRK-JS-SYM-0095
   message: '`temperatureViewModel.marking_props` has been removed in OctoPrint 1.9.0.'
@@ -5711,7 +5899,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props
 - id: BRK-JS-SYM-0096
   message: '`temperatureViewModel.marking_props.print` has been removed in OctoPrint
@@ -5773,7 +5963,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.print`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.print`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.print
 - id: BRK-JS-SYM-0097
   message: '`temperatureViewModel.marking_props.print.label` has been removed in OctoPrint
@@ -5834,6 +6026,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.print.label`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.print.label
 - id: BRK-JS-SYM-0098
   message: '`temperatureViewModel.marking_props.print.color` has been removed in OctoPrint
@@ -5894,6 +6088,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.print.color`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.print.color
 - id: BRK-JS-SYM-0099
   message: '`temperatureViewModel.marking_props.pause` has been removed in OctoPrint
@@ -5955,7 +6151,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.pause`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.pause`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.pause
 - id: BRK-JS-SYM-0100
   message: '`temperatureViewModel.marking_props.pause.label` has been removed in OctoPrint
@@ -6016,6 +6214,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.pause.label`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.pause.label
 - id: BRK-JS-SYM-0101
   message: '`temperatureViewModel.marking_props.pause.color` has been removed in OctoPrint
@@ -6076,6 +6276,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.pause.color`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.pause.color
 - id: BRK-JS-SYM-0102
   message: '`temperatureViewModel.marking_props.resume` has been removed in OctoPrint
@@ -6137,7 +6339,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.resume`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.resume`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.resume
 - id: BRK-JS-SYM-0103
   message: '`temperatureViewModel.marking_props.resume.label` has been removed in
@@ -6198,6 +6402,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.resume.label`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.resume.label
 - id: BRK-JS-SYM-0104
   message: '`temperatureViewModel.marking_props.resume.color` has been removed in
@@ -6258,6 +6464,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.resume.color`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.resume.color
 - id: BRK-JS-SYM-0105
   message: '`temperatureViewModel.marking_props.cancel` has been removed in OctoPrint
@@ -6319,7 +6527,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.cancel`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.cancel`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.cancel
 - id: BRK-JS-SYM-0106
   message: '`temperatureViewModel.marking_props.cancel.label` has been removed in
@@ -6380,6 +6590,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.cancel.label`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.cancel.label
 - id: BRK-JS-SYM-0107
   message: '`temperatureViewModel.marking_props.cancel.color` has been removed in
@@ -6440,6 +6652,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of `temperatureViewModel.marking_props.cancel.color`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.cancel.color
 - id: BRK-JS-SYM-0108
   message: '`temperatureViewModel.marking_props.done` has been removed in OctoPrint
@@ -6501,7 +6715,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.done`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.done`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.done
 - id: BRK-JS-SYM-0109
   message: '`temperatureViewModel.marking_props.done.label` has been removed in OctoPrint
@@ -6561,7 +6777,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.done.label`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.done.label`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.done.label
 - id: BRK-JS-SYM-0110
   message: '`temperatureViewModel.marking_props.done.color` has been removed in OctoPrint
@@ -6621,7 +6839,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of `temperatureViewModel.marking_props.done.color`.
+    suggestion: Remove usage of `temperatureViewModel.marking_props.done.color`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: temperatureViewModel.marking_props.done.color
 - id: BRK-JS-SYM-0111
   message: '`filesViewModel.onEventSettingsUpdated` has been removed in OctoPrint
@@ -6680,7 +6900,9 @@ rules:
   metadata:
     type: breaking
     since: 1.10.0
-    suggestion: Remove usage of `filesViewModel.onEventSettingsUpdated`.
+    suggestion: Remove usage of `filesViewModel.onEventSettingsUpdated`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.onEventSettingsUpdated
 - id: BRK-JS-SYM-0112
   message: '`controlViewModel.onEventSettingsUpdated` has been removed in OctoPrint
@@ -6739,7 +6961,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `controlViewModel.onEventSettingsUpdated`.
+    suggestion: Remove usage of `controlViewModel.onEventSettingsUpdated`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onEventSettingsUpdated
 - id: BRK-JS-SYM-0113
   message: '`controlViewModel.requestData` has been removed in OctoPrint 1.11.0.'
@@ -6797,7 +7021,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `controlViewModel.requestData`.
+    suggestion: Remove usage of `controlViewModel.requestData`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.requestData
 - id: BRK-JS-SYM-0114
   message: '`controlViewModel._fromResponse` has been removed in OctoPrint 1.11.0.'
@@ -6855,7 +7081,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `controlViewModel._fromResponse`.
+    suggestion: Remove usage of `controlViewModel._fromResponse`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: controlViewModel._fromResponse
 - id: BRK-JS-SYM-0115
   message: '`controlViewModel.onUserLoggedOut` has been removed in OctoPrint 1.11.0.'
@@ -6913,7 +7141,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `controlViewModel.onUserLoggedOut`.
+    suggestion: Remove usage of `controlViewModel.onUserLoggedOut`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onUserLoggedOut
 - id: BRK-JS-SYM-0116
   message: '`controlViewModel.onUserLoggedIn` has been removed in OctoPrint 1.11.0.'
@@ -6971,7 +7201,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `controlViewModel.onUserLoggedIn`.
+    suggestion: Remove usage of `controlViewModel.onUserLoggedIn`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onUserLoggedIn
 - id: BRK-JS-SYM-0117
   message: '`controlViewModel.onUserPermissionsChanged` has been removed in OctoPrint
@@ -7030,7 +7262,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `controlViewModel.onUserPermissionsChanged`.
+    suggestion: Remove usage of `controlViewModel.onUserPermissionsChanged`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: controlViewModel.onUserPermissionsChanged
 - id: BRK-JS-SYM-0118
   message: '`settingsViewModel.reauthenticationTimeout` has been removed in OctoPrint
@@ -7098,7 +7332,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `settingsViewModel.reauthenticationTimeout`.
+    suggestion: Remove usage of `settingsViewModel.reauthenticationTimeout`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.reauthenticationTimeout
 - id: BRK-JS-SYM-0119
   message: '`systemViewModel._startupNotification` has been removed in OctoPrint 1.11.0.'
@@ -7156,7 +7392,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove usage of `systemViewModel._startupNotification`.
+    suggestion: Remove usage of `systemViewModel._startupNotification`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: systemViewModel._startupNotification
 - id: BRK-JS-SYM-0120
   message: The `coreWizardPluginBlacklistViewModel` viewmodel has been removed in
@@ -7210,6 +7448,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of the `coreWizardPluginBlacklistViewModel` viewmodel.
+      If there is no other way to support older OctoPrint versions, list it in `optional`
+      instead of `dependencies` and put `?.` after it wherever it is used.
     _ref: coreWizardPluginBlacklistViewModel
 - id: BRK-JS-SYM-0121
   message: The `usersViewModel` viewmodel has been removed in OctoPrint 2.0.0.
@@ -7260,7 +7500,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users` instead.
+    suggestion: Use `accessViewModel.users` instead. If there is no other way to support
+      older OctoPrint versions, list it in `optional` instead of `dependencies` and
+      put `?.` after it wherever it is used.
     _ref: usersViewModel
 - id: BRK-JS-SYM-0122
   message: '`coreWizardPluginBlacklistViewModel.settingsViewModel` has been removed
@@ -7320,6 +7562,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.settingsViewModel`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.settingsViewModel
 - id: BRK-JS-SYM-0123
   message: '`coreWizardPluginBlacklistViewModel.setup` has been removed in OctoPrint
@@ -7378,7 +7622,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.setup`.
+    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.setup`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.setup
 - id: BRK-JS-SYM-0124
   message: '`coreWizardPluginBlacklistViewModel.decision` has been removed in OctoPrint
@@ -7437,7 +7683,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.decision`.
+    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.decision`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.decision
 - id: BRK-JS-SYM-0125
   message: '`coreWizardPluginBlacklistViewModel.required` has been removed in OctoPrint
@@ -7496,7 +7744,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.required`.
+    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.required`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.required
 - id: BRK-JS-SYM-0126
   message: '`coreWizardPluginBlacklistViewModel.active` has been removed in OctoPrint
@@ -7555,7 +7805,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.active`.
+    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.active`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.active
 - id: BRK-JS-SYM-0127
   message: '`coreWizardPluginBlacklistViewModel.enablePluginBlacklist` has been removed
@@ -7615,6 +7867,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.enablePluginBlacklist`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.enablePluginBlacklist
 - id: BRK-JS-SYM-0128
   message: '`coreWizardPluginBlacklistViewModel.disablePluginBlacklist` has been removed
@@ -7674,6 +7928,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.disablePluginBlacklist`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.disablePluginBlacklist
 - id: BRK-JS-SYM-0129
   message: '`coreWizardPluginBlacklistViewModel.onBeforeWizardTabChange` has been
@@ -7733,6 +7989,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.onBeforeWizardTabChange`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.onBeforeWizardTabChange
 - id: BRK-JS-SYM-0130
   message: '`coreWizardPluginBlacklistViewModel.onBeforeWizardFinish` has been removed
@@ -7792,6 +8050,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.onBeforeWizardFinish`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.onBeforeWizardFinish
 - id: BRK-JS-SYM-0131
   message: '`coreWizardPluginBlacklistViewModel.onWizardDetails` has been removed
@@ -7851,6 +8111,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel.onWizardDetails`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel.onWizardDetails
 - id: BRK-JS-SYM-0132
   message: '`coreWizardPluginBlacklistViewModel._showDecisionNeededDialog` has been
@@ -7910,6 +8172,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `coreWizardPluginBlacklistViewModel._showDecisionNeededDialog`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel._showDecisionNeededDialog
 - id: BRK-JS-SYM-0133
   message: '`coreWizardPluginBlacklistViewModel._sendData` has been removed in OctoPrint
@@ -7968,7 +8232,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel._sendData`.
+    suggestion: Remove usage of `coreWizardPluginBlacklistViewModel._sendData`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: coreWizardPluginBlacklistViewModel._sendData
 - id: BRK-JS-SYM-0134
   message: '`gcodeViewModel.loadedFilepath` has been removed in OctoPrint 2.0.0.'
@@ -8026,7 +8292,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `gcodeViewModel.loadedFilepath`.
+    suggestion: Remove usage of `gcodeViewModel.loadedFilepath`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: gcodeViewModel.loadedFilepath
 - id: BRK-JS-SYM-0135
   message: '`OctoPrint.logs` has been removed in OctoPrint 2.0.0.'
@@ -8079,7 +8347,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.plugins.logging` instead.
+    suggestion: Use `OctoPrint.plugins.logging` instead. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.logs
 - id: BRK-JS-SYM-0136
   message: '`OctoPrint.logs.base` has been removed in OctoPrint 2.0.0.'
@@ -8127,7 +8397,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `OctoPrint.logs.base`.
+    suggestion: Remove usage of `OctoPrint.logs.base`. If there is no other way to
+      support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.logs.base
 - id: BRK-JS-SYM-0137
   message: '`OctoPrint.logs.wrapped` has been removed in OctoPrint 2.0.0.'
@@ -8175,7 +8447,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `OctoPrint.logs.wrapped`.
+    suggestion: Remove usage of `OctoPrint.logs.wrapped`. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.logs.wrapped
 - id: BRK-JS-SYM-0138
   message: '`OctoPrint.logs.list` was deprecated since OctoPrint 1.3.7 and has been
@@ -8224,7 +8498,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.plugins.logging.listLogs` instead.
+    suggestion: Use `OctoPrint.plugins.logging.listLogs` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.logs.list
 - id: BRK-JS-SYM-0139
   message: '`OctoPrint.logs.delete` was deprecated since OctoPrint 1.3.7 and has been
@@ -8273,7 +8549,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.plugins.logging.deleteLog` instead.
+    suggestion: Use `OctoPrint.plugins.logging.deleteLog` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.logs.delete
 - id: BRK-JS-SYM-0140
   message: '`OctoPrint.logs.download` was deprecated since OctoPrint 1.3.7 and has
@@ -8322,7 +8600,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.plugins.logging.downloadLog` instead.
+    suggestion: Use `OctoPrint.plugins.logging.downloadLog` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.logs.download
 - id: BRK-JS-SYM-0141
   message: '`loggingViewModel.serialLogEnabled` has been removed in OctoPrint 2.0.0.'
@@ -8380,7 +8660,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `loggingViewModel.serialLogEnabled`.
+    suggestion: Remove usage of `loggingViewModel.serialLogEnabled`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: loggingViewModel.serialLogEnabled
 - id: BRK-JS-SYM-0142
   message: '`loggingViewModel.serialLogWarning` has been removed in OctoPrint 2.0.0.'
@@ -8438,7 +8720,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `loggingViewModel.serialLogWarning`.
+    suggestion: Remove usage of `loggingViewModel.serialLogWarning`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: loggingViewModel.serialLogWarning
 - id: BRK-JS-SYM-0143
   message: '`loggingViewModel.fromSerialLogResponse` has been removed in OctoPrint
@@ -8497,7 +8781,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `loggingViewModel.fromSerialLogResponse`.
+    suggestion: Remove usage of `loggingViewModel.fromSerialLogResponse`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: loggingViewModel.fromSerialLogResponse
 - id: BRK-JS-SYM-0144
   message: '`loggingViewModel.serialLogPopoverContent` has been removed in OctoPrint
@@ -8556,7 +8842,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `loggingViewModel.serialLogPopoverContent`.
+    suggestion: Remove usage of `loggingViewModel.serialLogPopoverContent`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: loggingViewModel.serialLogPopoverContent
 - id: BRK-JS-SYM-0145
   message: '`OctoPrint.plugins.pluginmanager.get` was deprecated since OctoPrint 1.6.0
@@ -8605,7 +8893,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `OctoPrint.plugins.pluginmanager.get`.
+    suggestion: Remove usage of `OctoPrint.plugins.pluginmanager.get`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.plugins.pluginmanager.get
 - id: BRK-JS-SYM-0146
   message: '`OctoPrint.plugins.pluginmanager.getWithRefresh` was deprecated since
@@ -8655,6 +8945,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `OctoPrint.plugins.pluginmanager.getWithRefresh`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.plugins.pluginmanager.getWithRefresh
 - id: BRK-JS-SYM-0147
   message: '`OctoPrint.plugins.pluginmanager.getWithoutRefresh` was deprecated since
@@ -8706,6 +8998,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `OctoPrint.plugins.pluginmanager.getWithoutRefresh`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.plugins.pluginmanager.getWithoutRefresh
 - id: BRK-JS-SYM-0148
   message: '`uploadmanagerViewModel.enableUploadSD` has been removed in OctoPrint
@@ -8764,7 +9058,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `uploadmanagerViewModel.enableUploadSD`.
+    suggestion: Remove usage of `uploadmanagerViewModel.enableUploadSD`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: uploadmanagerViewModel.enableUploadSD
 - id: BRK-JS-SYM-0149
   message: '`uploadmanagerViewModel.uploadSD` has been removed in OctoPrint 2.0.0.'
@@ -8822,7 +9118,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `uploadmanagerViewModel.uploadSD`.
+    suggestion: Remove usage of `uploadmanagerViewModel.uploadSD`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: uploadmanagerViewModel.uploadSD
 - id: BRK-JS-SYM-0150
   message: '`OctoPrintClient.deprecatedMethod` has been removed in OctoPrint 2.0.0.'
@@ -8870,7 +9168,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `OctoPrintClient.deprecatedMethod`.
+    suggestion: Remove usage of `OctoPrintClient.deprecatedMethod`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrintClient.deprecatedMethod
 - id: BRK-JS-SYM-0151
   message: '`OctoPrint.users` has been removed in OctoPrint 2.0.0.'
@@ -8929,7 +9229,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users` instead.
+    suggestion: Use `OctoPrint.access.users` instead. If there is no other way to
+      support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.users
 - id: BRK-JS-SYM-0152
   message: '`OctoPrint.users.base` has been removed in OctoPrint 2.0.0.'
@@ -8977,7 +9279,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `OctoPrint.users.base`.
+    suggestion: Remove usage of `OctoPrint.users.base`. If there is no other way to
+      support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.users.base
 - id: BRK-JS-SYM-0153
   message: '`OctoPrint.users.list` was deprecated since OctoPrint 1.4.0 and has been
@@ -9026,7 +9330,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.list` instead.
+    suggestion: Use `OctoPrint.access.users.list` instead. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.users.list
 - id: BRK-JS-SYM-0154
   message: '`OctoPrint.users.add` was deprecated since OctoPrint 1.4.0 and has been
@@ -9075,7 +9381,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.add` instead.
+    suggestion: Use `OctoPrint.access.users.add` instead. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.users.add
 - id: BRK-JS-SYM-0155
   message: '`OctoPrint.users.get` was deprecated since OctoPrint 1.4.0 and has been
@@ -9124,7 +9432,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.get` instead.
+    suggestion: Use `OctoPrint.access.users.get` instead. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: OctoPrint.users.get
 - id: BRK-JS-SYM-0156
   message: '`OctoPrint.users.update` was deprecated since OctoPrint 1.4.0 and has
@@ -9173,7 +9483,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.update` instead.
+    suggestion: Use `OctoPrint.access.users.update` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.update
 - id: BRK-JS-SYM-0157
   message: '`OctoPrint.users.delete` was deprecated since OctoPrint 1.4.0 and has
@@ -9222,7 +9534,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.delete` instead.
+    suggestion: Use `OctoPrint.access.users.delete` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.delete
 - id: BRK-JS-SYM-0158
   message: '`OctoPrint.users.changePassword` was deprecated since OctoPrint 1.4.0
@@ -9271,7 +9585,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.changePassword` instead.
+    suggestion: Use `OctoPrint.access.users.changePassword` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.changePassword
 - id: BRK-JS-SYM-0159
   message: '`OctoPrint.users.generateApiKey` was deprecated since OctoPrint 1.4.0
@@ -9320,7 +9636,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.generateApiKey` instead.
+    suggestion: Use `OctoPrint.access.users.generateApiKey` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.generateApiKey
 - id: BRK-JS-SYM-0160
   message: '`OctoPrint.users.resetApiKey` was deprecated since OctoPrint 1.4.0 and
@@ -9369,7 +9687,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.resetApiKey` instead.
+    suggestion: Use `OctoPrint.access.users.resetApiKey` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.resetApiKey
 - id: BRK-JS-SYM-0161
   message: '`OctoPrint.users.getSettings` was deprecated since OctoPrint 1.4.0 and
@@ -9418,7 +9738,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.getSettings` instead.
+    suggestion: Use `OctoPrint.access.users.getSettings` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.getSettings
 - id: BRK-JS-SYM-0162
   message: '`OctoPrint.users.saveSettings` was deprecated since OctoPrint 1.4.0 and
@@ -9467,7 +9789,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `OctoPrint.access.users.saveSettings` instead.
+    suggestion: Use `OctoPrint.access.users.saveSettings` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.users.saveSettings
 - id: BRK-JS-SYM-0163
   message: '`connectionViewModel.portOptionsFetched` has been removed in OctoPrint
@@ -9526,7 +9850,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.portOptionsFetched`.
+    suggestion: Remove usage of `connectionViewModel.portOptionsFetched`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.portOptionsFetched
 - id: BRK-JS-SYM-0164
   message: '`connectionViewModel.portOptions` has been removed in OctoPrint 2.0.0.'
@@ -9584,7 +9910,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.portOptions`.
+    suggestion: Remove usage of `connectionViewModel.portOptions`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.portOptions
 - id: BRK-JS-SYM-0165
   message: '`connectionViewModel.baudrateOptions` has been removed in OctoPrint 2.0.0.'
@@ -9642,7 +9970,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.baudrateOptions`.
+    suggestion: Remove usage of `connectionViewModel.baudrateOptions`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.baudrateOptions
 - id: BRK-JS-SYM-0166
   message: '`connectionViewModel.printerOptions` has been removed in OctoPrint 2.0.0.'
@@ -9700,7 +10030,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.printerOptions`.
+    suggestion: Remove usage of `connectionViewModel.printerOptions`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.printerOptions
 - id: BRK-JS-SYM-0167
   message: '`connectionViewModel.selectedPort` has been removed in OctoPrint 2.0.0.'
@@ -9758,7 +10090,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.selectedPort`.
+    suggestion: Remove usage of `connectionViewModel.selectedPort`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.selectedPort
 - id: BRK-JS-SYM-0168
   message: '`connectionViewModel.selectedBaudrate` has been removed in OctoPrint 2.0.0.'
@@ -9816,7 +10150,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.selectedBaudrate`.
+    suggestion: Remove usage of `connectionViewModel.selectedBaudrate`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.selectedBaudrate
 - id: BRK-JS-SYM-0169
   message: '`connectionViewModel.selectedPrinter` has been removed in OctoPrint 2.0.0.'
@@ -9874,7 +10210,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.selectedPrinter`.
+    suggestion: Remove usage of `connectionViewModel.selectedPrinter`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.selectedPrinter
 - id: BRK-JS-SYM-0170
   message: '`connectionViewModel.portCaption` has been removed in OctoPrint 2.0.0.'
@@ -9932,7 +10270,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.portCaption`.
+    suggestion: Remove usage of `connectionViewModel.portCaption`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.portCaption
 - id: BRK-JS-SYM-0171
   message: '`connectionViewModel.validPort` has been removed in OctoPrint 2.0.0.'
@@ -9990,7 +10330,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.validPort`.
+    suggestion: Remove usage of `connectionViewModel.validPort`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.validPort
 - id: BRK-JS-SYM-0172
   message: '`connectionViewModel.enablePort` has been removed in OctoPrint 2.0.0.'
@@ -10048,7 +10390,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `connectionViewModel.enablePort`.
+    suggestion: Remove usage of `connectionViewModel.enablePort`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: connectionViewModel.enablePort
 - id: BRK-JS-SYM-0173
   message: '`filesViewModel.freeSpace` has been removed in OctoPrint 2.0.0.'
@@ -10106,7 +10450,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.freeSpace`.
+    suggestion: Remove usage of `filesViewModel.freeSpace`. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: filesViewModel.freeSpace
 - id: BRK-JS-SYM-0174
   message: '`filesViewModel.totalSpace` has been removed in OctoPrint 2.0.0.'
@@ -10164,7 +10510,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.totalSpace`.
+    suggestion: Remove usage of `filesViewModel.totalSpace`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.totalSpace
 - id: BRK-JS-SYM-0175
   message: '`filesViewModel.uploadSdButton` has been removed in OctoPrint 2.0.0.'
@@ -10222,7 +10570,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.uploadSdButton`.
+    suggestion: Remove usage of `filesViewModel.uploadSdButton`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.uploadSdButton
 - id: BRK-JS-SYM-0176
   message: '`filesViewModel.uploadProgressBar` has been removed in OctoPrint 2.0.0.'
@@ -10280,7 +10630,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.uploadProgressBar`.
+    suggestion: Remove usage of `filesViewModel.uploadProgressBar`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.uploadProgressBar
 - id: BRK-JS-SYM-0177
   message: '`filesViewModel.localTarget` has been removed in OctoPrint 2.0.0.'
@@ -10338,7 +10690,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.localTarget`.
+    suggestion: Remove usage of `filesViewModel.localTarget`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.localTarget
 - id: BRK-JS-SYM-0178
   message: '`filesViewModel.sdTarget` has been removed in OctoPrint 2.0.0.'
@@ -10396,7 +10750,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.sdTarget`.
+    suggestion: Remove usage of `filesViewModel.sdTarget`. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: filesViewModel.sdTarget
 - id: BRK-JS-SYM-0179
   message: '`filesViewModel.dropZoneLocal` has been removed in OctoPrint 2.0.0.'
@@ -10454,7 +10810,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.dropZoneLocal`.
+    suggestion: Remove usage of `filesViewModel.dropZoneLocal`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.dropZoneLocal
 - id: BRK-JS-SYM-0180
   message: '`filesViewModel.dropZoneSd` has been removed in OctoPrint 2.0.0.'
@@ -10512,7 +10870,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.dropZoneSd`.
+    suggestion: Remove usage of `filesViewModel.dropZoneSd`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.dropZoneSd
 - id: BRK-JS-SYM-0181
   message: '`filesViewModel.dropZoneLocalBackground` has been removed in OctoPrint
@@ -10571,7 +10931,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.dropZoneLocalBackground`.
+    suggestion: Remove usage of `filesViewModel.dropZoneLocalBackground`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.dropZoneLocalBackground
 - id: BRK-JS-SYM-0182
   message: '`filesViewModel.dropZoneSdBackground` has been removed in OctoPrint 2.0.0.'
@@ -10629,7 +10991,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.dropZoneSdBackground`.
+    suggestion: Remove usage of `filesViewModel.dropZoneSdBackground`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.dropZoneSdBackground
 - id: BRK-JS-SYM-0183
   message: '`filesViewModel.updateButtons` has been removed in OctoPrint 2.0.0.'
@@ -10687,7 +11051,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.updateButtons`.
+    suggestion: Remove usage of `filesViewModel.updateButtons`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.updateButtons
 - id: BRK-JS-SYM-0184
   message: '`filesViewModel.uploadProgress` has been removed in OctoPrint 2.0.0.'
@@ -10745,7 +11111,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `filesViewModel.uploadProgress`.
+    suggestion: Remove usage of `filesViewModel.uploadProgress`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: filesViewModel.uploadProgress
 - id: BRK-JS-SYM-0185
   message: '`printerStateViewModel.resendCount` has been removed in OctoPrint 2.0.0.'
@@ -10803,7 +11171,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel.resendCount`.
+    suggestion: Remove usage of `printerStateViewModel.resendCount`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel.resendCount
 - id: BRK-JS-SYM-0186
   message: '`printerStateViewModel.resendTotalTransmitted` has been removed in OctoPrint
@@ -10862,7 +11232,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel.resendTotalTransmitted`.
+    suggestion: Remove usage of `printerStateViewModel.resendTotalTransmitted`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel.resendTotalTransmitted
 - id: BRK-JS-SYM-0187
   message: '`printerStateViewModel.resendRatio` has been removed in OctoPrint 2.0.0.'
@@ -10920,7 +11292,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel.resendRatio`.
+    suggestion: Remove usage of `printerStateViewModel.resendRatio`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel.resendRatio
 - id: BRK-JS-SYM-0188
   message: '`printerStateViewModel.resendRatioCritical` has been removed in OctoPrint
@@ -10979,7 +11353,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel.resendRatioCritical`.
+    suggestion: Remove usage of `printerStateViewModel.resendRatioCritical`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel.resendRatioCritical
 - id: BRK-JS-SYM-0189
   message: '`printerStateViewModel.resendRatioNotification` has been removed in OctoPrint
@@ -11038,7 +11414,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel.resendRatioNotification`.
+    suggestion: Remove usage of `printerStateViewModel.resendRatioNotification`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel.resendRatioNotification
 - id: BRK-JS-SYM-0190
   message: '`printerStateViewModel.lastPrintTime` has been removed in OctoPrint 2.0.0.'
@@ -11096,7 +11474,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel.lastPrintTime`.
+    suggestion: Remove usage of `printerStateViewModel.lastPrintTime`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel.lastPrintTime
 - id: BRK-JS-SYM-0191
   message: '`printerStateViewModel._processResends` has been removed in OctoPrint
@@ -11155,7 +11535,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `printerStateViewModel._processResends`.
+    suggestion: Remove usage of `printerStateViewModel._processResends`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel._processResends
 - id: BRK-JS-SYM-0192
   message: '`printerStateViewModel._checkResendRatioCriticality` has been removed
@@ -11215,6 +11597,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `printerStateViewModel._checkResendRatioCriticality`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: printerStateViewModel._checkResendRatioCriticality
 - id: BRK-JS-SYM-0193
   message: '`settingsViewModel.feature_autoUppercaseBlacklist` has been removed in
@@ -11283,6 +11667,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.feature_autoUppercaseBlacklist`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_autoUppercaseBlacklist
 - id: BRK-JS-SYM-0194
   message: '`settingsViewModel.serial_port` has been removed in OctoPrint 2.0.0.'
@@ -11349,7 +11735,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_port`.
+    suggestion: Remove usage of `settingsViewModel.serial_port`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_port
 - id: BRK-JS-SYM-0195
   message: '`settingsViewModel.serial_baudrate` has been removed in OctoPrint 2.0.0.'
@@ -11416,7 +11804,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_baudrate`.
+    suggestion: Remove usage of `settingsViewModel.serial_baudrate`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_baudrate
 - id: BRK-JS-SYM-0196
   message: '`settingsViewModel.serial_exclusive` has been removed in OctoPrint 2.0.0.'
@@ -11483,7 +11873,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_exclusive`.
+    suggestion: Remove usage of `settingsViewModel.serial_exclusive`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_exclusive
 - id: BRK-JS-SYM-0197
   message: '`settingsViewModel.serial_lowLatency` has been removed in OctoPrint 2.0.0.'
@@ -11550,7 +11942,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_lowLatency`.
+    suggestion: Remove usage of `settingsViewModel.serial_lowLatency`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_lowLatency
 - id: BRK-JS-SYM-0198
   message: '`settingsViewModel.serial_portOptions` has been removed in OctoPrint 2.0.0.'
@@ -11617,7 +12011,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_portOptions`.
+    suggestion: Remove usage of `settingsViewModel.serial_portOptions`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_portOptions
 - id: BRK-JS-SYM-0199
   message: '`settingsViewModel.serial_baudrateOptions` has been removed in OctoPrint
@@ -11685,7 +12081,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_baudrateOptions`.
+    suggestion: Remove usage of `settingsViewModel.serial_baudrateOptions`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_baudrateOptions
 - id: BRK-JS-SYM-0200
   message: '`settingsViewModel.serial_autoconnect` has been removed in OctoPrint 2.0.0.'
@@ -11752,7 +12150,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_autoconnect`.
+    suggestion: Remove usage of `settingsViewModel.serial_autoconnect`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_autoconnect
 - id: BRK-JS-SYM-0201
   message: '`settingsViewModel.serial_timeoutConnection` has been removed in OctoPrint
@@ -11820,7 +12220,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_timeoutConnection`.
+    suggestion: Remove usage of `settingsViewModel.serial_timeoutConnection`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutConnection
 - id: BRK-JS-SYM-0202
   message: '`settingsViewModel.serial_timeoutDetectionFirst` has been removed in OctoPrint
@@ -11889,6 +12291,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutDetectionFirst`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutDetectionFirst
 - id: BRK-JS-SYM-0203
   message: '`settingsViewModel.serial_timeoutDetectionConsecutive` has been removed
@@ -11957,6 +12361,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutDetectionConsecutive`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutDetectionConsecutive
 - id: BRK-JS-SYM-0204
   message: '`settingsViewModel.serial_timeoutCommunication` has been removed in OctoPrint
@@ -12024,7 +12430,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_timeoutCommunication`.
+    suggestion: Remove usage of `settingsViewModel.serial_timeoutCommunication`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutCommunication
 - id: BRK-JS-SYM-0205
   message: '`settingsViewModel.serial_timeoutCommunicationBusy` has been removed in
@@ -12093,6 +12501,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutCommunicationBusy`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutCommunicationBusy
 - id: BRK-JS-SYM-0206
   message: '`settingsViewModel.serial_timeoutTemperature` has been removed in OctoPrint
@@ -12160,7 +12570,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_timeoutTemperature`.
+    suggestion: Remove usage of `settingsViewModel.serial_timeoutTemperature`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutTemperature
 - id: BRK-JS-SYM-0207
   message: '`settingsViewModel.serial_timeoutTemperatureTargetSet` has been removed
@@ -12229,6 +12641,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutTemperatureTargetSet`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutTemperatureTargetSet
 - id: BRK-JS-SYM-0208
   message: '`settingsViewModel.serial_timeoutTemperatureAutoreport` has been removed
@@ -12297,6 +12711,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutTemperatureAutoreport`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutTemperatureAutoreport
 - id: BRK-JS-SYM-0209
   message: '`settingsViewModel.serial_timeoutSdStatus` has been removed in OctoPrint
@@ -12364,7 +12780,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_timeoutSdStatus`.
+    suggestion: Remove usage of `settingsViewModel.serial_timeoutSdStatus`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutSdStatus
 - id: BRK-JS-SYM-0210
   message: '`settingsViewModel.serial_timeoutSdStatusAutoreport` has been removed
@@ -12433,6 +12851,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutSdStatusAutoreport`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutSdStatusAutoreport
 - id: BRK-JS-SYM-0211
   message: '`settingsViewModel.serial_timeoutPosAutoreport` has been removed in OctoPrint
@@ -12500,7 +12920,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_timeoutPosAutoreport`.
+    suggestion: Remove usage of `settingsViewModel.serial_timeoutPosAutoreport`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutPosAutoreport
 - id: BRK-JS-SYM-0212
   message: '`settingsViewModel.serial_timeoutBaudrateDetectionPause` has been removed
@@ -12569,6 +12991,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutBaudrateDetectionPause`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutBaudrateDetectionPause
 - id: BRK-JS-SYM-0213
   message: '`settingsViewModel.serial_timeoutPositionLogWait` has been removed in
@@ -12637,6 +13061,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_timeoutPositionLogWait`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_timeoutPositionLogWait
 - id: BRK-JS-SYM-0214
   message: '`settingsViewModel.serial_log` has been removed in OctoPrint 2.0.0.'
@@ -12703,7 +13129,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_log`.
+    suggestion: Remove usage of `settingsViewModel.serial_log`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_log
 - id: BRK-JS-SYM-0215
   message: '`settingsViewModel.serial_additionalPorts` has been removed in OctoPrint
@@ -12771,7 +13199,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_additionalPorts`.
+    suggestion: Remove usage of `settingsViewModel.serial_additionalPorts`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_additionalPorts
 - id: BRK-JS-SYM-0216
   message: '`settingsViewModel.serial_additionalBaudrates` has been removed in OctoPrint
@@ -12839,7 +13269,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_additionalBaudrates`.
+    suggestion: Remove usage of `settingsViewModel.serial_additionalBaudrates`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_additionalBaudrates
 - id: BRK-JS-SYM-0217
   message: '`settingsViewModel.serial_blacklistedPorts` has been removed in OctoPrint
@@ -12907,7 +13339,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_blacklistedPorts`.
+    suggestion: Remove usage of `settingsViewModel.serial_blacklistedPorts`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_blacklistedPorts
 - id: BRK-JS-SYM-0218
   message: '`settingsViewModel.serial_blacklistedBaudrates` has been removed in OctoPrint
@@ -12975,7 +13409,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_blacklistedBaudrates`.
+    suggestion: Remove usage of `settingsViewModel.serial_blacklistedBaudrates`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_blacklistedBaudrates
 - id: BRK-JS-SYM-0219
   message: '`settingsViewModel.serial_longRunningCommands` has been removed in OctoPrint
@@ -13043,7 +13479,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_longRunningCommands`.
+    suggestion: Remove usage of `settingsViewModel.serial_longRunningCommands`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_longRunningCommands
 - id: BRK-JS-SYM-0220
   message: '`settingsViewModel.serial_checksumRequiringCommands` has been removed
@@ -13112,6 +13550,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_checksumRequiringCommands`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_checksumRequiringCommands
 - id: BRK-JS-SYM-0221
   message: '`settingsViewModel.serial_blockedCommands` has been removed in OctoPrint
@@ -13179,7 +13619,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_blockedCommands`.
+    suggestion: Remove usage of `settingsViewModel.serial_blockedCommands`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_blockedCommands
 - id: BRK-JS-SYM-0222
   message: '`settingsViewModel.serial_ignoredCommands` has been removed in OctoPrint
@@ -13247,7 +13689,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_ignoredCommands`.
+    suggestion: Remove usage of `settingsViewModel.serial_ignoredCommands`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_ignoredCommands
 - id: BRK-JS-SYM-0223
   message: '`settingsViewModel.serial_pausingCommands` has been removed in OctoPrint
@@ -13315,7 +13759,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_pausingCommands`.
+    suggestion: Remove usage of `settingsViewModel.serial_pausingCommands`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_pausingCommands
 - id: BRK-JS-SYM-0224
   message: '`settingsViewModel.serial_sdCancelCommand` has been removed in OctoPrint
@@ -13383,7 +13829,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sdCancelCommand`.
+    suggestion: Remove usage of `settingsViewModel.serial_sdCancelCommand`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sdCancelCommand
 - id: BRK-JS-SYM-0225
   message: '`settingsViewModel.serial_emergencyCommands` has been removed in OctoPrint
@@ -13451,7 +13899,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_emergencyCommands`.
+    suggestion: Remove usage of `settingsViewModel.serial_emergencyCommands`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_emergencyCommands
 - id: BRK-JS-SYM-0226
   message: '`settingsViewModel.serial_helloCommand` has been removed in OctoPrint
@@ -13519,7 +13969,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_helloCommand`.
+    suggestion: Remove usage of `settingsViewModel.serial_helloCommand`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_helloCommand
 - id: BRK-JS-SYM-0227
   message: '`settingsViewModel.serial_serialErrorBehaviour` has been removed in OctoPrint
@@ -13587,7 +14039,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_serialErrorBehaviour`.
+    suggestion: Remove usage of `settingsViewModel.serial_serialErrorBehaviour`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_serialErrorBehaviour
 - id: BRK-JS-SYM-0228
   message: '`settingsViewModel.serial_triggerOkForM29` has been removed in OctoPrint
@@ -13655,7 +14109,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_triggerOkForM29`.
+    suggestion: Remove usage of `settingsViewModel.serial_triggerOkForM29`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_triggerOkForM29
 - id: BRK-JS-SYM-0229
   message: '`settingsViewModel.serial_waitForStart` has been removed in OctoPrint
@@ -13723,7 +14179,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_waitForStart`.
+    suggestion: Remove usage of `settingsViewModel.serial_waitForStart`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_waitForStart
 - id: BRK-JS-SYM-0230
   message: '`settingsViewModel.serial_waitToLoadSdFileList` has been removed in OctoPrint
@@ -13791,7 +14249,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_waitToLoadSdFileList`.
+    suggestion: Remove usage of `settingsViewModel.serial_waitToLoadSdFileList`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_waitToLoadSdFileList
 - id: BRK-JS-SYM-0231
   message: '`settingsViewModel.serial_sendChecksum` has been removed in OctoPrint
@@ -13859,7 +14319,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sendChecksum`.
+    suggestion: Remove usage of `settingsViewModel.serial_sendChecksum`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sendChecksum
 - id: BRK-JS-SYM-0232
   message: '`settingsViewModel.serial_sendChecksumWithUnknownCommands` has been removed
@@ -13929,6 +14391,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_sendChecksumWithUnknownCommands`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sendChecksumWithUnknownCommands
 - id: BRK-JS-SYM-0233
   message: '`settingsViewModel.serial_unknownCommandsNeedAck` has been removed in
@@ -13997,6 +14461,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_unknownCommandsNeedAck`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_unknownCommandsNeedAck
 - id: BRK-JS-SYM-0234
   message: '`settingsViewModel.serial_sdRelativePath` has been removed in OctoPrint
@@ -14064,7 +14530,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sdRelativePath`.
+    suggestion: Remove usage of `settingsViewModel.serial_sdRelativePath`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sdRelativePath
 - id: BRK-JS-SYM-0235
   message: '`settingsViewModel.serial_sdLowerCase` has been removed in OctoPrint 2.0.0.'
@@ -14131,7 +14599,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sdLowerCase`.
+    suggestion: Remove usage of `settingsViewModel.serial_sdLowerCase`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sdLowerCase
 - id: BRK-JS-SYM-0236
   message: '`settingsViewModel.serial_sdAlwaysAvailable` has been removed in OctoPrint
@@ -14199,7 +14669,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sdAlwaysAvailable`.
+    suggestion: Remove usage of `settingsViewModel.serial_sdAlwaysAvailable`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sdAlwaysAvailable
 - id: BRK-JS-SYM-0237
   message: '`settingsViewModel.serial_swallowOkAfterResend` has been removed in OctoPrint
@@ -14267,7 +14739,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_swallowOkAfterResend`.
+    suggestion: Remove usage of `settingsViewModel.serial_swallowOkAfterResend`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_swallowOkAfterResend
 - id: BRK-JS-SYM-0238
   message: '`settingsViewModel.serial_repetierTargetTemp` has been removed in OctoPrint
@@ -14335,7 +14809,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_repetierTargetTemp`.
+    suggestion: Remove usage of `settingsViewModel.serial_repetierTargetTemp`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_repetierTargetTemp
 - id: BRK-JS-SYM-0239
   message: '`settingsViewModel.serial_disableExternalHeatupDetection` has been removed
@@ -14405,6 +14881,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_disableExternalHeatupDetection`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_disableExternalHeatupDetection
 - id: BRK-JS-SYM-0240
   message: '`settingsViewModel.serial_ignoreIdenticalResends` has been removed in
@@ -14473,6 +14951,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_ignoreIdenticalResends`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_ignoreIdenticalResends
 - id: BRK-JS-SYM-0241
   message: '`settingsViewModel.serial_firmwareDetection` has been removed in OctoPrint
@@ -14540,7 +15020,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_firmwareDetection`.
+    suggestion: Remove usage of `settingsViewModel.serial_firmwareDetection`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_firmwareDetection
 - id: BRK-JS-SYM-0242
   message: '`settingsViewModel.serial_blockWhileDwelling` has been removed in OctoPrint
@@ -14608,7 +15090,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_blockWhileDwelling`.
+    suggestion: Remove usage of `settingsViewModel.serial_blockWhileDwelling`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_blockWhileDwelling
 - id: BRK-JS-SYM-0243
   message: '`settingsViewModel.serial_useParityWorkaround` has been removed in OctoPrint
@@ -14676,7 +15160,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_useParityWorkaround`.
+    suggestion: Remove usage of `settingsViewModel.serial_useParityWorkaround`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_useParityWorkaround
 - id: BRK-JS-SYM-0244
   message: '`settingsViewModel.serial_sanityCheckTools` has been removed in OctoPrint
@@ -14744,7 +15230,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sanityCheckTools`.
+    suggestion: Remove usage of `settingsViewModel.serial_sanityCheckTools`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sanityCheckTools
 - id: BRK-JS-SYM-0245
   message: '`settingsViewModel.serial_supportResendsWithoutOk` has been removed in
@@ -14813,6 +15301,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_supportResendsWithoutOk`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_supportResendsWithoutOk
 - id: BRK-JS-SYM-0246
   message: '`settingsViewModel.serial_logPositionOnPause` has been removed in OctoPrint
@@ -14880,7 +15370,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_logPositionOnPause`.
+    suggestion: Remove usage of `settingsViewModel.serial_logPositionOnPause`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_logPositionOnPause
 - id: BRK-JS-SYM-0247
   message: '`settingsViewModel.serial_logPositionOnCancel` has been removed in OctoPrint
@@ -14948,7 +15440,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_logPositionOnCancel`.
+    suggestion: Remove usage of `settingsViewModel.serial_logPositionOnCancel`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_logPositionOnCancel
 - id: BRK-JS-SYM-0248
   message: '`settingsViewModel.serial_abortHeatupOnCancel` has been removed in OctoPrint
@@ -15016,7 +15510,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_abortHeatupOnCancel`.
+    suggestion: Remove usage of `settingsViewModel.serial_abortHeatupOnCancel`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_abortHeatupOnCancel
 - id: BRK-JS-SYM-0249
   message: '`settingsViewModel.serial_maxTimeoutsIdle` has been removed in OctoPrint
@@ -15084,7 +15580,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_maxTimeoutsIdle`.
+    suggestion: Remove usage of `settingsViewModel.serial_maxTimeoutsIdle`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_maxTimeoutsIdle
 - id: BRK-JS-SYM-0250
   message: '`settingsViewModel.serial_maxTimeoutsPrinting` has been removed in OctoPrint
@@ -15152,7 +15650,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_maxTimeoutsPrinting`.
+    suggestion: Remove usage of `settingsViewModel.serial_maxTimeoutsPrinting`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_maxTimeoutsPrinting
 - id: BRK-JS-SYM-0251
   message: '`settingsViewModel.serial_maxTimeoutsLong` has been removed in OctoPrint
@@ -15220,7 +15720,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_maxTimeoutsLong`.
+    suggestion: Remove usage of `settingsViewModel.serial_maxTimeoutsLong`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_maxTimeoutsLong
 - id: BRK-JS-SYM-0252
   message: '`settingsViewModel.serial_capAutoreportTemp` has been removed in OctoPrint
@@ -15288,7 +15790,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_capAutoreportTemp`.
+    suggestion: Remove usage of `settingsViewModel.serial_capAutoreportTemp`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capAutoreportTemp
 - id: BRK-JS-SYM-0253
   message: '`settingsViewModel.serial_capAutoreportSdStatus` has been removed in OctoPrint
@@ -15357,6 +15861,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_capAutoreportSdStatus`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capAutoreportSdStatus
 - id: BRK-JS-SYM-0254
   message: '`settingsViewModel.serial_capAutoreportPos` has been removed in OctoPrint
@@ -15424,7 +15930,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_capAutoreportPos`.
+    suggestion: Remove usage of `settingsViewModel.serial_capAutoreportPos`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capAutoreportPos
 - id: BRK-JS-SYM-0255
   message: '`settingsViewModel.serial_capBusyProtocol` has been removed in OctoPrint
@@ -15492,7 +16000,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_capBusyProtocol`.
+    suggestion: Remove usage of `settingsViewModel.serial_capBusyProtocol`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capBusyProtocol
 - id: BRK-JS-SYM-0256
   message: '`settingsViewModel.serial_capEmergencyParser` has been removed in OctoPrint
@@ -15560,7 +16070,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_capEmergencyParser`.
+    suggestion: Remove usage of `settingsViewModel.serial_capEmergencyParser`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capEmergencyParser
 - id: BRK-JS-SYM-0257
   message: '`settingsViewModel.serial_capExtendedM20` has been removed in OctoPrint
@@ -15628,7 +16140,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_capExtendedM20`.
+    suggestion: Remove usage of `settingsViewModel.serial_capExtendedM20`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capExtendedM20
 - id: BRK-JS-SYM-0258
   message: '`settingsViewModel.serial_capLfnWrite` has been removed in OctoPrint 2.0.0.'
@@ -15695,7 +16209,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_capLfnWrite`.
+    suggestion: Remove usage of `settingsViewModel.serial_capLfnWrite`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_capLfnWrite
 - id: BRK-JS-SYM-0259
   message: '`settingsViewModel.serial_sendM112OnError` has been removed in OctoPrint
@@ -15763,7 +16279,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_sendM112OnError`.
+    suggestion: Remove usage of `settingsViewModel.serial_sendM112OnError`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_sendM112OnError
 - id: BRK-JS-SYM-0260
   message: '`settingsViewModel.serial_disableSdPrintingDetection` has been removed
@@ -15832,6 +16350,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_disableSdPrintingDetection`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_disableSdPrintingDetection
 - id: BRK-JS-SYM-0261
   message: '`settingsViewModel.serial_ackMax` has been removed in OctoPrint 2.0.0.'
@@ -15898,7 +16418,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_ackMax`.
+    suggestion: Remove usage of `settingsViewModel.serial_ackMax`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_ackMax
 - id: BRK-JS-SYM-0262
   message: '`settingsViewModel.serial_resendRatioThreshold` has been removed in OctoPrint
@@ -15966,7 +16488,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_resendRatioThreshold`.
+    suggestion: Remove usage of `settingsViewModel.serial_resendRatioThreshold`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_resendRatioThreshold
 - id: BRK-JS-SYM-0263
   message: '`settingsViewModel.serial_resendRatioStart` has been removed in OctoPrint
@@ -16034,7 +16558,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_resendRatioStart`.
+    suggestion: Remove usage of `settingsViewModel.serial_resendRatioStart`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_resendRatioStart
 - id: BRK-JS-SYM-0264
   message: '`settingsViewModel.serial_ignoreEmptyPorts` has been removed in OctoPrint
@@ -16102,7 +16628,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.serial_ignoreEmptyPorts`.
+    suggestion: Remove usage of `settingsViewModel.serial_ignoreEmptyPorts`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_ignoreEmptyPorts
 - id: BRK-JS-SYM-0265
   message: '`settingsViewModel.serial_enableShutdownActionCommand` has been removed
@@ -16171,6 +16699,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.serial_enableShutdownActionCommand`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.serial_enableShutdownActionCommand
 - id: BRK-JS-SYM-0266
   message: '`settingsViewModel.server_pluginBlacklist_enabled` has been removed in
@@ -16239,6 +16769,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.server_pluginBlacklist_enabled`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.server_pluginBlacklist_enabled
 - id: BRK-JS-SYM-0267
   message: '`settingsViewModel.server_pluginBlacklist_url` has been removed in OctoPrint
@@ -16306,7 +16838,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.server_pluginBlacklist_url`.
+    suggestion: Remove usage of `settingsViewModel.server_pluginBlacklist_url`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.server_pluginBlacklist_url
 - id: BRK-JS-SYM-0268
   message: '`settingsViewModel.server_pluginBlacklist_ttl` has been removed in OctoPrint
@@ -16374,7 +16908,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.server_pluginBlacklist_ttl`.
+    suggestion: Remove usage of `settingsViewModel.server_pluginBlacklist_ttl`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.server_pluginBlacklist_ttl
 - id: BRK-JS-SYM-0269
   message: '`settingsViewModel.observableCopies.feature_waitForStart` has been removed
@@ -16444,6 +16980,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_waitForStart`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_waitForStart
 - id: BRK-JS-SYM-0270
   message: '`settingsViewModel.observableCopies.feature_waitToLoadSdFileList` has
@@ -16513,6 +17051,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_waitToLoadSdFileList`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_waitToLoadSdFileList
 - id: BRK-JS-SYM-0271
   message: '`settingsViewModel.observableCopies.feature_sendChecksum` has been removed
@@ -16582,6 +17122,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_sendChecksum`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_sendChecksum
 - id: BRK-JS-SYM-0272
   message: '`settingsViewModel.observableCopies.feature_sdRelativePath` has been removed
@@ -16651,6 +17193,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_sdRelativePath`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_sdRelativePath
 - id: BRK-JS-SYM-0273
   message: '`settingsViewModel.observableCopies.feature_sdAlwaysAvailable` has been
@@ -16720,6 +17264,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_sdAlwaysAvailable`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_sdAlwaysAvailable
 - id: BRK-JS-SYM-0274
   message: '`settingsViewModel.observableCopies.feature_swallowOkAfterResend` has
@@ -16789,6 +17335,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_swallowOkAfterResend`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_swallowOkAfterResend
 - id: BRK-JS-SYM-0275
   message: '`settingsViewModel.observableCopies.feature_repetierTargetTemp` has been
@@ -16858,6 +17406,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_repetierTargetTemp`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_repetierTargetTemp
 - id: BRK-JS-SYM-0276
   message: '`settingsViewModel.observableCopies.feature_disableExternalHeatupDetection`
@@ -16928,6 +17478,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_disableExternalHeatupDetection`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_disableExternalHeatupDetection
 - id: BRK-JS-SYM-0277
   message: '`settingsViewModel.observableCopies.feature_ignoreIdenticalResends` has
@@ -16997,6 +17549,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_ignoreIdenticalResends`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_ignoreIdenticalResends
 - id: BRK-JS-SYM-0278
   message: '`settingsViewModel.observableCopies.feature_firmwareDetection` has been
@@ -17066,6 +17620,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_firmwareDetection`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_firmwareDetection
 - id: BRK-JS-SYM-0279
   message: '`settingsViewModel.observableCopies.feature_blockWhileDwelling` has been
@@ -17135,6 +17691,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.observableCopies.feature_blockWhileDwelling`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.feature_blockWhileDwelling
 - id: BRK-JS-SYM-0280
   message: '`settingsViewModel.observableCopies.serial_` has been removed in OctoPrint
@@ -17203,7 +17761,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.observableCopies.serial_`.
+    suggestion: Remove usage of `settingsViewModel.observableCopies.serial_`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.observableCopies.serial_
 - id: BRK-JS-SYM-0281
   message: '`settingsViewModel.feature_waitForStart` has been removed in OctoPrint
@@ -17271,7 +17831,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_waitForStart`.
+    suggestion: Remove usage of `settingsViewModel.feature_waitForStart`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_waitForStart
 - id: BRK-JS-SYM-0282
   message: '`settingsViewModel.feature_waitToLoadSdFileList` has been removed in OctoPrint
@@ -17340,6 +17902,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.feature_waitToLoadSdFileList`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_waitToLoadSdFileList
 - id: BRK-JS-SYM-0283
   message: '`settingsViewModel.feature_sendChecksum` has been removed in OctoPrint
@@ -17407,7 +17971,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_sendChecksum`.
+    suggestion: Remove usage of `settingsViewModel.feature_sendChecksum`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_sendChecksum
 - id: BRK-JS-SYM-0284
   message: '`settingsViewModel.feature_sdRelativePath` has been removed in OctoPrint
@@ -17475,7 +18041,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_sdRelativePath`.
+    suggestion: Remove usage of `settingsViewModel.feature_sdRelativePath`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_sdRelativePath
 - id: BRK-JS-SYM-0285
   message: '`settingsViewModel.feature_sdAlwaysAvailable` has been removed in OctoPrint
@@ -17543,7 +18111,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_sdAlwaysAvailable`.
+    suggestion: Remove usage of `settingsViewModel.feature_sdAlwaysAvailable`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_sdAlwaysAvailable
 - id: BRK-JS-SYM-0286
   message: '`settingsViewModel.feature_swallowOkAfterResend` has been removed in OctoPrint
@@ -17612,6 +18182,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.feature_swallowOkAfterResend`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_swallowOkAfterResend
 - id: BRK-JS-SYM-0287
   message: '`settingsViewModel.feature_repetierTargetTemp` has been removed in OctoPrint
@@ -17679,7 +18251,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_repetierTargetTemp`.
+    suggestion: Remove usage of `settingsViewModel.feature_repetierTargetTemp`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_repetierTargetTemp
 - id: BRK-JS-SYM-0288
   message: '`settingsViewModel.feature_disableExternalHeatupDetection` has been removed
@@ -17749,6 +18323,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.feature_disableExternalHeatupDetection`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_disableExternalHeatupDetection
 - id: BRK-JS-SYM-0289
   message: '`settingsViewModel.feature_ignoreIdenticalResends` has been removed in
@@ -17817,6 +18393,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of `settingsViewModel.feature_ignoreIdenticalResends`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_ignoreIdenticalResends
 - id: BRK-JS-SYM-0290
   message: '`settingsViewModel.feature_firmwareDetection` has been removed in OctoPrint
@@ -17884,7 +18462,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_firmwareDetection`.
+    suggestion: Remove usage of `settingsViewModel.feature_firmwareDetection`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_firmwareDetection
 - id: BRK-JS-SYM-0291
   message: '`settingsViewModel.feature_blockWhileDwelling` has been removed in OctoPrint
@@ -17952,7 +18532,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `settingsViewModel.feature_blockWhileDwelling`.
+    suggestion: Remove usage of `settingsViewModel.feature_blockWhileDwelling`. If
+      there is no other way to support older OctoPrint versions, put `?.` after every
+      part that may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.feature_blockWhileDwelling
 - id: BRK-JS-SYM-0292
   message: '`terminalViewModel.blacklist` has been removed in OctoPrint 2.0.0.'
@@ -18010,7 +18592,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `terminalViewModel.blacklist`.
+    suggestion: Remove usage of `terminalViewModel.blacklist`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: terminalViewModel.blacklist
 - id: BRK-JS-SYM-0293
   message: '`timelapseViewModel.renderProgressBar` has been removed in OctoPrint 2.0.0.'
@@ -18074,7 +18658,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `timelapseViewModel.renderProgressBar`.
+    suggestion: Remove usage of `timelapseViewModel.renderProgressBar`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: timelapseViewModel.renderProgressBar
 - id: BRK-JS-SYM-0294
   message: '`usersViewModel.access` has been removed in OctoPrint 2.0.0.'
@@ -18141,7 +18727,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.access`.
+    suggestion: Remove usage of `usersViewModel.access`. If there is no other way
+      to support older OctoPrint versions, put `?.` after every part that may be missing,
+      e.g. `?.()` to call it.
     _ref: usersViewModel.access
 - id: BRK-JS-SYM-0295
   message: '`usersViewModel.deprecatedUsersMethod` has been removed in OctoPrint 2.0.0.'
@@ -18208,7 +18796,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.deprecatedUsersMethod`.
+    suggestion: Remove usage of `usersViewModel.deprecatedUsersMethod`. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.deprecatedUsersMethod
 - id: BRK-JS-SYM-0296
   message: '`usersViewModel.deprecatedUsersVariable` has been removed in OctoPrint
@@ -18276,7 +18866,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.deprecatedUsersVariable`.
+    suggestion: Remove usage of `usersViewModel.deprecatedUsersVariable`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.deprecatedUsersVariable
 - id: BRK-JS-SYM-0297
   message: '`usersViewModel.listHelper` was deprecated since OctoPrint 1.4.0 and has
@@ -18344,7 +18936,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.listHelper` instead.
+    suggestion: Use `accessViewModel.users.listHelper` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.listHelper
 - id: BRK-JS-SYM-0298
   message: '`usersViewModel.emptyUser` was deprecated since OctoPrint 1.4.0 and has
@@ -18412,7 +19006,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.emptyUser` instead.
+    suggestion: Use `accessViewModel.users.emptyUser` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.emptyUser
 - id: BRK-JS-SYM-0299
   message: '`usersViewModel.currentUser` was deprecated since OctoPrint 1.4.0 and
@@ -18480,7 +19076,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.currentUser` instead.
+    suggestion: Use `accessViewModel.users.currentUser` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.currentUser
 - id: BRK-JS-SYM-0300
   message: '`usersViewModel.editorUsername` was deprecated since OctoPrint 1.4.0 and
@@ -18548,7 +19146,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorUsername`.
+    suggestion: Remove usage of `usersViewModel.editorUsername`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorUsername
 - id: BRK-JS-SYM-0301
   message: '`usersViewModel.editorGroups` was deprecated since OctoPrint 1.4.0 and
@@ -18616,7 +19216,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorGroups`.
+    suggestion: Remove usage of `usersViewModel.editorGroups`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorGroups
 - id: BRK-JS-SYM-0302
   message: '`usersViewModel.editorPermissions` was deprecated since OctoPrint 1.4.0
@@ -18684,7 +19286,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorPermissions`.
+    suggestion: Remove usage of `usersViewModel.editorPermissions`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorPermissions
 - id: BRK-JS-SYM-0303
   message: '`usersViewModel.editorPassword` was deprecated since OctoPrint 1.4.0 and
@@ -18752,7 +19356,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorPassword`.
+    suggestion: Remove usage of `usersViewModel.editorPassword`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorPassword
 - id: BRK-JS-SYM-0304
   message: '`usersViewModel.editorRepeatedPassword` was deprecated since OctoPrint
@@ -18820,7 +19426,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorRepeatedPassword`.
+    suggestion: Remove usage of `usersViewModel.editorRepeatedPassword`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorRepeatedPassword
 - id: BRK-JS-SYM-0305
   message: '`usersViewModel.editorApikey` was deprecated since OctoPrint 1.4.0 and
@@ -18888,7 +19496,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorApikey`.
+    suggestion: Remove usage of `usersViewModel.editorApikey`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorApikey
 - id: BRK-JS-SYM-0306
   message: '`usersViewModel.editorActive` was deprecated since OctoPrint 1.4.0 and
@@ -18956,7 +19566,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorActive`.
+    suggestion: Remove usage of `usersViewModel.editorActive`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorActive
 - id: BRK-JS-SYM-0307
   message: '`usersViewModel.editorPasswordMismatch` was deprecated since OctoPrint
@@ -19024,7 +19636,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of `usersViewModel.editorPasswordMismatch`.
+    suggestion: Remove usage of `usersViewModel.editorPasswordMismatch`. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.editorPasswordMismatch
 - id: BRK-JS-SYM-0308
   message: '`usersViewModel.requestData` was deprecated since OctoPrint 1.4.0 and
@@ -19092,7 +19706,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.requestData` instead.
+    suggestion: Use `accessViewModel.users.requestData` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.requestData
 - id: BRK-JS-SYM-0309
   message: '`usersViewModel.fromResponse` was deprecated since OctoPrint 1.4.0 and
@@ -19160,7 +19776,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.fromResponse` instead.
+    suggestion: Use `accessViewModel.users.fromResponse` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.fromResponse
 - id: BRK-JS-SYM-0310
   message: '`usersViewModel.showAddUserDialog` was deprecated since OctoPrint 1.4.0
@@ -19228,7 +19846,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.showAddUserDialog` instead.
+    suggestion: Use `accessViewModel.users.showAddUserDialog` instead. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.showAddUserDialog
 - id: BRK-JS-SYM-0311
   message: '`usersViewModel.confirmAddUser` was deprecated since OctoPrint 1.4.0 and
@@ -19296,7 +19916,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.confirmAddUser` instead.
+    suggestion: Use `accessViewModel.users.confirmAddUser` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.confirmAddUser
 - id: BRK-JS-SYM-0312
   message: '`usersViewModel.showEditUserDialog` was deprecated since OctoPrint 1.4.0
@@ -19364,7 +19986,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.showEditUserDialog` instead.
+    suggestion: Use `accessViewModel.users.showEditUserDialog` instead. If there is
+      no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.showEditUserDialog
 - id: BRK-JS-SYM-0313
   message: '`usersViewModel.confirmEditUser` was deprecated since OctoPrint 1.4.0
@@ -19432,7 +20056,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.confirmEditUser` instead.
+    suggestion: Use `accessViewModel.users.confirmEditUser` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.confirmEditUser
 - id: BRK-JS-SYM-0314
   message: '`usersViewModel.showChangePasswordDialog` was deprecated since OctoPrint
@@ -19500,7 +20126,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.showChangePasswordDialog` instead.
+    suggestion: Use `accessViewModel.users.showChangePasswordDialog` instead. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.showChangePasswordDialog
 - id: BRK-JS-SYM-0315
   message: '`usersViewModel.confirmChangePassword` was deprecated since OctoPrint
@@ -19568,7 +20196,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.confirmChangePassword` instead.
+    suggestion: Use `accessViewModel.users.confirmChangePassword` instead. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.confirmChangePassword
 - id: BRK-JS-SYM-0316
   message: '`usersViewModel.confirmGenerateApikey` was deprecated since OctoPrint
@@ -19636,7 +20266,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.confirmGenerateApikey` instead.
+    suggestion: Use `accessViewModel.users.confirmGenerateApikey` instead. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.confirmGenerateApikey
 - id: BRK-JS-SYM-0317
   message: '`usersViewModel.copyApikey` was deprecated since OctoPrint 1.4.0 and has
@@ -19704,7 +20336,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.copyApikey` instead.
+    suggestion: Use `accessViewModel.users.copyApikey` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.copyApikey
 - id: BRK-JS-SYM-0318
   message: '`usersViewModel.confirmDeleteApikey` was deprecated since OctoPrint 1.4.0
@@ -19772,7 +20406,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.confirmDeleteApikey` instead.
+    suggestion: Use `accessViewModel.users.confirmDeleteApikey` instead. If there
+      is no other way to support older OctoPrint versions, put `?.` after every part
+      that may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.confirmDeleteApikey
 - id: BRK-JS-SYM-0319
   message: '`usersViewModel._updateApikey` was deprecated since OctoPrint 1.4.0 and
@@ -19840,7 +20476,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users._updateApikey` instead.
+    suggestion: Use `accessViewModel.users._updateApikey` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel._updateApikey
 - id: BRK-JS-SYM-0320
   message: '`usersViewModel.addUser` was deprecated since OctoPrint 1.4.0 and has
@@ -19908,7 +20546,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.addUser` instead.
+    suggestion: Use `accessViewModel.users.addUser` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.addUser
 - id: BRK-JS-SYM-0321
   message: '`usersViewModel.removeUser` was deprecated since OctoPrint 1.4.0 and has
@@ -19976,7 +20616,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.removeUser` instead.
+    suggestion: Use `accessViewModel.users.removeUser` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.removeUser
 - id: BRK-JS-SYM-0322
   message: '`usersViewModel.updateUser` was deprecated since OctoPrint 1.4.0 and has
@@ -20044,7 +20686,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.updateUser` instead.
+    suggestion: Use `accessViewModel.users.updateUser` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.updateUser
 - id: BRK-JS-SYM-0323
   message: '`usersViewModel.updatePassword` was deprecated since OctoPrint 1.4.0 and
@@ -20112,7 +20756,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.updatePassword` instead.
+    suggestion: Use `accessViewModel.users.updatePassword` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.updatePassword
 - id: BRK-JS-SYM-0324
   message: '`usersViewModel.generateApikey` was deprecated since OctoPrint 1.4.0 and
@@ -20180,7 +20826,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.generateApikey` instead.
+    suggestion: Use `accessViewModel.users.generateApikey` instead. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.generateApikey
 - id: BRK-JS-SYM-0325
   message: '`usersViewModel.deleteApikey` was deprecated since OctoPrint 1.4.0 and
@@ -20248,7 +20896,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Use `accessViewModel.users.deleteApikey` instead.
+    suggestion: Use `accessViewModel.users.deleteApikey` instead. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: usersViewModel.deleteApikey
 - id: BRK-JS-SYM-0326
   message: '`healthCheckViewModel._fromResponse_global_api_key` has been removed in
@@ -20308,6 +20958,8 @@ rules:
     type: breaking
     since: 2.1.0
     suggestion: Remove usage of `healthCheckViewModel._fromResponse_global_api_key`.
+      If there is no other way to support older OctoPrint versions, put `?.` after
+      every part that may be missing, e.g. `?.()` to call it.
     _ref: healthCheckViewModel._fromResponse_global_api_key
 - id: BRK-JS-SYM-0327
   message: '`OctoPrint.settings.generateApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20355,7 +21007,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `OctoPrint.settings.generateApiKey`.
+    suggestion: Remove usage of `OctoPrint.settings.generateApiKey`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.settings.generateApiKey
 - id: BRK-JS-SYM-0328
   message: '`OctoPrint.settings.deleteApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20403,7 +21057,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `OctoPrint.settings.deleteApiKey`.
+    suggestion: Remove usage of `OctoPrint.settings.deleteApiKey`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: OctoPrint.settings.deleteApiKey
 - id: BRK-JS-SYM-0329
   message: '`settingsViewModel.api_key` has been removed in OctoPrint 2.1.0.'
@@ -20470,7 +21126,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.api_key`.
+    suggestion: Remove usage of `settingsViewModel.api_key`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.api_key
 - id: BRK-JS-SYM-0330
   message: '`settingsViewModel.apiKeyVisible` has been removed in OctoPrint 2.1.0.'
@@ -20537,7 +21195,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.apiKeyVisible`.
+    suggestion: Remove usage of `settingsViewModel.apiKeyVisible`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.apiKeyVisible
 - id: BRK-JS-SYM-0331
   message: '`settingsViewModel.revealingApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20604,7 +21264,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.revealingApiKey`.
+    suggestion: Remove usage of `settingsViewModel.revealingApiKey`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.revealingApiKey
 - id: BRK-JS-SYM-0332
   message: '`settingsViewModel.generateApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20671,7 +21333,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.generateApiKey`.
+    suggestion: Remove usage of `settingsViewModel.generateApiKey`. If there is no
+      other way to support older OctoPrint versions, put `?.` after every part that
+      may be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.generateApiKey
 - id: BRK-JS-SYM-0333
   message: '`settingsViewModel.deleteApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20738,7 +21402,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.deleteApiKey`.
+    suggestion: Remove usage of `settingsViewModel.deleteApiKey`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.deleteApiKey
 - id: BRK-JS-SYM-0334
   message: '`settingsViewModel.copyApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20805,7 +21471,9 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.copyApiKey`.
+    suggestion: Remove usage of `settingsViewModel.copyApiKey`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.copyApiKey
 - id: BRK-JS-SYM-0335
   message: '`settingsViewModel.revealApiKey` has been removed in OctoPrint 2.1.0.'
@@ -20872,5 +21540,7 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of `settingsViewModel.revealApiKey`.
+    suggestion: Remove usage of `settingsViewModel.revealApiKey`. If there is no other
+      way to support older OctoPrint versions, put `?.` after every part that may
+      be missing, e.g. `?.()` to call it.
     _ref: settingsViewModel.revealApiKey

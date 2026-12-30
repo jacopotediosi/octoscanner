@@ -42,6 +42,8 @@ def _make_rule(
             cannot produce a valid pattern.
 
     Examples:
+        >>> from octoscanner.generator.analyzers.python.models import PythonSymbol
+        >>> from octoscanner.generator.processors.python.models import PythonRemoval
         >>> removal = PythonRemoval(
         ...     symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),
         ...     since="1.8.0",
@@ -64,7 +66,10 @@ def _make_rule(
                       ...],
          'metadata': {'type': 'breaking',
                       'since': '1.8.0',
-                      'suggestion': 'Remove usage of `octoprint.access.User.getApiKey`.',
+                      'suggestion': 'Remove usage of `octoprint.access.User.getApiKey`. If there is no '
+                                    'other way to support older OctoPrint versions, use it only inside an '
+                                    '`if hasattr(...)`, or try its replacement first and use it only in '
+                                    'the `except AttributeError`.',
                       '_ref': 'octoprint.access.User.getApiKey'}}
 
     """
@@ -87,6 +92,18 @@ def _make_rule(
     # Build the subject (shared message prefix) and the suggestion string.
     subject = f"{label}`{ref}`{self_hint}"
     suggestion = f"{suggestion_verb} `{ref}`{self_hint}."
+
+    # Suggest how to stay compatible with older versions too
+    if symbol.class_name is None:
+        suggestion += (
+            " If there is no other way to support older OctoPrint versions, try to import its replacement first and "
+            "import it only in the `except ImportError`."
+        )
+    else:
+        suggestion += (
+            " If there is no other way to support older OctoPrint versions, use it only inside an "
+            "`if hasattr(...)`, or try its replacement first and use it only in the `except AttributeError`."
+        )
 
     # Build the message, enriching it with the "was deprecated" context when applicable.
     if ref in deprecated_refs_since_map:
@@ -130,6 +147,9 @@ def generate_removal_rules(
             enrich rule messages with "deprecated since X" context.
 
     Examples:
+        >>> from octoscanner.generator.analyzers.python.models import PythonSymbol
+        >>> from octoscanner.generator.processors.python.models import PythonRemoval
+        >>> from octoscanner.generator.rules.collector import RuleCollector
         >>> removals = [
         ...     PythonRemoval(
         ...         symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),

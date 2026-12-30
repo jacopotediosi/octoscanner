@@ -34,7 +34,13 @@ def make_viewmodel_removal_rule(rule_id: str, removal: JSRemoval, replacement: s
 
     """
     name, since = removal.symbol.root, removal.since
+
+    # Suggest the replacement, or else how to stay compatible with older versions
     suggestion = f"Use `{replacement}` instead." if replacement else f"Remove usage of the `{name}` viewmodel."
+    suggestion += (
+        " If there is no other way to support older OctoPrint versions, list it in `optional` instead of "
+        "`dependencies` and put `?.` after it wherever it is used."
+    )
 
     return build_rule(
         RuleFile.js_symbols_breaking,
@@ -90,7 +96,9 @@ def make_member_removal_rule(
          'patterns': [{'pattern': 'OctoPrint.files.pathForElement'}, ...],
          'metadata': {'type': 'breaking',
                       'since': '1.6.0',
-                      'suggestion': 'Remove usage of `OctoPrint.files.pathForElement`.',
+                      'suggestion': 'Remove usage of `OctoPrint.files.pathForElement`. If there is no '
+                                    'other way to support older OctoPrint versions, put `?.` after every '
+                                    'part that may be missing, e.g. `?.()` to call it.',
                       '_ref': 'OctoPrint.files.pathForElement'}}
 
     """
@@ -104,7 +112,12 @@ def make_member_removal_rule(
             f"OctoPrint {since}."
         )
 
+    # Suggest the replacement, or else how to stay compatible with older versions
     suggestion = f"Use `{replacement}` instead." if replacement else f"Remove usage of `{symbol.ref}`."
+    suggestion += (
+        " If there is no other way to support older OctoPrint versions, put `?.` after every part that may be "
+        "missing, e.g. `?.()` to call it."
+    )
 
     pattern_body = narrow_pattern_body(
         symbol_pattern_body(symbol, [symbol.path[-1]], receivers, removed_members),

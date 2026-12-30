@@ -90,7 +90,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of settings paths under `accessControl.enabled`.
+    suggestion: Remove usage of settings paths under `accessControl.enabled`. If there
+      is no other way to support older OctoPrint versions, use them only inside `if
+      octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _ref: accessControl.enabled
 - id: BRK-PY-STG-0002
   message: The `devel.virtualPrinter` settings path has been removed in OctoPrint
@@ -125,7 +127,9 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of settings paths under `devel.virtualPrinter`.
+    suggestion: Remove usage of settings paths under `devel.virtualPrinter`. If there
+      is no other way to support older OctoPrint versions, use them only inside `if
+      octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _ref: devel.virtualPrinter
 - id: BRK-PY-STG-0003
   message: The `gcodeViewer` settings path has been removed in OctoPrint 1.5.0.
@@ -155,7 +159,8 @@ rules:
   metadata:
     type: breaking
     since: 1.5.0
-    suggestion: Remove usage of settings paths under `gcodeViewer`.
+    suggestion: Remove usage of settings paths under `gcodeViewer`. If there is no
+      other way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _ref: gcodeViewer
 - id: BRK-PY-STG-0005
   message: The `printerParameters.defaultExtrusionLength` settings path has been removed
@@ -194,6 +199,8 @@ rules:
     type: breaking
     since: 1.8.0
     suggestion: Remove usage of settings paths under `printerParameters.defaultExtrusionLength`.
+      If there is no other way to support older OctoPrint versions, use them only
+      inside `if octoprint.util.version.is_octoprint_compatible("<1.8.0"):`.
     _ref: printerParameters.defaultExtrusionLength
 - id: BRK-PY-STG-0006
   message: Writes to the `webcam.cacheBuster` settings path are silently dropped by
@@ -226,7 +233,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.cacheBuster`.
+    suggestion: Remove usage of settings paths under `webcam.cacheBuster`. If there
+      is no other way to support older OctoPrint versions, use them only inside `if
+      octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.cacheBuster
 - id: BRK-PY-STG-0007
   message: The `webcam.flipH` settings path has been removed in OctoPrint 1.9.0.
@@ -256,7 +265,8 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.flipH`.
+    suggestion: Remove usage of settings paths under `webcam.flipH`. If there is no
+      other way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.flipH
 - id: BRK-PY-STG-0008
   message: The `webcam.flipV` settings path has been removed in OctoPrint 1.9.0.
@@ -286,7 +296,8 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.flipV`.
+    suggestion: Remove usage of settings paths under `webcam.flipV`. If there is no
+      other way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.flipV
 - id: BRK-PY-STG-0009
   message: The `webcam.rotate90` settings path has been removed in OctoPrint 1.9.0.
@@ -316,7 +327,8 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.rotate90`.
+    suggestion: Remove usage of settings paths under `webcam.rotate90`. If there is
+      no other way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.rotate90
 - id: BRK-PY-STG-0010
   message: Writes to the `webcam.snapshot` settings path are silently dropped by the
@@ -347,7 +359,8 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.snapshot`.
+    suggestion: Remove usage of settings paths under `webcam.snapshot`. If there is
+      no other way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.snapshot
 - id: BRK-PY-STG-0011
   message: Writes to the `webcam.snapshotSslValidation` settings path are silently
@@ -386,6 +399,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of settings paths under `webcam.snapshotSslValidation`.
+      If there is no other way to support older OctoPrint versions, use them only
+      inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.snapshotSslValidation
 - id: BRK-PY-STG-0012
   message: Writes to the `webcam.snapshotTimeout` settings path are silently dropped
@@ -421,7 +436,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.snapshotTimeout`.
+    suggestion: Remove usage of settings paths under `webcam.snapshotTimeout`. If
+      there is no other way to support older OctoPrint versions, use them only inside
+      `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.snapshotTimeout
 - id: BRK-PY-STG-0013
   message: Writes to the `webcam.stream` settings path are silently dropped by the
@@ -452,7 +469,8 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.stream`.
+    suggestion: Remove usage of settings paths under `webcam.stream`. If there is
+      no other way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.stream
 - id: BRK-PY-STG-0014
   message: Writes to the `webcam.streamRatio` settings path are silently dropped by
@@ -485,7 +503,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.streamRatio`.
+    suggestion: Remove usage of settings paths under `webcam.streamRatio`. If there
+      is no other way to support older OctoPrint versions, use them only inside `if
+      octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.streamRatio
 - id: BRK-PY-STG-0015
   message: Writes to the `webcam.streamTimeout` settings path are silently dropped
@@ -521,7 +541,9 @@ rules:
   metadata:
     type: breaking
     since: 1.9.0
-    suggestion: Remove usage of settings paths under `webcam.streamTimeout`.
+    suggestion: Remove usage of settings paths under `webcam.streamTimeout`. If there
+      is no other way to support older OctoPrint versions, use them only inside `if
+      octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.streamTimeout
 - id: BRK-PY-STG-0016
   message: Writes to the `webcam.streamWebrtcIceServers` settings path are silently
@@ -560,6 +582,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Remove usage of settings paths under `webcam.streamWebrtcIceServers`.
+      If there is no other way to support older OctoPrint versions, use them only
+      inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _ref: webcam.streamWebrtcIceServers
 - id: BRK-PY-STG-0017
   message: The `server.incompleteStartup` settings path has been removed in OctoPrint
@@ -594,7 +618,9 @@ rules:
   metadata:
     type: breaking
     since: 1.10.0
-    suggestion: Remove usage of settings paths under `server.incompleteStartup`.
+    suggestion: Remove usage of settings paths under `server.incompleteStartup`. If
+      there is no other way to support older OctoPrint versions, use them only inside
+      `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _ref: server.incompleteStartup
 - id: BRK-PY-STG-0018
   message: The `server.reverseProxy.trustedDownstream` settings path has been removed
@@ -633,6 +659,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Remove usage of settings paths under `server.reverseProxy.trustedDownstream`.
+      If there is no other way to support older OctoPrint versions, use them only
+      inside `if octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.
     _ref: server.reverseProxy.trustedDownstream
 - id: BRK-PY-STG-0019
   message: The `accessControl.trustRemoteUser` settings path has been removed in OctoPrint
@@ -670,6 +698,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of settings paths under `accessControl.trustRemoteUser`.
+      If there is no other way to support older OctoPrint versions, use them only
+      inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _ref: accessControl.trustRemoteUser
 - id: BRK-PY-STG-0020
   message: Writes to the `feature.autoUppercaseBlacklist` settings path are silently
@@ -709,6 +739,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Remove usage of settings paths under `feature.autoUppercaseBlacklist`.
+      If there is no other way to support older OctoPrint versions, use them only
+      inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _ref: feature.autoUppercaseBlacklist
 - id: BRK-PY-STG-0021
   message: Writes to the `serial` settings path are silently dropped by the OctoPrint
@@ -739,7 +771,8 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of settings paths under `serial`.
+    suggestion: Remove usage of settings paths under `serial`. If there is no other
+      way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _ref: serial
 - id: BRK-PY-STG-0022
   message: Writes to the `server.pluginBlacklist` settings path are silently dropped
@@ -775,7 +808,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove usage of settings paths under `server.pluginBlacklist`.
+    suggestion: Remove usage of settings paths under `server.pluginBlacklist`. If
+      there is no other way to support older OctoPrint versions, use them only inside
+      `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _ref: server.pluginBlacklist
 - id: BRK-PY-STG-0023
   message: The `api.key` settings path has been removed in OctoPrint 2.1.0.
@@ -832,5 +867,6 @@ rules:
   metadata:
     type: breaking
     since: 2.1.0
-    suggestion: Remove usage of settings paths under `api.key`.
+    suggestion: Remove usage of settings paths under `api.key`. If there is no other
+      way to support older OctoPrint versions, use them only inside `if octoprint.util.version.is_octoprint_compatible("<2.1.0"):`.
     _ref: api.key

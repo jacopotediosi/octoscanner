@@ -71,7 +71,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.server.util.flask.collect_core_assets`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: keyword_rejected
     _parameter: enable_gcodeviewer
     _ref: octoprint.server.util.flask.collect_core_assets
@@ -90,7 +91,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.server.util.flask.collect_core_assets`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: positional_rejected
     _parameter: preferred_stylesheet
     _position: 1
@@ -109,7 +111,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.server.util.flask.collect_plugin_assets`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: keyword_rejected
     _parameter: enable_gcodeviewer
     _ref: octoprint.server.util.flask.collect_plugin_assets
@@ -128,7 +131,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.server.util.flask.collect_plugin_assets`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: positional_rejected
     _parameter: preferred_stylesheet
     _position: 1
@@ -152,7 +156,8 @@ rules:
     since: 1.5.0
     suggestion: Update the call to `octoprint.plugin.core.PluginManager.is_plugin_marked`
       (commonly accessed by plugins as `self._plugin_manager.is_plugin_marked`) to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: keyword_rejected
     _parameter: key
     _ref: octoprint.plugin.core.PluginManager.is_plugin_marked
@@ -173,7 +178,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.plugins.virtual_printer.virtual.VirtualPrinter(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: argument_required
     _parameter: data_folder
     _position: 2
@@ -195,7 +201,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.plugins.virtual_printer.virtual.VirtualPrinter(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: argument_required
     _parameter: settings
     _position: 0
@@ -213,7 +220,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.vendor.sockjs.tornado.stats.StatsCollector(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: keyword_rejected
     _parameter: io_loop
     _ref: octoprint.vendor.sockjs.tornado.stats.StatsCollector
@@ -232,7 +240,8 @@ rules:
     type: breaking
     since: 1.5.0
     suggestion: Update the call to `octoprint.vendor.sockjs.tornado.stats.StatsCollector(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.5.0"):`.
     _kind: positional_rejected
     _parameter: io_loop
     _position: 0
@@ -250,7 +259,8 @@ rules:
     type: breaking
     since: 1.7.0
     suggestion: Update the call to `octoprint.settings.Settings.getBaseFolder` to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.7.0"):`.
     _kind: keyword_rejected
     _parameter: log_error
     _ref: octoprint.settings.Settings.getBaseFolder
@@ -269,7 +279,8 @@ rules:
     type: breaking
     since: 1.7.0
     suggestion: Update the call to `octoprint.settings.Settings.getBaseFolder` to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.7.0"):`.
     _kind: positional_rejected
     _parameter: deep_check_writable
     _position: 5
@@ -291,7 +302,8 @@ rules:
     type: breaking
     since: 1.8.0
     suggestion: Update the call to `octoprint.cli.systeminfo.get_systeminfo` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.8.0"):`.
     _kind: argument_required
     _parameter: settings
     _position: 2
@@ -309,7 +321,8 @@ rules:
     type: breaking
     since: 1.8.0
     suggestion: Update the call to `octoprint.util.version.is_prerelease` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.8.0"):`.
     _kind: keyword_rejected
     _parameter: version_string
     _ref: octoprint.util.version.is_prerelease
@@ -328,7 +341,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Update the call to `octoprint.access.users.User.check_password` to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _kind: keyword_rejected
     _parameter: passwordHash
     _ref: octoprint.access.users.User.check_password
@@ -350,7 +364,8 @@ rules:
     since: 1.9.0
     suggestion: Update the call to `octoprint.access.users.UserManager.create_password_hash`
       (commonly accessed by plugins as `self._user_manager.create_password_hash`)
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _kind: keyword_ignored
     _parameter: salt
     _ref: octoprint.access.users.UserManager.create_password_hash
@@ -372,7 +387,8 @@ rules:
     since: 1.9.0
     suggestion: Update the call to `octoprint.access.users.UserManager.create_password_hash`
       (commonly accessed by plugins as `self._user_manager.create_password_hash`)
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _kind: keyword_ignored
     _parameter: settings
     _ref: octoprint.access.users.UserManager.create_password_hash
@@ -396,7 +412,8 @@ rules:
     since: 1.9.0
     suggestion: Update the call to `octoprint.access.users.UserManager.create_password_hash`
       (commonly accessed by plugins as `self._user_manager.create_password_hash`)
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
     _kind: positional_ignored
     _parameter: salt
     _position: 1
@@ -422,6 +439,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.add_file` (commonly
       accessed by plugins as `self._file_manager.add_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: location
     _position: 0
@@ -445,7 +464,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.add_folder`
       (commonly accessed by plugins as `self._file_manager.add_folder`) to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.add_folder
@@ -468,6 +488,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.add_link` (commonly
       accessed by plugins as `self._file_manager.add_link`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.add_link
@@ -490,7 +512,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.canonicalize`
       (commonly accessed by plugins as `self._file_manager.canonicalize`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.canonicalize
@@ -512,6 +535,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_file` (commonly
       accessed by plugins as `self._file_manager.copy_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.copy_file
@@ -533,7 +558,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_folder`
       (commonly accessed by plugins as `self._file_manager.copy_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.copy_folder
@@ -556,7 +582,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.get_additional_metadata`
       (commonly accessed by plugins as `self._file_manager.get_additional_metadata`)
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.get_additional_metadata
@@ -579,7 +606,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.get_metadata`
       (commonly accessed by plugins as `self._file_manager.get_metadata`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.get_metadata
@@ -602,7 +630,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.has_analysis`
       (commonly accessed by plugins as `self._file_manager.has_analysis`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.has_analysis
@@ -625,6 +654,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.join_path` (commonly
       accessed by plugins as `self._file_manager.join_path`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.join_path
@@ -647,7 +678,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.last_modified`
       (commonly accessed by plugins as `self._file_manager.last_modified`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.last_modified
@@ -670,7 +702,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.list_files`
       (commonly accessed by plugins as `self._file_manager.list_files`) to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destinations
     _ref: octoprint.filemanager.FileManager.list_files
@@ -693,6 +726,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.log_print` (commonly
       accessed by plugins as `self._file_manager.log_print`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.log_print
@@ -714,6 +749,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_file` (commonly
       accessed by plugins as `self._file_manager.move_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.move_file
@@ -735,7 +772,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_folder`
       (commonly accessed by plugins as `self._file_manager.move_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: dst
     _ref: octoprint.filemanager.FileManager.move_folder
@@ -758,7 +796,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.path_in_storage`
       (commonly accessed by plugins as `self._file_manager.path_in_storage`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.path_in_storage
@@ -781,7 +820,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.path_on_disk`
       (commonly accessed by plugins as `self._file_manager.path_on_disk`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.path_on_disk
@@ -804,7 +844,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.remove_additional_metadata`
       (commonly accessed by plugins as `self._file_manager.remove_additional_metadata`)
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_additional_metadata
@@ -827,7 +868,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.remove_file`
       (commonly accessed by plugins as `self._file_manager.remove_file`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_file
@@ -850,7 +892,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.remove_folder`
       (commonly accessed by plugins as `self._file_manager.remove_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_folder
@@ -873,7 +916,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.remove_link`
       (commonly accessed by plugins as `self._file_manager.remove_link`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.remove_link
@@ -896,6 +940,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.sanitize` (commonly
       accessed by plugins as `self._file_manager.sanitize`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.sanitize
@@ -918,7 +964,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.sanitize_name`
       (commonly accessed by plugins as `self._file_manager.sanitize_name`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.sanitize_name
@@ -941,7 +988,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.sanitize_path`
       (commonly accessed by plugins as `self._file_manager.sanitize_path`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.sanitize_path
@@ -964,7 +1012,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.save_recovery_data`
       (commonly accessed by plugins as `self._file_manager.save_recovery_data`) to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: origin
     _ref: octoprint.filemanager.FileManager.save_recovery_data
@@ -987,7 +1036,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.set_additional_metadata`
       (commonly accessed by plugins as `self._file_manager.set_additional_metadata`)
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.set_additional_metadata
@@ -1010,7 +1060,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.split_path`
       (commonly accessed by plugins as `self._file_manager.split_path`) to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: keyword_rejected
     _parameter: destination
     _ref: octoprint.filemanager.FileManager.split_path
@@ -1027,7 +1078,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Update the call to `octoprint.settings.InvalidYaml(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.
     _kind: keyword_rejected
     _parameter: column
     _ref: octoprint.settings.InvalidYaml
@@ -1044,7 +1096,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Update the call to `octoprint.settings.InvalidYaml(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.
     _kind: keyword_rejected
     _parameter: details
     _ref: octoprint.settings.InvalidYaml
@@ -1061,7 +1114,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Update the call to `octoprint.settings.InvalidYaml(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.
     _kind: keyword_rejected
     _parameter: line
     _ref: octoprint.settings.InvalidYaml
@@ -1080,7 +1134,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Update the call to `octoprint.settings.InvalidYaml(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.
     _kind: positional_rejected
     _parameter: column
     _position: 2
@@ -1102,7 +1157,8 @@ rules:
     type: breaking
     since: 1.11.8
     suggestion: Update the call to `octoprint.plugins.appkeys.PendingDecision(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.8"):`.
     _kind: argument_required
     _parameter: remote_address
     _position: 4
@@ -1120,7 +1176,8 @@ rules:
     type: breaking
     since: 1.11.8
     suggestion: Update the call to `octoprint.util.parse_mime_type` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, keep
+      the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.8"):`.
     _kind: keyword_rejected
     _parameter: mime
     _ref: octoprint.util.parse_mime_type
@@ -1137,7 +1194,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.cli.server.run_server` to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: ignore_blacklist
     _ref: octoprint.cli.server.run_server
@@ -1159,6 +1217,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.add_file` (commonly
       accessed by plugins as `self._file_manager.add_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_ignored
     _parameter: links
     _ref: octoprint.filemanager.FileManager.add_file
@@ -1181,7 +1241,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.add_folder`
       (commonly accessed by plugins as `self._file_manager.add_folder`) to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.add_folder
@@ -1204,6 +1265,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_file` (commonly
       accessed by plugins as `self._file_manager.copy_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.copy_file
@@ -1226,7 +1289,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_folder`
       (commonly accessed by plugins as `self._file_manager.copy_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.copy_folder
@@ -1249,6 +1313,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_file` (commonly
       accessed by plugins as `self._file_manager.move_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.move_file
@@ -1271,7 +1337,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_folder`
       (commonly accessed by plugins as `self._file_manager.move_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.move_folder
@@ -1294,7 +1361,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.remove_folder`
       (commonly accessed by plugins as `self._file_manager.remove_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: location
     _ref: octoprint.filemanager.FileManager.remove_folder
@@ -1317,7 +1385,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.remove_storage`
       (commonly accessed by plugins as `self._file_manager.remove_storage`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: type
     _ref: octoprint.filemanager.FileManager.remove_storage
@@ -1334,6 +1403,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.init_platform` to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: ignore_blacklist
     _ref: octoprint.init_platform
@@ -1350,7 +1421,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.init_pluginsystem` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, keep
+      the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: ignore_blacklist
     _ref: octoprint.init_pluginsystem
@@ -1371,7 +1443,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.plugin.core.PluginManager(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: plugin_blacklist
     _ref: octoprint.plugin.core.PluginManager
@@ -1388,7 +1461,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.plugin.core.is_sub_path_of` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: parent
     _ref: octoprint.plugin.core.is_sub_path_of
@@ -1405,7 +1479,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.plugin.plugin_manager` to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: plugin_blacklist
     _ref: octoprint.plugin.plugin_manager
@@ -1422,7 +1497,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.server.api.files.gcodeFileCommand` to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: filename
     _ref: octoprint.server.api.files.gcodeFileCommand
@@ -1439,7 +1515,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.server.api.files.gcodeFileCommand` to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: target
     _ref: octoprint.server.api.files.gcodeFileCommand
@@ -1456,6 +1533,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.server.load_user` to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: id
     _ref: octoprint.server.load_user
@@ -1476,7 +1555,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.MachineCom(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: argument_required
     _parameter: printer_profile
     _position: 0
@@ -1494,7 +1574,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.MachineCom(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: callbackObject
     _ref: octoprint.util.comm.MachineCom
@@ -1511,7 +1592,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.MachineCom(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: printerProfileManager
     _ref: octoprint.util.comm.MachineCom
@@ -1528,6 +1610,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.get_bom` to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: filename
     _ref: octoprint.util.get_bom
@@ -1547,7 +1631,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.version.get_comparable_version`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: unknown_keywords_rejected
     _ref: octoprint.util.version.get_comparable_version
 - id: BRK-PY-SIG-0079
@@ -1566,7 +1651,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.version.is_python_compatible` to
-      match its new signature.
+      match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: unknown_keywords_rejected
     _ref: octoprint.util.version.is_python_compatible
 - id: BRK-PY-SIG-0080
@@ -1584,6 +1670,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Read `is_active` as an attribute instead of calling `is_active()`.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: call_form_removed
     _ref: octoprint.access.users.User.is_active
 - id: BRK-PY-SIG-0082
@@ -1601,6 +1689,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Read `is_anonymous` as an attribute instead of calling `is_anonymous()`.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: call_form_removed
     _ref: octoprint.access.users.User.is_anonymous
 - id: BRK-PY-SIG-0083
@@ -1619,6 +1709,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Read `is_authenticated` as an attribute instead of calling `is_authenticated()`.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: call_form_removed
     _ref: octoprint.access.users.User.is_authenticated
 - id: BRK-PY-SIG-0085
@@ -1634,7 +1726,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.PrintingGcodeFileInformation(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: filename
     _ref: octoprint.util.comm.PrintingGcodeFileInformation
@@ -1657,7 +1750,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: analysisQueue
     _ref: octoprint.printer.standard.Printer
@@ -1680,7 +1774,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: fileManager
     _ref: octoprint.printer.standard.Printer
@@ -1703,7 +1798,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer(...)` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: printerProfileManager
     _ref: octoprint.printer.standard.Printer
@@ -1728,6 +1824,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer.commands` (commonly
       accessed by plugins as `self._printer.commands`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_ignored
     _parameter: commands
     _ref: octoprint.printer.standard.Printer.commands
@@ -1754,6 +1852,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer.connect` (commonly
       accessed by plugins as `self._printer.connect`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: positional_rebound
     _parameter: port
     _position: 0
@@ -1779,7 +1879,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer.delete_sd_file`
       (commonly accessed by plugins as `self._printer.delete_sd_file`) to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_ignored
     _parameter: tags
     _ref: octoprint.printer.standard.Printer.delete_sd_file
@@ -1804,7 +1905,8 @@ rules:
     since: 2.0.0
     suggestion: Update the call to `octoprint.printer.standard.Printer.refresh_sd_files`
       (commonly accessed by plugins as `self._printer.refresh_sd_files`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_ignored
     _parameter: tags
     _ref: octoprint.printer.standard.Printer.refresh_sd_files
@@ -1821,7 +1923,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.StreamingGcodeFileInformation(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: localFilename
     _ref: octoprint.util.comm.StreamingGcodeFileInformation
@@ -1838,7 +1941,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.StreamingGcodeFileInformation(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: path
     _ref: octoprint.util.comm.StreamingGcodeFileInformation
@@ -1855,7 +1959,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `octoprint.util.comm.StreamingGcodeFileInformation(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
     _kind: keyword_rejected
     _parameter: remoteFilename
     _ref: octoprint.util.comm.StreamingGcodeFileInformation
@@ -1876,7 +1981,8 @@ rules:
     type: breaking
     since: 1.6.0
     suggestion: Update the call to `octoprint.server.util.sockjs.PrinterStateConnection(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.6.0"):`.
     _kind: argument_required
     _parameter: connectivityChecker
     _position: 7
@@ -1899,7 +2005,8 @@ rules:
     type: breaking
     since: 1.6.0
     suggestion: Update the call to `octoprint.server.util.sockjs.PrinterStateConnection(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.6.0"):`.
     _kind: argument_required
     _parameter: session
     _position: 8
@@ -1925,6 +2032,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_file` (commonly
       accessed by plugins as `self._file_manager.copy_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: destination
     _position: 2
@@ -1950,6 +2059,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_file` (commonly
       accessed by plugins as `self._file_manager.copy_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: storage
     _position: 0
@@ -1976,7 +2087,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_folder`
       (commonly accessed by plugins as `self._file_manager.copy_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: destination
     _position: 2
@@ -2003,7 +2115,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.copy_folder`
       (commonly accessed by plugins as `self._file_manager.copy_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: storage
     _position: 0
@@ -2029,6 +2142,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_file` (commonly
       accessed by plugins as `self._file_manager.move_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: destination
     _position: 2
@@ -2054,6 +2169,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_file` (commonly
       accessed by plugins as `self._file_manager.move_file`) to match its new signature.
+      If there is no other way to support older OctoPrint versions, keep the old form
+      only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: storage
     _position: 0
@@ -2080,7 +2197,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_folder`
       (commonly accessed by plugins as `self._file_manager.move_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: destination
     _position: 2
@@ -2107,7 +2225,8 @@ rules:
     since: 1.10.0
     suggestion: Update the call to `octoprint.filemanager.FileManager.move_folder`
       (commonly accessed by plugins as `self._file_manager.move_folder`) to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: storage
     _position: 0
@@ -2129,7 +2248,8 @@ rules:
     type: breaking
     since: 1.10.0
     suggestion: Update the call to `octoprint.plugins.virtual_printer.virtual.VirtualPrinter(...)`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.10.0"):`.
     _kind: argument_required
     _parameter: printer_profile_manager
     _position: 1
@@ -2151,7 +2271,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Update the call to `octoprint.server.util.get_user_for_authorization_header`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.
     _kind: argument_required
     _parameter: request
     _position: 0

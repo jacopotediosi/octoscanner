@@ -351,7 +351,11 @@ def make_rule(
             )
         else:
             message = f"The `{removed_path_str}` settings path has been removed in OctoPrint {since}."
-        suggestion = f"Remove usage of settings paths under `{removed_path_str}`."
+        suggestion = (
+            f"Remove usage of settings paths under `{removed_path_str}`. If there is no other way to support older "
+            "OctoPrint versions, use them only inside "
+            f'`if octoprint.util.version.is_octoprint_compatible("<{since}"):`.'
+        )
 
     return build_rule(
         rule_file,

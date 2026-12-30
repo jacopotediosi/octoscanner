@@ -185,8 +185,15 @@ def _messages(breakage: PythonSignatureBreakage) -> tuple[str, str]:
     }
     default_suggestion = f"Update the call to {callee} to match its new signature."
 
+    # Suggest how to stay compatible with older versions too
+    suggestion = suggestions.get(breakage.kind, default_suggestion)
+    suggestion += (
+        " If there is no other way to support older OctoPrint versions, keep the old form only inside "
+        f'`if octoprint.util.version.is_octoprint_compatible("<{breakage.since}"):`.'
+    )
+
     # Return the message and the suggestion for the kind of the breakage
-    return messages[breakage.kind], suggestions.get(breakage.kind, default_suggestion)
+    return messages[breakage.kind], suggestion
 
 
 def make_rule(
@@ -207,6 +214,7 @@ def make_rule(
             can be built.
 
     Examples:
+        >>> from octoscanner.generator.processors.python.models import PythonSignatureBreakage
         >>> breakage = PythonSignatureBreakage(
         ...     name="add_file",
         ...     kind=PythonSignatureBreakageKind.KEYWORD_REJECTED,
@@ -235,7 +243,9 @@ def make_rule(
                       'since': '1.11.0',
                       'suggestion': 'Update the call to `octoprint.filemanager.FileManager.add_file` '
                                     '(commonly accessed by plugins as `self._file_manager.add_file`) to '
-                                    'match its new signature.',
+                                    'match its new signature. If there is no other way to support older '
+                                    'OctoPrint versions, keep the old form only inside `if '
+                                    'octoprint.util.version.is_octoprint_compatible("<1.11.0"):`.',
                       '_kind': 'keyword_rejected',
                       '_parameter': 'links',
                       '_ref': 'octoprint.filemanager.FileManager.add_file'}}
@@ -286,6 +296,8 @@ def generate_rules(
             for receiver inheritance.
 
     Examples:
+        >>> from octoscanner.generator.processors.python.models import PythonSignatureBreakage
+        >>> from octoscanner.generator.rules.collector import RuleCollector
         >>> breakages = [
         ...     PythonSignatureBreakage(
         ...         name="add_file",

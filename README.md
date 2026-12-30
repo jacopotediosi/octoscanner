@@ -119,7 +119,7 @@ With `--format json`, the scan prints a single JSON object to stdout:
             "type": "breaking",
             "message": "`octoprint.server.admin_permission` was deprecated since 1.4.0 and has been removed.",
             "severity": "CRITICAL",
-            "suggestion": "Remove usage of `octoprint.server.admin_permission`.",
+            "suggestion": "Remove usage of `octoprint.server.admin_permission`. If there is no other way to support older OctoPrint versions, try to import its replacement first and import it only in the `except ImportError`.",
             "since": "2.0.0"
           },
           "file_path": "octoprint_my_plugin/__init__.py",

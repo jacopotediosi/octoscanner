@@ -82,7 +82,9 @@ def make_rule(rule_id: str, breakage: JSSignatureBreakage, receivers: ViewmodelR
                       ...],
          'metadata': {'type': 'breaking',
                       'since': '2.0.0',
-                      'suggestion': 'Update the call to `OctoPrint.job.start` to match its new signature.',
+                      'suggestion': 'Update the call to `OctoPrint.job.start` to match its new signature. '
+                                    'If there is no other way to support older OctoPrint versions, check '
+                                    '`VERSION` and keep the old call only for versions before 2.0.0.',
                       '_symbol': 'OctoPrint.job.start',
                       '_signature': '(parameters, opts)',
                       '_ref': 'OctoPrint.job.start(argument 1)'}}
@@ -125,10 +127,15 @@ def make_rule(rule_id: str, breakage: JSSignatureBreakage, receivers: ViewmodelR
         # Describe the call form by its number of arguments
         message = f"Since OctoPrint {since}, `{symbol.ref}` no longer accepts {argument_count_phrase(call_form)}."
 
+    # Suggest how to fix the calls, or else how to stay compatible with older versions
     if breakage.signature is None:
         suggestion = f"Remove the calls that write to `{symbol.ref}`."
     else:
         suggestion = f"Update the call to `{symbol.ref}` to match its new signature."
+    suggestion += (
+        " If there is no other way to support older OctoPrint versions, check `VERSION` and keep the old call only "
+        f"for versions before {since}."
+    )
 
     return build_rule(
         RuleFile.js_signatures_breaking,

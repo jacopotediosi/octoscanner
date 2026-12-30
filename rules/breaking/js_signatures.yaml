@@ -59,7 +59,8 @@ rules:
     type: breaking
     since: 1.9.0
     suggestion: Update the call to `pluginManagerViewModel._displayPluginManagementNotification`
-      to match its new signature.
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, check `VERSION` and keep the old call only for versions before 1.9.0.
     _symbol: pluginManagerViewModel._displayPluginManagementNotification
     _signature: ()
     _ref: pluginManagerViewModel._displayPluginManagementNotification(1+ arguments)
@@ -86,7 +87,8 @@ rules:
     type: breaking
     since: 1.10.0
     suggestion: Update the call to `filesViewModel._enableDragNDrop` to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      check `VERSION` and keep the old call only for versions before 1.10.0.
     _symbol: filesViewModel._enableDragNDrop
     _signature: ()
     _ref: filesViewModel._enableDragNDrop(1+ arguments)
@@ -113,7 +115,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove the calls that write to `printerStateViewModel.filename`.
+    suggestion: Remove the calls that write to `printerStateViewModel.filename`. If
+      there is no other way to support older OctoPrint versions, check `VERSION` and
+      keep the old call only for versions before 1.11.0.
     _symbol: printerStateViewModel.filename
     _signature: read-only
     _ref: printerStateViewModel.filename(write)
@@ -140,7 +144,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove the calls that write to `printerStateViewModel.filepath`.
+    suggestion: Remove the calls that write to `printerStateViewModel.filepath`. If
+      there is no other way to support older OctoPrint versions, check `VERSION` and
+      keep the old call only for versions before 1.11.0.
     _symbol: printerStateViewModel.filepath
     _signature: read-only
     _ref: printerStateViewModel.filepath(write)
@@ -168,6 +174,8 @@ rules:
     type: breaking
     since: 1.11.0
     suggestion: Remove the calls that write to `printerStateViewModel.filedisplay`.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 1.11.0.
     _symbol: printerStateViewModel.filedisplay
     _signature: read-only
     _ref: printerStateViewModel.filedisplay(write)
@@ -194,7 +202,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove the calls that write to `printerStateViewModel.filesize`.
+    suggestion: Remove the calls that write to `printerStateViewModel.filesize`. If
+      there is no other way to support older OctoPrint versions, check `VERSION` and
+      keep the old call only for versions before 1.11.0.
     _symbol: printerStateViewModel.filesize
     _signature: read-only
     _ref: printerStateViewModel.filesize(write)
@@ -221,7 +231,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove the calls that write to `printerStateViewModel.filedate`.
+    suggestion: Remove the calls that write to `printerStateViewModel.filedate`. If
+      there is no other way to support older OctoPrint versions, check `VERSION` and
+      keep the old call only for versions before 1.11.0.
     _symbol: printerStateViewModel.filedate
     _signature: read-only
     _ref: printerStateViewModel.filedate(write)
@@ -248,7 +260,9 @@ rules:
   metadata:
     type: breaking
     since: 1.11.0
-    suggestion: Remove the calls that write to `printerStateViewModel.sd`.
+    suggestion: Remove the calls that write to `printerStateViewModel.sd`. If there
+      is no other way to support older OctoPrint versions, check `VERSION` and keep
+      the old call only for versions before 1.11.0.
     _symbol: printerStateViewModel.sd
     _signature: read-only
     _ref: printerStateViewModel.sd(write)
@@ -277,7 +291,8 @@ rules:
     type: breaking
     since: 1.11.8
     suggestion: Update the call to `userAppKeysViewModel.promptForAccess` to match
-      its new signature.
+      its new signature. If there is no other way to support older OctoPrint versions,
+      check `VERSION` and keep the old call only for versions before 1.11.8.
     _symbol: userAppKeysViewModel.promptForAccess
     _signature: (app, remote_address, token)
     _ref: userAppKeysViewModel.promptForAccess(argument 2)
@@ -306,7 +321,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `uploadmanagerViewModel.copy` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: uploadmanagerViewModel.copy
     _signature: (storage, destination, allowOverwrite)
     _ref: uploadmanagerViewModel.copy(argument 1)
@@ -335,7 +351,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `uploadmanagerViewModel.move` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: uploadmanagerViewModel.move
     _signature: (storage, destination, allowOverwrite)
     _ref: uploadmanagerViewModel.move(argument 1)
@@ -368,7 +385,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `uploadmanagerViewModel._bulkAction` to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      check `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: uploadmanagerViewModel._bulkAction
     _signature: (callback, title, message, inProgress, ok, nokShort, nokLong, fileFilter)
     _ref: uploadmanagerViewModel._bulkAction(argument 4)
@@ -392,7 +410,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.getRequestHeaders` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.getRequestHeaders
     _signature: (method, additional, opts)
     _ref: 'OctoPrint.getRequestHeaders(method: array|boolean|function|number|object,
@@ -418,7 +437,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrintClient.deprecatedVariable` to match its
-      new signature.
+      new signature. If there is no other way to support older OctoPrint versions,
+      check `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrintClient.deprecatedVariable
     _signature: (object, deprecated, replacement, getter, setter, deprecatedVersion,
       removalVersion)
@@ -438,6 +458,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.job.start` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.job.start
     _signature: (parameters, opts)
     _ref: OctoPrint.job.start(argument 1)
@@ -456,6 +478,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.job.restart` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.job.restart
     _signature: (parameters, opts)
     _ref: OctoPrint.job.restart(argument 1)
@@ -474,6 +498,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.job.pause` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.job.pause
     _signature: (parameters, opts)
     _ref: OctoPrint.job.pause(argument 1)
@@ -492,6 +518,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.job.resume` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.job.resume
     _signature: (parameters, opts)
     _ref: OctoPrint.job.resume(argument 1)
@@ -510,6 +538,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.job.togglePause` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.job.togglePause
     _signature: (parameters, opts)
     _ref: OctoPrint.job.togglePause(argument 1)
@@ -528,6 +558,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `OctoPrint.job.cancel` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: OctoPrint.job.cancel
     _signature: (parameters, opts)
     _ref: OctoPrint.job.cancel(argument 1)
@@ -554,7 +586,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove the calls that write to `filesViewModel.folderList`.
+    suggestion: Remove the calls that write to `filesViewModel.folderList`. If there
+      is no other way to support older OctoPrint versions, check `VERSION` and keep
+      the old call only for versions before 2.0.0.
     _symbol: filesViewModel.folderList
     _signature: read-only
     _ref: filesViewModel.folderList(write)
@@ -581,7 +615,9 @@ rules:
   metadata:
     type: breaking
     since: 2.0.0
-    suggestion: Remove the calls that write to `filesViewModel.allItems`.
+    suggestion: Remove the calls that write to `filesViewModel.allItems`. If there
+      is no other way to support older OctoPrint versions, check `VERSION` and keep
+      the old call only for versions before 2.0.0.
     _symbol: filesViewModel.allItems
     _signature: read-only
     _ref: filesViewModel.allItems(write)
@@ -609,6 +645,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `filesViewModel.requestData` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: filesViewModel.requestData
     _signature: (params)
     _ref: filesViewModel.requestData(2+ arguments)
@@ -639,6 +677,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `filesViewModel.requestData` to match its new signature.
+      If there is no other way to support older OctoPrint versions, check `VERSION`
+      and keep the old call only for versions before 2.0.0.
     _symbol: filesViewModel.requestData
     _signature: (params)
     _ref: 'filesViewModel.requestData(params: boolean|number|string, 1 argument)'
@@ -666,7 +706,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `filesViewModel.fromResponse` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: filesViewModel.fromResponse
     _signature: (response, params)
     _ref: filesViewModel.fromResponse(3+ arguments)
@@ -697,7 +738,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `filesViewModel.fromResponse` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: filesViewModel.fromResponse
     _signature: (response, params)
     _ref: 'filesViewModel.fromResponse(params: boolean|number|string, 2 arguments)'
@@ -728,7 +770,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `filesViewModel._setDropzone` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: filesViewModel._setDropzone
     _signature: (enable)
     _ref: filesViewModel._setDropzone(argument 1)
@@ -765,7 +808,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `settingsViewModel.requestData` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: settingsViewModel.requestData
     _signature: (local)
     _ref: settingsViewModel.requestData(2+ arguments)
@@ -804,7 +848,8 @@ rules:
     type: breaking
     since: 2.0.0
     suggestion: Update the call to `settingsViewModel.requestData` to match its new
-      signature.
+      signature. If there is no other way to support older OctoPrint versions, check
+      `VERSION` and keep the old call only for versions before 2.0.0.
     _symbol: settingsViewModel.requestData
     _signature: (local)
     _ref: 'settingsViewModel.requestData(local: function, up to 1 argument)'

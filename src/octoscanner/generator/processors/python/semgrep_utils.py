@@ -311,6 +311,13 @@ _EXCLUDE_OPTIONAL_IMPORTS = SharedClause(
                     "pattern-either": [
                         {"pattern": "try:\n    from $MODULE import $NAME\nexcept ...:\n    ...\n"},
                         {"pattern": "try:\n    import $MODULE\nexcept ...:\n    ...\n"},
+                        # Where a newer import sets the same name, e.g. `admin_permission = Permissions.ADMIN`
+                        {
+                            "pattern": (
+                                "try:\n    from $MODULE import $NAME\n    ...\n    $OLD_NAME = $VALUE\n"
+                                "except ...:\n    from $OLD_MODULE import $OLD_NAME\n"
+                            ),
+                        },
                     ],
                 },
                 metavariable_regex("$MODULE", r"octoprint\b"),
@@ -327,19 +334,50 @@ _EXCLUDE_IMPORT_FALLBACKS = SharedClause(
             "patterns": [
                 {"pattern": "$OLD_NAME"},
                 {
-                    "pattern-inside": (
-                        "try:\n    from $NEW_MODULE import $NEW_NAME\n"
-                        "except ...:\n    from $OLD_MODULE import $OLD_NAME\n"
-                        "...\n"
-                    ),
-                },
-                {
-                    "pattern-inside": {
-                        "patterns": [
-                            {"pattern": "try:\n    ...\nexcept ...:\n    $...BODY\n"},
-                            {"focus-metavariable": "$...BODY"},
-                        ],
-                    },
+                    "pattern-either": [
+                        # Where the older name is only used if the newer one fails
+                        {
+                            "patterns": [
+                                {
+                                    "pattern-inside": (
+                                        "try:\n    from $NEW_MODULE import $NEW_NAME\n"
+                                        "except ...:\n    from $OLD_MODULE import $OLD_NAME\n"
+                                        "...\n"
+                                    ),
+                                },
+                                {
+                                    "pattern-inside": {
+                                        "patterns": [
+                                            {"pattern": "try:\n    ...\nexcept ...:\n    $...BODY\n"},
+                                            {"focus-metavariable": "$...BODY"},
+                                        ],
+                                    },
+                                },
+                            ],
+                        },
+                        # Where the newer import has the same name, e.g. with `as`
+                        {
+                            "patterns": [
+                                {
+                                    "pattern-inside": pattern_either(
+                                        [
+                                            {
+                                                "pattern": (
+                                                    f"try:\n    from $NEW_MODULE import {newer}\n"
+                                                    f"except ...:\n    from $OLD_MODULE import {older}\n"
+                                                    "...\n"
+                                                ),
+                                            }
+                                            for newer in ("$NEW_NAME", "$NEW_SYMBOL as $NEW_NAME")
+                                            for older in ("$OLD_NAME", "$OLD_SYMBOL as $OLD_NAME")
+                                        ],
+                                    ),
+                                },
+                                metavariable_regex("$NEW_MODULE", r"octoprint\b"),
+                                {"metavariable-comparison": {"comparison": "str($NEW_NAME) == str($OLD_NAME)"}},
+                            ],
+                        },
+                    ],
                 },
             ],
         },
