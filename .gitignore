@@ -36,3 +36,4 @@ plugins_src/
 
 # opengrep
 opengrep*
+*.dll
