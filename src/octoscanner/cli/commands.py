@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import glob
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from octoscanner import OCTOPRINT_ALL_VERSION_BRANCHES, OCTOPRINT_ALL_VERSION_TAGS
@@ -60,7 +62,7 @@ def cmd_generate(args: argparse.Namespace) -> None:
 def cmd_scan(args: argparse.Namespace) -> None:
     """Scan OctoPrint plugins."""
     scan_report = scan(
-        plugin_paths=args.plugin_paths,
+        plugin_paths=_expand_wildcards(args.plugin_paths),
         rule_selectors=args.rules,
         options=ScanOptions(
             engine=ENGINES[args.engine] if args.engine else None,
@@ -84,3 +86,34 @@ def cmd_scan(args: argparse.Namespace) -> None:
 
     if scan_report.has_issues:
         sys.exit(ExitCode.ISSUES_FOUND)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _expand_wildcards(paths: list[Path]) -> list[Path]:
+    """Expand the wildcards in paths to folders.
+
+    Args:
+        paths (list[Path]): Paths to folders, with or without wildcards (e.g. ``plugins_src/*``).
+
+    Returns:
+        list[Path]: Paths to the matching folders, and the paths that match no folder unchanged.
+
+    """
+    expanded_paths = []
+
+    for path in paths:
+        # Keep existing folders, as their names may contain wildcard characters
+        if path.is_dir():
+            expanded_paths.append(path)
+            continue
+
+        # Expand the wildcards, skipping files and hidden folders
+        matches = [Path(match) for match in glob.glob(str(path))]  # noqa: PTH207 - Path.glob matches hidden folders
+        folders = sorted(match for match in matches if match.is_dir())
+        expanded_paths += folders or [path]
+
+    return expanded_paths
