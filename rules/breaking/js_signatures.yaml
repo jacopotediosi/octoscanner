@@ -21,17 +21,53 @@ _octoscanner:
 
 _exclude_code_for_older_versions: &exclude_code_for_older_versions
   pattern-not-inside:
-    patterns:
-    - pattern: if ($CONDITION) $BODY
-    - metavariable-regex:
-        metavariable: $CONDITION
-        regex: |-
-          (?sx)                                      # s: `.` also matches newlines, x: ignore spaces and `#` comments
-          ^ (?! .* \|\| )                            # not an alternative to other conditions
-          (?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )  # not on the minor version alone
-          (?! .* <=? \s* [\"']? 1 \. [2-9] \b )      # not as text, as `1.10` comes before `1.9`
-          .* \b VERSION \b [^<>&]* <                 # OctoPrint's version is lower than another one
-    - focus-metavariable: $BODY
+    pattern-either:
+    - patterns:
+      - pattern-either:
+        - pattern: if ($CONDITION) $BODY
+        - pattern: '$CONDITION ? $BODY : $OTHER'
+      - metavariable-regex:
+          metavariable: $CONDITION
+          regex: |-
+            (?sx)                                      # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! .* ! \s* \( )                        # not negated
+            (?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )  # not on the minor version alone
+            (?! .* [<>] =? \s* [\"']? 1 \. [2-9] \b )  # not as text, as `1.10` comes before `1.9`
+            (?! .* \|\| )                              # not an alternative to other conditions
+            .* \b VERSION \b [^<>&]* <                 # OctoPrint's version is lower than another one
+      - focus-metavariable: $BODY
+    - patterns:
+      - pattern-either:
+        - pattern: if ($CONDITION) $OTHER; else $BODY
+        - pattern: '$CONDITION ? $OTHER : $BODY'
+      - metavariable-regex:
+          metavariable: $CONDITION
+          regex: |-
+            (?sx)                                      # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! .* ! \s* \( )                        # not negated
+            (?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )  # not on the minor version alone
+            (?! .* [<>] =? \s* [\"']? 1 \. [2-9] \b )  # not as text, as `1.10` comes before `1.9`
+            (?! .* && )                                # not together with other conditions
+            .* \b VERSION \b [^<>|]* (?<! = ) >        # OctoPrint's version is higher than another one, `=>` aside
+      - focus-metavariable: $BODY
+    - patterns:
+      - pattern-either:
+        - pattern: |-
+            if ($CONDITION) return ...;
+            $...BODY
+        - pattern: |-
+            if ($CONDITION) { ... return ...; }
+            $...BODY
+      - metavariable-regex:
+          metavariable: $CONDITION
+          regex: |-
+            (?sx)                                      # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! .* ! \s* \( )                        # not negated
+            (?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )  # not on the minor version alone
+            (?! .* [<>] =? \s* [\"']? 1 \. [2-9] \b )  # not as text, as `1.10` comes before `1.9`
+            (?! .* && )                                # not together with other conditions
+            .* \b VERSION \b [^<>|]* (?<! = ) >        # OctoPrint's version is higher than another one, `=>` aside
+      - focus-metavariable: $...BODY
 
 rules:
 - id: BRK-JS-SIG-0002

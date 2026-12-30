@@ -92,25 +92,76 @@ def viewmodel_pattern_body(name: str) -> dict:
     }
 
 
+_SAFE_VERSION_CONDITION_LINES = [
+    ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+    (r"^ (?! .* ! \s* \( )", "not negated"),
+    (r"(?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )", "not on the minor version alone"),
+    (r"(?! .* [<>] =? \s* [\"']? 1 \. [2-9] \b )", "not as text, as `1.10` comes before `1.9`"),
+]
+"""First lines of the regexes matching the conditions on OctoPrint's version, leaving out the unreliable ones."""
+
+_OLDER_VERSIONS_REGEX = verbose_regex(
+    [
+        *_SAFE_VERSION_CONDITION_LINES,
+        (r"(?! .* \|\| )", "not an alternative to other conditions"),
+        (r".* \b VERSION \b [^<>&]* <", "OctoPrint's version is lower than another one"),
+    ],
+)
+"""Regex matching the conditions that only hold on older OctoPrint versions."""
+
+_NEWER_VERSIONS_REGEX = verbose_regex(
+    [
+        *_SAFE_VERSION_CONDITION_LINES,
+        (r"(?! .* && )", "not together with other conditions"),
+        (r".* \b VERSION \b [^<>|]* (?<! = ) >", "OctoPrint's version is higher than another one, `=>` aside"),
+    ],
+)
+"""Regex matching the conditions that always hold on newer OctoPrint versions."""
+
 EXCLUDE_CODE_FOR_OLDER_VERSIONS = SharedClause(
     "exclude_code_for_older_versions",
     {
         "pattern-not-inside": {
-            "patterns": [
-                {"pattern": "if ($CONDITION) $BODY"},
-                metavariable_regex(
-                    "$CONDITION",
-                    verbose_regex(
-                        [
-                            ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
-                            (r"^ (?! .* \|\| )", "not an alternative to other conditions"),
-                            (r"(?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )", "not on the minor version alone"),
-                            (r"(?! .* <=? \s* [\"']? 1 \. [2-9] \b )", "not as text, as `1.10` comes before `1.9`"),
-                            (r".* \b VERSION \b [^<>&]* <", "OctoPrint's version is lower than another one"),
-                        ],
-                    ),
-                ),
-                {"focus-metavariable": "$BODY"},
+            "pattern-either": [
+                # Where the version is older
+                {
+                    "patterns": [
+                        {
+                            "pattern-either": [
+                                {"pattern": "if ($CONDITION) $BODY"},
+                                {"pattern": "$CONDITION ? $BODY : $OTHER"},
+                            ],
+                        },
+                        metavariable_regex("$CONDITION", _OLDER_VERSIONS_REGEX),
+                        {"focus-metavariable": "$BODY"},
+                    ],
+                },
+                # Where the version is not newer
+                {
+                    "patterns": [
+                        {
+                            "pattern-either": [
+                                {"pattern": "if ($CONDITION) $OTHER; else $BODY"},
+                                {"pattern": "$CONDITION ? $OTHER : $BODY"},
+                            ],
+                        },
+                        metavariable_regex("$CONDITION", _NEWER_VERSIONS_REGEX),
+                        {"focus-metavariable": "$BODY"},
+                    ],
+                },
+                # After the code for the newer versions, if it returns
+                {
+                    "patterns": [
+                        {
+                            "pattern-either": [
+                                {"pattern": "if ($CONDITION) return ...;\n$...BODY"},
+                                {"pattern": "if ($CONDITION) { ... return ...; }\n$...BODY"},
+                            ],
+                        },
+                        metavariable_regex("$CONDITION", _NEWER_VERSIONS_REGEX),
+                        {"focus-metavariable": "$...BODY"},
+                    ],
+                },
             ],
         },
     },
