@@ -38,6 +38,9 @@ OPENGREP = Engine(name="Opengrep", executable="opengrep")
 ENGINES = {"opengrep": OPENGREP, "semgrep": SEMGREP}
 """Scan engines by their command-line name, in the order they're tried when none is chosen."""
 
+_RULE_TIMEOUT = 30
+"""Maximum time that a rule can take on a file, in seconds."""
+
 
 @dataclass(frozen=True)
 class ScanOptions:
@@ -118,6 +121,8 @@ def run_engine(
         *engine.arguments,
         "--no-rewrite-rule-ids",
         "--quiet",
+        "--timeout",
+        str(_RULE_TIMEOUT),
         *(arg for pattern in options.exclude for arg in ("--exclude", pattern)),
         *(arg for rule_id in options.exclude_rules for arg in ("--exclude-rule", rule_id)),
         *(["--no-git-ignore"] if options.no_git_ignore or targets_plugins_src else []),
