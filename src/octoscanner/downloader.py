@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 import urllib.error
@@ -134,8 +135,27 @@ def downloaded_octoprint_versions() -> list[str]:
     return [d.name for d in dirs]
 
 
+def _author_names(authors: str) -> set[str]:
+    """Split the authors of a plugin into names that can be compared.
+
+    Args:
+        authors: Comma-separated authors, each with an optional note in
+            parentheses.
+
+    Returns:
+        set[str]: Case-folded name of each author, without notes.
+
+    Examples:
+        >>> sorted(_author_names("Jane Doe (original), JSmith"))
+        ['jane doe', 'jsmith']
+
+    """
+    return {re.sub(r"\(.*?\)", "", name).strip().casefold() for name in authors.split(",")}
+
+
 def download_plugins(
     identifiers: list[str],
+    author: str | None = None,
     subfolder: str | None = None,
     max_workers: int = 8,
     *,
@@ -146,6 +166,8 @@ def download_plugins(
     Args:
         identifiers: Plugin ids from ``plugins.octoprint.org``. The single
             value ``["all"]`` selects every plugin in the index.
+        author: Optional name of an author, to download only their plugins
+            among the selected ones. Case doesn't matter.
         subfolder: Optional subfolder name under ``PLUGINS_SRC_DIR`` in which
             to store the extracted plugins. Each plugin lands in
             ``PLUGINS_SRC_DIR/[subfolder/]<id>/``.
@@ -153,8 +175,9 @@ def download_plugins(
         force: If ``True``, re-download and overwrite existing destinations.
 
     Raises:
-        ValueError: If ``subfolder`` is not a plain folder name, or any of
-            ``identifiers`` is not in the plugins index.
+        ValueError: If ``subfolder`` is not a plain folder name, any of
+            ``identifiers`` is not in the plugins index, or none of the
+            selected plugins is by ``author``.
 
     """
 
@@ -239,6 +262,14 @@ def download_plugins(
                 msg = f"Unknown plugin identifier(s): {', '.join(sorted(missing))}"
                 raise ValueError(msg)
             entries = [by_id[ident] for ident in identifiers]
+
+        # Keep only the plugins by the requested author
+        if author is not None:
+            entries = [entry for entry in entries if _author_names(author) <= _author_names(entry.get("author", ""))]
+            if not entries:
+                msg = f"No requested plugin is by author: {author}"
+                raise ValueError(msg)
+
         print(f"Resolved {len(entries)} plugin(s) to download to {target_root}")
         print()
 

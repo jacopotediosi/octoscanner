@@ -44,6 +44,7 @@ def cmd_download_plugins(args: argparse.Namespace) -> None:
     """Download OctoPrint plugins."""
     download_plugins(
         identifiers=args.identifiers,
+        author=args.author,
         subfolder=args.subfolder,
         max_workers=args.workers,
         force=args.force,

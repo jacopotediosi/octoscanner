@@ -70,6 +70,12 @@ def main(argv: list[str] | None = None) -> None:
         help="Plugin identifier(s) to download, or 'all' to download every plugin",
     )
     download_plugins.add_argument(
+        "--author",
+        default=None,
+        metavar="NAME",
+        help="Download only the plugins by this author (e.g. all --author 'jneilliii')",
+    )
+    download_plugins.add_argument(
         "--subfolder",
         default=None,
         metavar="NAME",
