@@ -3669,26 +3669,6 @@ rules:
       is no other way to support older OctoPrint versions, use it only inside an `if
       hasattr(...)`, or try its replacement first and use it only in the `except AttributeError`.
     _ref: octoprint.settings.Settings._overlay_maps
-- id: BRK-PY-SYM-0174
-  message: Class `octoprint.util.TemporaryDirectory` has been removed.
-  languages:
-  - python
-  severity: CRITICAL
-  patterns:
-  - pattern-either:
-    - pattern: from octoprint.util import TemporaryDirectory
-    - pattern: octoprint.util.TemporaryDirectory
-  - *exclude_code_for_older_versions
-  - *exclude_checked_members
-  - *exclude_optional_imports
-  - *exclude_import_fallbacks
-  metadata:
-    type: breaking
-    since: 1.8.0
-    suggestion: Remove usage of `octoprint.util.TemporaryDirectory`. If there is no
-      other way to support older OctoPrint versions, try to import its replacement
-      first and import it only in the `except ImportError`.
-    _ref: octoprint.util.TemporaryDirectory
 - id: BRK-PY-SYM-0175
   message: '`octoprint.util._glob_escape_check` has been removed.'
   languages:

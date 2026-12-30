@@ -9,8 +9,35 @@ from octoscanner.generator.processors.python.symbol_refs import ref_earliest_sin
 from octoscanner.generator.rules.identity import ref_from_rule, rules_by_ref, since_from_rule
 from octoscanner.generator.rules.registry import RuleFile
 
+from .removal_detection import possibly_defined_refs
+
 if TYPE_CHECKING:
     from octoscanner.generator.pipeline_state import PipelineState
+
+
+def drop_stale_python_symbols_breaking_rules(state: PipelineState) -> NormalizationPassResult:
+    """Drop breaking rules for symbols that the latest OctoPrint version may define again.
+
+    Args:
+        state (PipelineState): Shared pipeline state.
+
+    Returns:
+        NormalizationPassResult: What the pass does, and the rules it dropped.
+
+    """
+    defined_refs = possibly_defined_refs(
+        rules_by_ref(state.rules[RuleFile.python_symbols_breaking]),
+        state.latest_python_analysis_result.griffe_module,
+    )
+    stale_rules = state.drop_rules(
+        RuleFile.python_symbols_breaking,
+        lambda rule: ref_from_rule(rule) in defined_refs,
+    )
+
+    return NormalizationPassResult(
+        f"Removals of Python symbols undone by {state.latest_version}",
+        [ReworkedRule.from_rule(RuleFile.python_symbols_breaking, rule, RuleRework.DROPPED) for rule in stale_rules],
+    )
 
 
 def drop_superseded_python_symbols_deprecation_rules(state: PipelineState) -> NormalizationPassResult:
@@ -43,7 +70,7 @@ def drop_superseded_python_symbols_deprecation_rules(state: PipelineState) -> No
     superseded_rules = state.drop_rules(RuleFile.python_symbols_deprecation, is_superseded)
 
     return NormalizationPassResult(
-        "Deprecations of symbols removed in a later version",
+        "Deprecations of Python symbols removed in a later version",
         [
             ReworkedRule.from_rule(
                 RuleFile.python_symbols_deprecation,
@@ -73,6 +100,6 @@ def drop_stale_python_symbols_deprecation_rules(state: PipelineState) -> Normali
     )
 
     return NormalizationPassResult(
-        f"Deprecations of symbols no longer deprecated in {state.latest_version}",
+        f"Deprecations of Python symbols no longer deprecated in {state.latest_version}",
         [ReworkedRule.from_rule(RuleFile.python_symbols_deprecation, rule, RuleRework.DROPPED) for rule in stale_rules],
     )

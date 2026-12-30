@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 import griffe
@@ -115,6 +116,97 @@ def resolve_griffe_object(parent: griffe.Object, path: str) -> griffe.Object | N
         return found.final_target if isinstance(found, griffe.Alias) else found
     except (KeyError, griffe.AliasResolutionError, griffe.CyclicAliasError):
         return None
+
+
+def resolve_griffe_member(member: griffe.Object | griffe.Alias) -> griffe.Object | None:
+    """Return the Griffe object that a member stands for, through imports and assignments.
+
+    Unlike :func:`resolve_griffe_object`, this also follows an assignment: the
+    attribute ``PrinterInterface = PrinterMixin`` stands for the class
+    ``PrinterMixin``.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Member of a module or of a class.
+
+    Returns:
+        griffe.Object | None: Object that ``member`` stands for, or ``None`` when
+            that object is unknown, e.g. because another package defines it.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.0.0/src")])
+        >>> resolve_griffe_member(octoprint["printer.PrinterInterface"]).path
+        'octoprint.printer.PrinterMixin'
+        >>> resolve_griffe_member(octoprint["util.TemporaryDirectory"]) is None  # Assigned from `tempfile`
+        True
+
+    """
+    # Follow the import
+    try:
+        resolved = member.final_target if isinstance(member, griffe.Alias) else member
+    except (griffe.AliasResolutionError, griffe.CyclicAliasError):
+        return None
+
+    # Follow the assignment, e.g. `PrinterInterface = PrinterMixin`
+    if isinstance(resolved, griffe.Attribute) and isinstance(resolved.value, griffe.ExprName | griffe.ExprAttribute):
+        return resolve_griffe_object(resolved.parent, str(resolved.value)) if resolved.parent else None
+
+    return resolved
+
+
+def find_griffe_member(owner: griffe.Object | griffe.Alias, name: str) -> griffe.Object | griffe.Alias | None:
+    """Return a member of a module or of a class, which may inherit the member from a base class.
+
+    Args:
+        owner (griffe.Object | griffe.Alias): Module or class to search.
+        name (str): Name of the member.
+
+    Returns:
+        griffe.Object | griffe.Alias | None: Member called ``name``, or ``None``
+            when ``owner`` has no such member.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.0.0/src")])
+        >>> find_griffe_member(octoprint["printer"], "PrinterMixin").path
+        'octoprint.printer.PrinterMixin'
+        >>> find_griffe_member(octoprint["printer"], "missing") is None
+        True
+
+    """
+    member = owner.members.get(name)
+    if member is None and owner.is_class:
+        with contextlib.suppress(Exception):
+            member = owner.inherited_members.get(name)
+    return member
+
+
+def griffe_classes_by_name(module: griffe.Module) -> dict[str, griffe.Object | griffe.Alias]:
+    """Return the classes of a module and of its submodules by name.
+
+    Args:
+        module (griffe.Module): Module to search.
+
+    Returns:
+        dict[str, griffe.Object | griffe.Alias]: Name of each class mapped to the
+            first class found with that name.
+
+    Examples:
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.0.0/src")])
+        >>> griffe_classes_by_name(octoprint)["PrinterMixin"].path
+        'octoprint.printer.PrinterMixin'
+
+    """
+    classes = {}
+
+    def walk(parent: griffe.Object | griffe.Alias) -> None:
+        for member in parent.members.values():
+            with contextlib.suppress(Exception):
+                if member.is_class and member.name not in classes:
+                    classes[member.name] = member
+                if member.is_module and not member.is_alias:
+                    walk(member)
+
+    walk(module)
+    return classes
 
 
 def is_conditionally_defined(member: griffe.Object | griffe.Alias) -> bool:

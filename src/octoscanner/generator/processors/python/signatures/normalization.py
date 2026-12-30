@@ -118,7 +118,7 @@ def drop_superseded_python_signatures_breaking_rules(state: PipelineState) -> No
     )
 
     return NormalizationPassResult(
-        "Signature changes of members removed in a later version",
+        "Signature changes of Python members removed in a later version",
         [
             ReworkedRule.from_rule(
                 RuleFile.python_signatures_breaking,
@@ -159,7 +159,10 @@ def restate_python_signatures_breaking_rules(state: PipelineState) -> Normalizat
 
     state.rules[RuleFile.python_signatures_breaking] = restated_rules
 
-    return NormalizationPassResult(f"Signature changes restated for {state.latest_version}", reworked_rules)
+    return NormalizationPassResult(
+        f"Signature changes of Python members restated for {state.latest_version}",
+        reworked_rules,
+    )
 
 
 def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> NormalizationPassResult:
@@ -187,7 +190,7 @@ def drop_duplicate_python_signatures_breaking_rules(state: PipelineState) -> Nor
     )
 
     return NormalizationPassResult(
-        "Signature changes matching the same code as another rule",
+        "Signature changes of Python members matching the same code as another rule",
         [
             ReworkedRule.from_rule(
                 RuleFile.python_signatures_breaking,

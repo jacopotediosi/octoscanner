@@ -73,7 +73,7 @@ class NormalizationPassResult:
     """What a normalization pass did.
 
     Attributes:
-        title (str): What the pass reworks, e.g. ``"Settings removals covered by a parent path"``.
+        title (str): What the pass reworks, e.g. ``"Python settings removals covered by a parent path"``.
         reworked_rules (list[ReworkedRule]): Rules the pass reworked, in the order
             it handled them.
 

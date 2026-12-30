@@ -8,16 +8,66 @@ detects private member removals and includes OctoPrint-specific tuning.
 from __future__ import annotations
 
 import contextlib
+from typing import TYPE_CHECKING
 
 import griffe
 
 from octoscanner.generator.analyzers.python.griffe_utils import (
+    find_griffe_member,
     griffe_class_name,
+    griffe_classes_by_name,
     griffe_module_path,
     griffe_symbol_kind,
+    resolve_griffe_member,
 )
 from octoscanner.generator.analyzers.python.models import PythonSymbol, PythonSymbolKind
 from octoscanner.generator.processors.python.models import PythonRemoval
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+
+def possibly_defined_refs(refs: Iterable[str], module: griffe.Module) -> set[str]:
+    """Return the refs of the symbols that an OctoPrint version may define.
+
+    Args:
+        refs (Iterable[str]): Refs of Python symbols, e.g.
+            ``"octoprint.printer.PrinterInterface.connect"``.
+        module (griffe.Module): Griffe module for the OctoPrint version.
+
+    Returns:
+        set[str]: Those of ``refs`` whose symbol the version defines, possibly in
+            a class moved to another module, or may define, in an object whose
+            members are unknown.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> octoprint = griffe.load("octoprint", search_paths=[Path("octoprint_src/2.0.0/src")])
+        >>> refs = ["octoprint.util.TemporaryDirectory", "octoprint.users", "octoprint.util.missing"]
+        >>> sorted(possibly_defined_refs(refs, octoprint))
+        ['octoprint.util.TemporaryDirectory']
+
+    """
+    classes = griffe_classes_by_name(module)
+
+    def is_possibly_defined(ref: str) -> bool:
+        _, *owner_names, name = ref.split(".")
+
+        owner = module
+        for owner_name in owner_names:
+            # Find the next module or class of the ref, or the class if it moved to another module
+            member = find_griffe_member(owner, owner_name) or classes.get(owner_names[-1])
+            if member is None:
+                return False
+
+            # Assume that an object whose members are unknown has the symbol
+            owner = resolve_griffe_member(member)
+            if owner is None or not (owner.is_module or owner.is_class):
+                return True
+
+        return find_griffe_member(owner, name) is not None
+
+    return {ref for ref in refs if is_possibly_defined(ref)}
 
 
 def _removal_of(member: griffe.Object | griffe.Alias, kind: PythonSymbolKind, since: str) -> PythonRemoval | None:
@@ -125,82 +175,12 @@ def _find_custom_removals(
         list[PythonRemoval]: Symbols removed in the newer version.
 
     Examples:
+        >>> from pathlib import Path
         >>> old = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
         >>> new = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.0/src")])
         >>> removals = _find_custom_removals("1.10.0", old, "1.11.0", new)
 
     """
-
-    def build_class_index(root: griffe.Object) -> dict[str, griffe.Object | griffe.Alias]:
-        """Build a name -> class mapping by walking the module tree.
-
-        Args:
-            root (griffe.Object): The root module to index.
-
-        Returns:
-            dict[str, griffe.Object | griffe.Alias]: Mapping from class name to class object.
-                Only the first occurrence of each class name is stored.
-
-        Examples:
-            >>> index = build_class_index(new_module)
-            >>> index["User"].is_class
-            True
-
-        """
-        index = {}
-
-        def walk(obj: griffe.Object | griffe.Alias) -> None:
-            for member in obj.members.values():
-                with contextlib.suppress(Exception):
-                    if member.is_class and member.name not in index:
-                        index[member.name] = member
-                    if member.is_module and not member.is_alias:
-                        walk(member)
-
-        walk(root)
-        return index
-
-    def resolve_alias_target(attr: griffe.Object | griffe.Alias) -> griffe.Object | griffe.Alias | None:
-        """Resolve an attribute that aliases a class to its target class.
-
-        For example, the attribute ``PrinterInterface = PrinterMixin`` resolves to
-        the class ``PrinterMixin``.
-
-        Args:
-            attr (griffe.Object | griffe.Alias): The attribute to check.
-
-        Returns:
-            griffe.Object | griffe.Alias | None: The target class if ``attr`` is an alias
-                to a class, otherwise ``None``.
-
-        Example:
-            >>> # Given: PrinterInterface = PrinterMixin
-            >>> attr = new_module["printer"].members["PrinterInterface"]
-            >>> target = resolve_alias_target(attr)
-            >>> target.name
-            'PrinterMixin'
-
-        """
-        # If attr is not an attribute that aliases a class, return None
-        if not attr.is_attribute or not hasattr(attr, "value") or attr.value is None:
-            return None
-
-        # Get the name of the aliased class
-        attr_value_str = str(attr.value).strip()
-        if not attr_value_str or not attr_value_str.isidentifier():
-            return None
-
-        # Look for the target class among siblings in the same module
-        parent = attr.parent
-        if parent:
-            sibling = parent.members.get(attr_value_str)
-            if sibling is not None:
-                with contextlib.suppress(Exception):
-                    if sibling.is_class:
-                        return sibling
-
-        # Aliased class not found - return None
-        return None
 
     def diff(
         old: griffe.Object | griffe.Alias,
@@ -243,13 +223,7 @@ def _find_custom_removals(
                 continue
 
             # Search the new member corresponding to the old member
-            new_member = None
-            if new:
-                new_member = new.members.get(old_member.name)
-                # For classes, also check inherited members (e.g. method moved to base class)
-                if new_member is None and new.is_class:
-                    with contextlib.suppress(Exception):
-                        new_member = new.inherited_members.get(old_member.name)
+            new_member = find_griffe_member(new, old_member.name) if new else None
 
             # Member has been removed
             if new_member is None:
@@ -270,31 +244,18 @@ def _find_custom_removals(
                 elif old_member.is_module:
                     removals.extend(diff(old_member, None, new_class_index))
 
-            # Member was a class and its type changed - it might be aliased
-            elif old_member.is_class and not new_member.is_class:
-                # Check if the new member is an alias to another class (e.g. PrinterInterface = PrinterMixin)
-                alias_target = resolve_alias_target(new_member)
-                if alias_target is None:
-                    # Not an alias to another class - actually removed
-                    symbol = PythonSymbol(
-                        name=old_member.name,
-                        kind=PythonSymbolKind.CLASS,
-                        class_name=None,
-                        module_path=griffe_module_path(old_member),
-                    )
-                    removals.append(PythonRemoval(symbol, v_new))
-                else:
-                    # It's an alias - class name still usable, check internal differences
-                    removals.extend(diff(old_member, alias_target, new_class_index))
-
             # Member still exists - recurse to search for deeper differences
             elif old_member.is_module or old_member.is_class:
-                removals.extend(diff(old_member, new_member, new_class_index))
+                new_object = resolve_griffe_member(new_member)
+
+                # Skip objects whose members are unknown, e.g. a class now imported from another package
+                if new_object is None or (old_member.is_class and not new_object.is_class):
+                    continue
+                removals.extend(diff(old_member, new_object, new_class_index))
 
         return removals
 
-    new_module_class_index = build_class_index(new_module)
-    return diff(old_module, new_module, new_module_class_index)
+    return diff(old_module, new_module, griffe_classes_by_name(new_module))
 
 
 def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module: griffe.Module) -> list[PythonRemoval]:
@@ -312,6 +273,9 @@ def find_removals(v_old: str, old_module: griffe.Module, v_new: str, new_module:
         list[PythonRemoval]: PythonRemovals from both sources, without duplicates.
 
     Examples:
+        >>> from pathlib import Path
+        >>> old_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.10.0/src")])
+        >>> new_module = griffe.load("octoprint", search_paths=[Path("octoprint_src/1.11.0/src")])
         >>> removals = find_removals("1.10.0", old_module, "1.11.0", new_module)
         >>> removals[0]
         PythonRemoval(symbol=PythonSymbol(name='trustedDownstream', ...), since='1.11.0')

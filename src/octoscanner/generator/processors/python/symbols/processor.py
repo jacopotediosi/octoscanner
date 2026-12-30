@@ -14,7 +14,7 @@ from octoscanner.generator.rules.registry import RuleFile
 
 from .breaking import generate_removal_rules
 from .deprecation import generate_deprecation_rules
-from .removal_detection import find_removals
+from .removal_detection import find_removals, possibly_defined_refs
 
 if TYPE_CHECKING:
     from rich.console import RenderableType
@@ -60,22 +60,42 @@ class PythonSymbolsBreakingProcessor(PipelineStep):
     @override
     def run(self, state: PipelineState) -> list[RenderableType]:
         collector = state.collector(RuleFile.python_symbols_breaking)
+        analyses = state.python_analysis_results
+
+        # Find the removals of each pair of versions, and the last version that removed each symbol
+        removals_by_version = {
+            v_new: find_removals(v_old, analyses[v_old].griffe_module, v_new, analyses[v_new].griffe_module)
+            for v_old, v_new in pairwise(state.versions)
+        }
+        last_removal_version_by_ref = {
+            removal.symbol.ref: version for version, removals in removals_by_version.items() for removal in removals
+        }
+
+        # Leave out the symbols that a later version defines again
+        defined_refs = possibly_defined_refs(
+            last_removal_version_by_ref,
+            state.latest_python_analysis_result.griffe_module,
+        )
+        removed_refs = last_removal_version_by_ref.keys() - defined_refs
 
         rows = []
         for v_old, v_new in pairwise(state.versions):
-            removals = find_removals(
-                v_old,
-                state.python_analysis_results[v_old].griffe_module,
-                v_new,
-                state.python_analysis_results[v_new].griffe_module,
-            )
+            found_removals = removals_by_version[v_new]
+
+            # Skip the symbols that a later version defines again
+            removals = [
+                removal
+                for removal in found_removals
+                if last_removal_version_by_ref[removal.symbol.ref] == v_new and removal.symbol.ref in removed_refs
+            ]
+
             generate_removal_rules(
                 removals=removals,
                 collector=collector,
-                class_hierarchy=state.python_analysis_results[v_new].class_hierarchy,
-                deprecated_refs_since_map=ref_earliest_since_map(state.python_analysis_results[v_old].deprecations),
+                class_hierarchy=analyses[v_new].class_hierarchy,
+                deprecated_refs_since_map=ref_earliest_since_map(analyses[v_old].deprecations),
             )
-            rows.append(RuleGenerationRow(f"{v_old} → {v_new}", len(removals), collector.take_counts()))
+            rows.append(RuleGenerationRow(f"{v_old} → {v_new}", len(found_removals), collector.take_counts()))
 
         return [
             rule_generation_table(
@@ -85,8 +105,8 @@ class PythonSymbolsBreakingProcessor(PipelineStep):
                 label_header="Versions",
                 found_header="Removals found",
                 skip_reasons=(
-                    "removals of a member also removed from a base class, of members of removed classes "
-                    "without known receivers, and of symbols that can't be matched"
+                    "removals undone by a later version, of a member also removed from a base class, of members of "
+                    "removed classes without known receivers, and of symbols that can't be matched"
                 ),
             ),
         ]

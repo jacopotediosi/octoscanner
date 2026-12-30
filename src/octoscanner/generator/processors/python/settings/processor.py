@@ -236,41 +236,64 @@ def compat_message_for(
 # ---------------------------------------------------------------------------
 
 
+def is_settings_path_defined(path: tuple[str, ...], settings_paths: set[tuple[str, ...]]) -> bool:
+    """Return whether settings paths include a path, one of its ancestors or one of its descendants.
+
+    Args:
+        path (tuple[str, ...]): Settings path to look for.
+        settings_paths (set[tuple[str, ...]]): Settings paths to look in.
+
+    Returns:
+        bool: Whether ``settings_paths`` include ``path``, an ancestor of ``path``
+            or a descendant of ``path``.
+
+    Examples:
+        >>> is_settings_path_defined(("serial",), {("serial", "port")})
+        True
+        >>> is_settings_path_defined(("serial", "log"), {("serial", "port")})
+        False
+
+    """
+    return any(other[: len(path)] == path or path[: len(other)] == other for other in settings_paths)
+
+
 def _find_removed_settings_paths(
     old_paths: set[tuple[str, ...]],
-    new_paths: set[tuple[str, ...]],
+    later_paths: set[tuple[str, ...]],
 ) -> set[tuple[str, ...]]:
-    """Find settings paths removed between two OctoPrint versions.
+    """Find the settings paths of an OctoPrint version that no later version has.
 
     Removed paths are collapsed to their highest fully-removed ancestor prefix.
     For example, if ``serial.capabilities.autoreport_pos``,
     ``serial.capabilities.autoreport_temp``, etc. are all removed and NO path
-    starting with ``serial`` survives in ``new_paths``, emit just ``serial``
+    starting with ``serial`` survives in ``later_paths``, emit just ``serial``
     instead of each individual leaf.
 
     Args:
         old_paths (set[tuple[str, ...]]): All settings paths in the old version.
-        new_paths (set[tuple[str, ...]]): All settings paths in the new version.
+        later_paths (set[tuple[str, ...]]): All settings paths in the versions
+            after the old one.
 
     Returns:
         set[tuple[str, ...]]: Removed paths, each collapsed to its highest fully removed ancestor.
 
+    Examples:
+        >>> old_paths = {("serial", "port"), ("serial", "log"), ("api", "key"), ("api", "enabled")}
+        >>> sorted(_find_removed_settings_paths(old_paths, {("api", "key")}))
+        [('api', 'enabled'), ('serial',)]
+
     """
 
-    def has_comparable_in_new(path: tuple[str, ...]) -> bool:
-        """Return True if any new_paths path is a prefix of, equal to, or extends *path*."""
-        return any(np[: len(path)] == path or path[: len(np)] == np for np in new_paths)
-
     def is_fully_removed(prefix: tuple[str, ...]) -> bool:
-        """Return True if no path in new_paths starts with *prefix*."""
-        return not any(p[: len(prefix)] == prefix for p in new_paths)
+        """Return True if no path in later_paths starts with *prefix*."""
+        return not any(p[: len(prefix)] == prefix for p in later_paths)
 
     result = set()
 
-    for path in old_paths - new_paths:
-        # Skip paths that still exist in some form in the new schema
+    for path in old_paths - later_paths:
+        # Skip paths that still exist in some form in a later schema
         # (widened to a nested object, or narrowed into a generic container).
-        if has_comparable_in_new(path):
+        if is_settings_path_defined(path, later_paths):
             continue
 
         # Shorten to the highest ancestor prefix that is fully removed.
@@ -418,12 +441,19 @@ class PythonSettingsProcessor(PipelineStep):
         deprecation_collector = state.collector(RuleFile.python_settings_deprecation)
 
         breaking_rows, deprecation_rows = [], []
-        for v_old, v_new in pairwise(state.versions):
+        for new_index, (v_old, v_new) in enumerate(pairwise(state.versions), start=1):
             old_settings_paths = state.python_analysis_results[v_old].settings_paths
-            new_settings_paths = state.python_analysis_results[v_new].settings_paths
             new_compat_settings_paths = state.python_analysis_results[v_new].compat_settings_paths
 
-            removed_settings_paths = _find_removed_settings_paths(old_settings_paths, new_settings_paths)
+            # Collect the settings paths of the new version and of those after it
+            later_settings_paths = {
+                path
+                for version in state.versions[new_index:]
+                for path in state.python_analysis_results[version].settings_paths
+            }
+
+            # Find the settings paths that disappeared for good
+            removed_settings_paths = _find_removed_settings_paths(old_settings_paths, later_settings_paths)
 
             _generate_rules(
                 removed_paths=removed_settings_paths,

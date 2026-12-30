@@ -8,7 +8,7 @@ from octoscanner.generator.processors.models import NormalizationPassResult, Rew
 from octoscanner.generator.rules.identity import ref_from_rule
 from octoscanner.generator.rules.registry import RuleFile
 
-from .processor import SettingsAccess, compat_message_for, make_rule
+from .processor import SettingsAccess, compat_message_for, is_settings_path_defined, make_rule
 
 if TYPE_CHECKING:
     from octoscanner.generator.pipeline_state import PipelineState
@@ -57,7 +57,7 @@ def promote_python_settings_deprecation_rules(state: PipelineState) -> Normaliza
         breaking_rule_id_by_ref[ref] = rule_id
 
     return NormalizationPassResult(
-        f"Settings deprecations promoted to removals in {state.latest_version}",
+        f"Python settings deprecations promoted to removals in {state.latest_version}",
         [
             *(
                 ReworkedRule.from_rule(
@@ -78,6 +78,28 @@ def promote_python_settings_deprecation_rules(state: PipelineState) -> Normaliza
                 for rule in set_only_rules
             ),
         ],
+    )
+
+
+def drop_stale_python_settings_breaking_rules(state: PipelineState) -> NormalizationPassResult:
+    """Drop settings breaking rules for settings paths that OctoPrint has.
+
+    Args:
+        state (PipelineState): Shared pipeline state.
+
+    Returns:
+        NormalizationPassResult: What the pass does, and the rules it dropped.
+
+    """
+    latest_settings_paths = state.latest_python_analysis_result.settings_paths
+    stale_rules = state.drop_rules(
+        RuleFile.python_settings_breaking,
+        lambda rule: is_settings_path_defined(tuple(ref_from_rule(rule).split(".")), latest_settings_paths),
+    )
+
+    return NormalizationPassResult(
+        f"Python settings removals undone by {state.latest_version}",
+        [ReworkedRule.from_rule(RuleFile.python_settings_breaking, rule, RuleRework.DROPPED) for rule in stale_rules],
     )
 
 
@@ -121,4 +143,4 @@ def drop_superseded_python_settings_breaking_rules(state: PipelineState) -> Norm
 
     state.rules[RuleFile.python_settings_breaking] = kept_rules
 
-    return NormalizationPassResult("Settings removals covered by a parent path", reworked_rules)
+    return NormalizationPassResult("Python settings removals covered by a parent path", reworked_rules)

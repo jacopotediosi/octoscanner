@@ -45,6 +45,6 @@ def drop_stale_python_hooks_breaking_rules(state: PipelineState) -> Normalizatio
     stale_rules = state.drop_rules(RuleFile.python_hooks_breaking, is_stale)
 
     return NormalizationPassResult(
-        f"Hook rules that no longer hold in {state.latest_version}",
+        f"Python hook rules that no longer hold in {state.latest_version}",
         [ReworkedRule.from_rule(RuleFile.python_hooks_breaking, rule, RuleRework.DROPPED) for rule in stale_rules],
     )

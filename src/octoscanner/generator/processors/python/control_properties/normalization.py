@@ -29,7 +29,7 @@ def drop_stale_python_control_properties_deprecation_rules(state: PipelineState)
     )
 
     return NormalizationPassResult(
-        f"Control property deprecations removed or undone by {state.latest_version}",
+        f"Python control property deprecations removed or undone by {state.latest_version}",
         [
             ReworkedRule.from_rule(RuleFile.python_control_properties_deprecation, rule, RuleRework.DROPPED)
             for rule in stale_rules
@@ -54,7 +54,7 @@ def drop_stale_python_control_properties_breaking_rules(state: PipelineState) ->
     )
 
     return NormalizationPassResult(
-        f"Control property removals read again in {state.latest_version}",
+        f"Python control property removals read again in {state.latest_version}",
         [
             ReworkedRule.from_rule(RuleFile.python_control_properties_breaking, rule, RuleRework.DROPPED)
             for rule in stale_rules
