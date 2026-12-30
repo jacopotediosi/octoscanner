@@ -1,8 +1,9 @@
 # Octoscanner quality rules: JS API
 # Handwritten rules
 
-# Paths of minified, bundled or vendored code
+# Paths of minified, bundled, vendored or example code
 _skipped_frontend_paths: &skipped_frontend_paths
+  - "*examples/"
   - "*.min.js"
   - "*bundle*.js"
   - "dist/"
@@ -75,6 +76,14 @@ rules:
           (?x)
           \b new \s++ URL \s*+ \( \s*+ ["'`] / [^"'`\n]*+ ["'`] \s*+ , \s*+
           (?! (?: (?: window | document | self ) \s*+ \. \s*+ )?+ location \b )
+      # Not the path of an image or other static file, in code that puts the page's path before it, e.g.
+      # `location.pathname.replace(/\/$/, "") + imageUrl`
+      - pattern-not-regex: |-
+          (?sx)
+          # From the start of a file with such code, or from the previous static file in it
+          (?: \A (?= .*? \b location \. pathname \. replace \( [^()]*+ \) \s*+ \+ ) | \G (?! \A ) )
+          # To the next static file, e.g. `"/plugin/myplugin/static/img/logo.png"`
+          .*? \K ["'`] / (?: plugin / [\w-]++ / )?+ static / [^"'`\n]*+
       # Not in a comment
       - pattern-not-regex: *comment_line
     metadata:

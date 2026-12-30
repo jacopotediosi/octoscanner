@@ -19,6 +19,20 @@ _octoscanner:
   - 2.0.3 (bugfix branch)
   - 2.1.0 (dev branch)
 
+_exclude_code_for_older_versions: &exclude_code_for_older_versions
+  pattern-not-inside:
+    patterns:
+    - pattern: if ($CONDITION) $BODY
+    - metavariable-regex:
+        metavariable: $CONDITION
+        regex: |-
+          (?sx)                                      # s: `.` also matches newlines, x: ignore spaces and `#` comments
+          ^ (?! .* \|\| )                            # not an alternative to other conditions
+          (?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )  # not on the minor version alone
+          (?! .* <=? \s* [\"']? 1 \. [2-9] \b )      # not as text, as `1.10` comes before `1.9`
+          .* \b VERSION \b [^<>&]* <                 # OctoPrint's version is lower than another one
+    - focus-metavariable: $BODY
+
 rules:
 - id: BRK-JS-SIG-0002
   message: Since OctoPrint 1.9.0, `pluginManagerViewModel._displayPluginManagementNotification`
@@ -40,6 +54,7 @@ rules:
         plugin _? manager                                                    # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.9.0
@@ -66,6 +81,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -93,6 +109,7 @@ rules:
         printer _? state                                                     # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -119,6 +136,7 @@ rules:
         printer _? state                                                     # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -145,6 +163,7 @@ rules:
         printer _? state                                                     # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -171,6 +190,7 @@ rules:
         printer _? state                                                     # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -197,6 +217,7 @@ rules:
         printer _? state                                                     # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -223,6 +244,7 @@ rules:
         printer _? state                                                     # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -250,6 +272,7 @@ rules:
         user _? app _? keys                                                  # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.8
@@ -278,6 +301,7 @@ rules:
         uploadmanager                                                        # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -306,6 +330,7 @@ rules:
         uploadmanager                                                        # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -338,6 +363,7 @@ rules:
         uploadmanager                                                        # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -361,6 +387,7 @@ rules:
     - pattern: OctoPrint.getRequestHeaders((...) => $BODY)
     - pattern: OctoPrint.getRequestHeaders({...})
   - pattern-not: OctoPrint.getRequestHeaders(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -386,6 +413,7 @@ rules:
     - pattern: OctoPrintClient.deprecatedVariable($ARG0, $ARG1, $ARG2, $ARG3, $ARG4,
         $ARG5, $ARG6)
   - pattern-not: OctoPrintClient.deprecatedVariable(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -405,6 +433,7 @@ rules:
   patterns:
   - pattern: OctoPrint.job.start($ARG0)
   - pattern-not: OctoPrint.job.start(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -422,6 +451,7 @@ rules:
   patterns:
   - pattern: OctoPrint.job.restart($ARG0)
   - pattern-not: OctoPrint.job.restart(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -439,6 +469,7 @@ rules:
   patterns:
   - pattern: OctoPrint.job.pause($ARG0)
   - pattern-not: OctoPrint.job.pause(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -456,6 +487,7 @@ rules:
   patterns:
   - pattern: OctoPrint.job.resume($ARG0)
   - pattern-not: OctoPrint.job.resume(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -473,6 +505,7 @@ rules:
   patterns:
   - pattern: OctoPrint.job.togglePause($ARG0)
   - pattern-not: OctoPrint.job.togglePause(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -490,6 +523,7 @@ rules:
   patterns:
   - pattern: OctoPrint.job.cancel($ARG0)
   - pattern-not: OctoPrint.job.cancel(..., ...$UNPACKED, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -516,6 +550,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -542,6 +577,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -568,6 +604,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -597,6 +634,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -623,6 +661,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -653,6 +692,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -683,6 +723,7 @@ rules:
         (?: files | gcode _? files )                                         # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?            # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                      # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -719,6 +760,7 @@ rules:
         settings                                                                                                          # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -757,6 +799,7 @@ rules:
         settings                                                                                                          # a name of the viewmodel, without its suffix
         (?: _? (?: view _? model | vm | view | model | state ) )?                                                         # an optional suffix, e.g. `ViewModel` or `VM`
         (?: \? \.? )? $                                                                                                   # an optional chaining operator, e.g. in `settings?.`
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0

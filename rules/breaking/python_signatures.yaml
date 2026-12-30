@@ -19,6 +19,43 @@ _octoscanner:
   - 2.0.3 (bugfix branch)
   - 2.1.0 (dev branch)
 
+_exclude_code_for_older_versions: &exclude_code_for_older_versions
+  pattern-not-inside:
+    pattern-either:
+    - patterns:
+      - pattern: |
+          if $CONDITION:
+              $...BODY
+      - metavariable-regex:
+          metavariable: $CONDITION
+          regex: |-
+            (?isx)                                                                          # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! .* \b (?: and | or ) \b )                                                 # a single condition
+            (?! .* (?: \[ 1 \] | \. minor \b ) )                                            # not on the minor version alone
+            (?! .* [<>] =? \s* [\"'] 1 \. [2-9] \b )                                        # not as text, as `1.10` comes before `1.9`
+            (?:
+                (?! .* \b not \b ) .* octoprint [^<>]* (?: version | compatible ) [^<>]* <  # older than a version
+              | .* \b not \s+ [\w.]* octoprint [^<>]* (?: version | compatible ) [^<>]* >   # or not newer than it
+            )
+      - focus-metavariable: $...BODY
+    - patterns:
+      - pattern: |
+          if $CONDITION:
+              ...
+          else:
+              $...BODY
+      - metavariable-regex:
+          metavariable: $CONDITION
+          regex: |-
+            (?isx)                                                       # i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! .* \b (?: and | or ) \b )                              # a single condition
+            (?! .* (?: \[ 1 \] | \. minor \b ) )                         # not on the minor version alone
+            (?! .* [<>] =? \s* [\"'] 1 \. [2-9] \b )                     # not as text, as `1.10` comes before `1.9`
+            (?! .* (?: \b not \b | < ) )                                 # not negated
+            .* (?: octoprint [^<>]* (?: version | compatible ) [^<>]* >  # newer than a version
+                 | \b is_octoprint_[2-9] )                               # or e.g. `is_octoprint_2()`
+      - focus-metavariable: $...BODY
+
 rules:
 - id: BRK-PY-SIG-0001
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_core_assets`
@@ -26,8 +63,10 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.server.util.flask.collect_core_assets(..., enable_gcodeviewer=$V,
-    ...)
+  patterns:
+  - pattern: octoprint.server.util.flask.collect_core_assets(..., enable_gcodeviewer=$V,
+      ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -46,6 +85,7 @@ rules:
   - pattern: octoprint.server.util.flask.collect_core_assets($ARG0, $ARG1, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -61,8 +101,10 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.server.util.flask.collect_plugin_assets(..., enable_gcodeviewer=$V,
-    ...)
+  patterns:
+  - pattern: octoprint.server.util.flask.collect_plugin_assets(..., enable_gcodeviewer=$V,
+      ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -81,6 +123,7 @@ rules:
   - pattern: octoprint.server.util.flask.collect_plugin_assets($ARG0, $ARG1, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -97,11 +140,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: PluginManager.is_plugin_marked(..., key=$V, ...)
-  - pattern: $X._plugin_manager.is_plugin_marked(..., key=$V, ...)
-  - pattern: pluginManager.is_plugin_marked(..., key=$V, ...)
-  - pattern: plugin_manager().is_plugin_marked(..., key=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: PluginManager.is_plugin_marked(..., key=$V, ...)
+    - pattern: $X._plugin_manager.is_plugin_marked(..., key=$V, ...)
+    - pattern: pluginManager.is_plugin_marked(..., key=$V, ...)
+    - pattern: plugin_manager().is_plugin_marked(..., key=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -123,6 +168,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -144,6 +190,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -159,7 +206,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: StatsCollector(..., io_loop=$V, ...)
+  patterns:
+  - pattern: StatsCollector(..., io_loop=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -178,6 +227,7 @@ rules:
   - pattern: StatsCollector($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.5.0
@@ -193,7 +243,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: settings().getBaseFolder(..., log_error=$V, ...)
+  patterns:
+  - pattern: settings().getBaseFolder(..., log_error=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.7.0
@@ -212,6 +264,7 @@ rules:
   - pattern: settings().getBaseFolder($ARG0, $ARG1, $ARG2, $ARG3, $ARG4, $ARG5, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.7.0
@@ -233,6 +286,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.8.0
@@ -248,7 +302,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.util.version.is_prerelease(..., version_string=$V, ...)
+  patterns:
+  - pattern: octoprint.util.version.is_prerelease(..., version_string=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.8.0
@@ -263,9 +319,11 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: current_user.check_password(..., passwordHash=$V, ...)
-  - pattern: user.check_password(..., passwordHash=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: current_user.check_password(..., passwordHash=$V, ...)
+    - pattern: user.check_password(..., passwordHash=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.9.0
@@ -281,10 +339,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: UserManager.create_password_hash(..., salt=$V, ...)
-  - pattern: $X._user_manager.create_password_hash(..., salt=$V, ...)
-  - pattern: userManager.create_password_hash(..., salt=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: UserManager.create_password_hash(..., salt=$V, ...)
+    - pattern: $X._user_manager.create_password_hash(..., salt=$V, ...)
+    - pattern: userManager.create_password_hash(..., salt=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.9.0
@@ -301,10 +361,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: UserManager.create_password_hash(..., settings=$V, ...)
-  - pattern: $X._user_manager.create_password_hash(..., settings=$V, ...)
-  - pattern: userManager.create_password_hash(..., settings=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: UserManager.create_password_hash(..., settings=$V, ...)
+    - pattern: $X._user_manager.create_password_hash(..., settings=$V, ...)
+    - pattern: userManager.create_password_hash(..., settings=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.9.0
@@ -328,6 +390,7 @@ rules:
     - pattern: userManager.create_password_hash($ARG0, $ARG1, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.9.0
@@ -353,6 +416,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -369,11 +433,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.add_folder(..., destination=$V, ...)
-  - pattern: $X._file_manager.add_folder(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].add_folder(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.add_folder(..., destination=$V, ...)
+    - pattern: $X._file_manager.add_folder(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].add_folder(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -390,11 +456,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.add_link(..., destination=$V, ...)
-  - pattern: $X._file_manager.add_link(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].add_link(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.add_link(..., destination=$V, ...)
+    - pattern: $X._file_manager.add_link(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].add_link(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -410,11 +478,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.canonicalize(..., destination=$V, ...)
-  - pattern: $X._file_manager.canonicalize(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].canonicalize(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.canonicalize(..., destination=$V, ...)
+    - pattern: $X._file_manager.canonicalize(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].canonicalize(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -431,10 +501,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.copy_file(..., dst=$V, ...)
-  - pattern: $X._file_manager.copy_file(..., dst=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].copy_file(..., dst=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.copy_file(..., dst=$V, ...)
+    - pattern: $X._file_manager.copy_file(..., dst=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].copy_file(..., dst=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -450,10 +522,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.copy_folder(..., dst=$V, ...)
-  - pattern: $X._file_manager.copy_folder(..., dst=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].copy_folder(..., dst=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.copy_folder(..., dst=$V, ...)
+    - pattern: $X._file_manager.copy_folder(..., dst=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].copy_folder(..., dst=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -470,11 +544,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.get_additional_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager.get_additional_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].get_additional_metadata(...,
-      destination=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.get_additional_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager.get_additional_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].get_additional_metadata(...,
+        destination=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -491,11 +567,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.get_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager.get_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].get_metadata(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.get_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager.get_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].get_metadata(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -512,11 +590,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.has_analysis(..., destination=$V, ...)
-  - pattern: $X._file_manager.has_analysis(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].has_analysis(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.has_analysis(..., destination=$V, ...)
+    - pattern: $X._file_manager.has_analysis(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].has_analysis(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -533,11 +613,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.join_path(..., destination=$V, ...)
-  - pattern: $X._file_manager.join_path(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].join_path(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.join_path(..., destination=$V, ...)
+    - pattern: $X._file_manager.join_path(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].join_path(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -553,11 +635,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.last_modified(..., destination=$V, ...)
-  - pattern: $X._file_manager.last_modified(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].last_modified(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.last_modified(..., destination=$V, ...)
+    - pattern: $X._file_manager.last_modified(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].last_modified(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -574,11 +658,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.list_files(..., destinations=$V, ...)
-  - pattern: $X._file_manager.list_files(..., destinations=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].list_files(..., destinations=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.list_files(..., destinations=$V, ...)
+    - pattern: $X._file_manager.list_files(..., destinations=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].list_files(..., destinations=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -595,11 +681,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.log_print(..., destination=$V, ...)
-  - pattern: $X._file_manager.log_print(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].log_print(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.log_print(..., destination=$V, ...)
+    - pattern: $X._file_manager.log_print(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].log_print(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -615,10 +703,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.move_file(..., dst=$V, ...)
-  - pattern: $X._file_manager.move_file(..., dst=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].move_file(..., dst=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.move_file(..., dst=$V, ...)
+    - pattern: $X._file_manager.move_file(..., dst=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].move_file(..., dst=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -634,10 +724,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.move_folder(..., dst=$V, ...)
-  - pattern: $X._file_manager.move_folder(..., dst=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].move_folder(..., dst=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.move_folder(..., dst=$V, ...)
+    - pattern: $X._file_manager.move_folder(..., dst=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].move_folder(..., dst=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -654,11 +746,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.path_in_storage(..., destination=$V, ...)
-  - pattern: $X._file_manager.path_in_storage(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].path_in_storage(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.path_in_storage(..., destination=$V, ...)
+    - pattern: $X._file_manager.path_in_storage(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].path_in_storage(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -675,11 +769,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.path_on_disk(..., destination=$V, ...)
-  - pattern: $X._file_manager.path_on_disk(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].path_on_disk(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.path_on_disk(..., destination=$V, ...)
+    - pattern: $X._file_manager.path_on_disk(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].path_on_disk(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -696,11 +792,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.remove_additional_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager.remove_additional_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].remove_additional_metadata(...,
-      destination=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.remove_additional_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager.remove_additional_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].remove_additional_metadata(...,
+        destination=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -717,11 +815,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.remove_file(..., destination=$V, ...)
-  - pattern: $X._file_manager.remove_file(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].remove_file(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.remove_file(..., destination=$V, ...)
+    - pattern: $X._file_manager.remove_file(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].remove_file(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -738,11 +838,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.remove_folder(..., destination=$V, ...)
-  - pattern: $X._file_manager.remove_folder(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].remove_folder(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.remove_folder(..., destination=$V, ...)
+    - pattern: $X._file_manager.remove_folder(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].remove_folder(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -759,11 +861,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.remove_link(..., destination=$V, ...)
-  - pattern: $X._file_manager.remove_link(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].remove_link(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.remove_link(..., destination=$V, ...)
+    - pattern: $X._file_manager.remove_link(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].remove_link(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -780,11 +884,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.sanitize(..., destination=$V, ...)
-  - pattern: $X._file_manager.sanitize(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].sanitize(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.sanitize(..., destination=$V, ...)
+    - pattern: $X._file_manager.sanitize(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].sanitize(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -800,11 +906,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.sanitize_name(..., destination=$V, ...)
-  - pattern: $X._file_manager.sanitize_name(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].sanitize_name(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.sanitize_name(..., destination=$V, ...)
+    - pattern: $X._file_manager.sanitize_name(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].sanitize_name(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -821,11 +929,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.sanitize_path(..., destination=$V, ...)
-  - pattern: $X._file_manager.sanitize_path(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].sanitize_path(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.sanitize_path(..., destination=$V, ...)
+    - pattern: $X._file_manager.sanitize_path(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].sanitize_path(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -842,11 +952,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.save_recovery_data(..., origin=$V, ...)
-  - pattern: $X._file_manager.save_recovery_data(..., origin=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].save_recovery_data(..., origin=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.save_recovery_data(..., origin=$V, ...)
+    - pattern: $X._file_manager.save_recovery_data(..., origin=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].save_recovery_data(..., origin=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -863,11 +975,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.set_additional_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager.set_additional_metadata(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].set_additional_metadata(...,
-      destination=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.set_additional_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager.set_additional_metadata(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].set_additional_metadata(...,
+        destination=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -884,11 +998,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.split_path(..., destination=$V, ...)
-  - pattern: $X._file_manager.split_path(..., destination=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].split_path(..., destination=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.split_path(..., destination=$V, ...)
+    - pattern: $X._file_manager.split_path(..., destination=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].split_path(..., destination=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -904,7 +1020,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: InvalidYaml(..., column=$V, ...)
+  patterns:
+  - pattern: InvalidYaml(..., column=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -919,7 +1037,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: InvalidYaml(..., details=$V, ...)
+  patterns:
+  - pattern: InvalidYaml(..., details=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -934,7 +1054,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: InvalidYaml(..., line=$V, ...)
+  patterns:
+  - pattern: InvalidYaml(..., line=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -953,6 +1075,7 @@ rules:
   - pattern: InvalidYaml($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0
@@ -974,6 +1097,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, $ARG3, $ARG4, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.8
@@ -989,7 +1113,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.util.parse_mime_type(..., mime=$V, ...)
+  patterns:
+  - pattern: octoprint.util.parse_mime_type(..., mime=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.8
@@ -1004,7 +1130,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.cli.server.run_server(..., ignore_blacklist=$V, ...)
+  patterns:
+  - pattern: octoprint.cli.server.run_server(..., ignore_blacklist=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1020,10 +1148,12 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.add_file(..., links=$V, ...)
-  - pattern: $X._file_manager.add_file(..., links=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].add_file(..., links=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.add_file(..., links=$V, ...)
+    - pattern: $X._file_manager.add_file(..., links=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].add_file(..., links=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1039,11 +1169,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.add_folder(..., location=$V, ...)
-  - pattern: $X._file_manager.add_folder(..., location=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].add_folder(..., location=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.add_folder(..., location=$V, ...)
+    - pattern: $X._file_manager.add_folder(..., location=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].add_folder(..., location=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1060,10 +1192,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.copy_file(..., location=$V, ...)
-  - pattern: $X._file_manager.copy_file(..., location=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].copy_file(..., location=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.copy_file(..., location=$V, ...)
+    - pattern: $X._file_manager.copy_file(..., location=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].copy_file(..., location=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1079,11 +1214,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.copy_folder(..., location=$V, ...)
-  - pattern: $X._file_manager.copy_folder(..., location=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].copy_folder(..., location=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.copy_folder(..., location=$V, ...)
+    - pattern: $X._file_manager.copy_folder(..., location=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].copy_folder(..., location=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1100,10 +1237,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.move_file(..., location=$V, ...)
-  - pattern: $X._file_manager.move_file(..., location=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].move_file(..., location=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.move_file(..., location=$V, ...)
+    - pattern: $X._file_manager.move_file(..., location=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].move_file(..., location=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1119,11 +1259,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.move_folder(..., location=$V, ...)
-  - pattern: $X._file_manager.move_folder(..., location=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].move_folder(..., location=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.move_folder(..., location=$V, ...)
+    - pattern: $X._file_manager.move_folder(..., location=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].move_folder(..., location=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1140,11 +1282,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.remove_folder(..., location=$V, ...)
-  - pattern: $X._file_manager.remove_folder(..., location=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].remove_folder(..., location=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.remove_folder(..., location=$V, ...)
+    - pattern: $X._file_manager.remove_folder(..., location=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].remove_folder(..., location=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1161,11 +1305,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: FileManager.remove_storage(..., type=$V, ...)
-  - pattern: $X._file_manager.remove_storage(..., type=$V, ...)
-  - pattern: $X._file_manager._storage_managers[...].remove_storage(..., type=$V,
-      ...)
+  patterns:
+  - pattern-either:
+    - pattern: FileManager.remove_storage(..., type=$V, ...)
+    - pattern: $X._file_manager.remove_storage(..., type=$V, ...)
+    - pattern: $X._file_manager._storage_managers[...].remove_storage(..., type=$V,
+        ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1181,7 +1327,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.init_platform(..., ignore_blacklist=$V, ...)
+  patterns:
+  - pattern: octoprint.init_platform(..., ignore_blacklist=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1195,7 +1343,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.init_pluginsystem(..., ignore_blacklist=$V, ...)
+  patterns:
+  - pattern: octoprint.init_pluginsystem(..., ignore_blacklist=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1210,11 +1360,13 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: PluginManager(..., plugin_blacklist=$V, ...)
-  - pattern: _plugin_manager(..., plugin_blacklist=$V, ...)
-  - pattern: pluginManager(..., plugin_blacklist=$V, ...)
-  - pattern: plugin_manager()(..., plugin_blacklist=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: PluginManager(..., plugin_blacklist=$V, ...)
+    - pattern: _plugin_manager(..., plugin_blacklist=$V, ...)
+    - pattern: pluginManager(..., plugin_blacklist=$V, ...)
+    - pattern: plugin_manager()(..., plugin_blacklist=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1229,7 +1381,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.plugin.core.is_sub_path_of(..., parent=$V, ...)
+  patterns:
+  - pattern: octoprint.plugin.core.is_sub_path_of(..., parent=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1244,7 +1398,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.plugin.plugin_manager(..., plugin_blacklist=$V, ...)
+  patterns:
+  - pattern: octoprint.plugin.plugin_manager(..., plugin_blacklist=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1259,7 +1415,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.server.api.files.gcodeFileCommand(..., filename=$V, ...)
+  patterns:
+  - pattern: octoprint.server.api.files.gcodeFileCommand(..., filename=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1274,7 +1432,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.server.api.files.gcodeFileCommand(..., target=$V, ...)
+  patterns:
+  - pattern: octoprint.server.api.files.gcodeFileCommand(..., target=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1289,7 +1449,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.server.load_user(..., id=$V, ...)
+  patterns:
+  - pattern: octoprint.server.load_user(..., id=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1309,6 +1471,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1324,7 +1487,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: MachineCom(..., callbackObject=$V, ...)
+  patterns:
+  - pattern: MachineCom(..., callbackObject=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1339,7 +1504,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: MachineCom(..., printerProfileManager=$V, ...)
+  patterns:
+  - pattern: MachineCom(..., printerProfileManager=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1354,7 +1521,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: octoprint.util.get_bom(..., filename=$V, ...)
+  patterns:
+  - pattern: octoprint.util.get_bom(..., filename=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1373,6 +1542,7 @@ rules:
   - metavariable-regex:
       metavariable: $KEYWORD
       regex: (?!(?:base|cut|version_string)$)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1391,6 +1561,7 @@ rules:
   - metavariable-regex:
       metavariable: $KEYWORD
       regex: (?!(?:compat|python_version)$)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1404,9 +1575,11 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: current_user.is_active(...)
-  - pattern: user.is_active(...)
+  patterns:
+  - pattern-either:
+    - pattern: current_user.is_active(...)
+    - pattern: user.is_active(...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1419,9 +1592,11 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: current_user.is_anonymous(...)
-  - pattern: user.is_anonymous(...)
+  patterns:
+  - pattern-either:
+    - pattern: current_user.is_anonymous(...)
+    - pattern: user.is_anonymous(...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1435,9 +1610,11 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: current_user.is_authenticated(...)
-  - pattern: user.is_authenticated(...)
+  patterns:
+  - pattern-either:
+    - pattern: current_user.is_authenticated(...)
+    - pattern: user.is_authenticated(...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1450,7 +1627,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: PrintingGcodeFileInformation(..., filename=$V, ...)
+  patterns:
+  - pattern: PrintingGcodeFileInformation(..., filename=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1465,13 +1644,15 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: Printer(..., analysisQueue=$V, ...)
-  - pattern: PrinterInterface(..., analysisQueue=$V, ...)
-  - pattern: PrinterMixin(..., analysisQueue=$V, ...)
-  - pattern: _printer(..., analysisQueue=$V, ...)
-  - pattern: printer(..., analysisQueue=$V, ...)
-  - pattern: _printer._comm._callback(..., analysisQueue=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: Printer(..., analysisQueue=$V, ...)
+    - pattern: PrinterInterface(..., analysisQueue=$V, ...)
+    - pattern: PrinterMixin(..., analysisQueue=$V, ...)
+    - pattern: _printer(..., analysisQueue=$V, ...)
+    - pattern: printer(..., analysisQueue=$V, ...)
+    - pattern: _printer._comm._callback(..., analysisQueue=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1486,13 +1667,15 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: Printer(..., fileManager=$V, ...)
-  - pattern: PrinterInterface(..., fileManager=$V, ...)
-  - pattern: PrinterMixin(..., fileManager=$V, ...)
-  - pattern: _printer(..., fileManager=$V, ...)
-  - pattern: printer(..., fileManager=$V, ...)
-  - pattern: _printer._comm._callback(..., fileManager=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: Printer(..., fileManager=$V, ...)
+    - pattern: PrinterInterface(..., fileManager=$V, ...)
+    - pattern: PrinterMixin(..., fileManager=$V, ...)
+    - pattern: _printer(..., fileManager=$V, ...)
+    - pattern: printer(..., fileManager=$V, ...)
+    - pattern: _printer._comm._callback(..., fileManager=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1507,13 +1690,15 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: Printer(..., printerProfileManager=$V, ...)
-  - pattern: PrinterInterface(..., printerProfileManager=$V, ...)
-  - pattern: PrinterMixin(..., printerProfileManager=$V, ...)
-  - pattern: _printer(..., printerProfileManager=$V, ...)
-  - pattern: printer(..., printerProfileManager=$V, ...)
-  - pattern: _printer._comm._callback(..., printerProfileManager=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: Printer(..., printerProfileManager=$V, ...)
+    - pattern: PrinterInterface(..., printerProfileManager=$V, ...)
+    - pattern: PrinterMixin(..., printerProfileManager=$V, ...)
+    - pattern: _printer(..., printerProfileManager=$V, ...)
+    - pattern: printer(..., printerProfileManager=$V, ...)
+    - pattern: _printer._comm._callback(..., printerProfileManager=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1529,13 +1714,15 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: Printer.commands(..., commands=$V, ...)
-  - pattern: PrinterInterface.commands(..., commands=$V, ...)
-  - pattern: PrinterMixin.commands(..., commands=$V, ...)
-  - pattern: $X._printer.commands(..., commands=$V, ...)
-  - pattern: printer.commands(..., commands=$V, ...)
-  - pattern: $X._printer._comm._callback.commands(..., commands=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: Printer.commands(..., commands=$V, ...)
+    - pattern: PrinterInterface.commands(..., commands=$V, ...)
+    - pattern: PrinterMixin.commands(..., commands=$V, ...)
+    - pattern: $X._printer.commands(..., commands=$V, ...)
+    - pattern: printer.commands(..., commands=$V, ...)
+    - pattern: $X._printer._comm._callback.commands(..., commands=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1561,6 +1748,7 @@ rules:
     - pattern: $X._printer._comm._callback.connect($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1577,13 +1765,15 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: Printer.delete_sd_file(..., tags=$V, ...)
-  - pattern: PrinterInterface.delete_sd_file(..., tags=$V, ...)
-  - pattern: PrinterMixin.delete_sd_file(..., tags=$V, ...)
-  - pattern: $X._printer.delete_sd_file(..., tags=$V, ...)
-  - pattern: printer.delete_sd_file(..., tags=$V, ...)
-  - pattern: $X._printer._comm._callback.delete_sd_file(..., tags=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: Printer.delete_sd_file(..., tags=$V, ...)
+    - pattern: PrinterInterface.delete_sd_file(..., tags=$V, ...)
+    - pattern: PrinterMixin.delete_sd_file(..., tags=$V, ...)
+    - pattern: $X._printer.delete_sd_file(..., tags=$V, ...)
+    - pattern: printer.delete_sd_file(..., tags=$V, ...)
+    - pattern: $X._printer._comm._callback.delete_sd_file(..., tags=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1600,13 +1790,15 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern-either:
-  - pattern: Printer.refresh_sd_files(..., tags=$V, ...)
-  - pattern: PrinterInterface.refresh_sd_files(..., tags=$V, ...)
-  - pattern: PrinterMixin.refresh_sd_files(..., tags=$V, ...)
-  - pattern: $X._printer.refresh_sd_files(..., tags=$V, ...)
-  - pattern: printer.refresh_sd_files(..., tags=$V, ...)
-  - pattern: $X._printer._comm._callback.refresh_sd_files(..., tags=$V, ...)
+  patterns:
+  - pattern-either:
+    - pattern: Printer.refresh_sd_files(..., tags=$V, ...)
+    - pattern: PrinterInterface.refresh_sd_files(..., tags=$V, ...)
+    - pattern: PrinterMixin.refresh_sd_files(..., tags=$V, ...)
+    - pattern: $X._printer.refresh_sd_files(..., tags=$V, ...)
+    - pattern: printer.refresh_sd_files(..., tags=$V, ...)
+    - pattern: $X._printer._comm._callback.refresh_sd_files(..., tags=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1622,7 +1814,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: StreamingGcodeFileInformation(..., localFilename=$V, ...)
+  patterns:
+  - pattern: StreamingGcodeFileInformation(..., localFilename=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1637,7 +1831,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: StreamingGcodeFileInformation(..., path=$V, ...)
+  patterns:
+  - pattern: StreamingGcodeFileInformation(..., path=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1652,7 +1848,9 @@ rules:
   languages:
   - python
   severity: HIGH
-  pattern: StreamingGcodeFileInformation(..., remoteFilename=$V, ...)
+  patterns:
+  - pattern: StreamingGcodeFileInformation(..., remoteFilename=$V, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 2.0.0
@@ -1673,6 +1871,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, $ARG3, $ARG4, $ARG5, $ARG6, $ARG7, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.6.0
@@ -1695,6 +1894,7 @@ rules:
       ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.6.0
@@ -1719,6 +1919,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1743,6 +1944,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1768,6 +1970,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1794,6 +1997,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1819,6 +2023,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1843,6 +2048,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1868,6 +2074,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1894,6 +2101,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1916,6 +2124,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, $ARG1, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.10.0
@@ -1937,6 +2146,7 @@ rules:
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
+  - *exclude_code_for_older_versions
   metadata:
     type: breaking
     since: 1.11.0

@@ -25,8 +25,9 @@ _path_on_folder: &path_on_folder
   - pattern: $FOLDER + $PATH
   - pattern: $TEMPLATE.format($FOLDER, ...)
 
-# Paths of minified, bundled or vendored code
+# Paths of minified, bundled, vendored or example code
 _skipped_frontend_paths: &skipped_frontend_paths
+  - "*examples/"
   - "*.min.js"
   - "*bundle*.js"
   - "dist/"

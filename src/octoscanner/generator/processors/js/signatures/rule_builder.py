@@ -6,8 +6,12 @@ from typing import TYPE_CHECKING
 
 from octoscanner.generator.processors.js.call_forms import argument_count_phrase, typed_argument_phrase
 from octoscanner.generator.processors.js.models import JSSignatureBreakageKind
-from octoscanner.generator.processors.js.semgrep_utils import call_form_uses, symbol_pattern_body
-from octoscanner.generator.rules.builder import build_rule
+from octoscanner.generator.processors.js.semgrep_utils import (
+    EXCLUDE_CODE_FOR_OLDER_VERSIONS,
+    call_form_uses,
+    symbol_pattern_body,
+)
+from octoscanner.generator.rules.builder import build_rule, narrow_pattern_body
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
@@ -74,7 +78,8 @@ def make_rule(rule_id: str, breakage: JSSignatureBreakage, receivers: ViewmodelR
          'languages': ['js'],
          'severity': 'HIGH',
          'patterns': [{'pattern': 'OctoPrint.job.start($ARG0)'},
-                      {'pattern-not': 'OctoPrint.job.start(..., ...$UNPACKED, ...)'}],
+                      {'pattern-not': 'OctoPrint.job.start(..., ...$UNPACKED, ...)'},
+                      ...],
          'metadata': {'type': 'breaking',
                       'since': '2.0.0',
                       'suggestion': 'Update the call to `OctoPrint.job.start` to match its new signature.',
@@ -130,7 +135,10 @@ def make_rule(rule_id: str, breakage: JSSignatureBreakage, receivers: ViewmodelR
         rule_id=rule_id,
         ref=breakage.ref,
         message=message,
-        pattern_body=symbol_pattern_body(symbol, uses, receivers),
+        pattern_body=narrow_pattern_body(
+            symbol_pattern_body(symbol, uses, receivers),
+            [EXCLUDE_CODE_FOR_OLDER_VERSIONS],
+        ),
         metadata={
             "since": since,
             "suggestion": suggestion,

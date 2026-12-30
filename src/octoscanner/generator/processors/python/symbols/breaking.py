@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from octoscanner.generator.analyzers.python.models import PythonSymbolKind
 from octoscanner.generator.processors.python.class_hierarchy import ancestry_depth, filter_subclass_duplicates
 from octoscanner.generator.processors.python.receivers import format_plugin_self_hint, get_receivers_map
-from octoscanner.generator.processors.python.semgrep_utils import build_python_symbol_rule
+from octoscanner.generator.processors.python.semgrep_utils import build_python_symbol_rule, compatible_code_exclusions
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
@@ -58,9 +58,10 @@ def _make_rule(
          'message': '`octoprint.access.User.getApiKey` has been removed.',
          'languages': ['python'],
          'severity': 'CRITICAL',
-         'pattern-either': [{'pattern': 'User.getApiKey'},
-                            {'pattern': '$X._user.getApiKey'},
-                            {'pattern': 'user.getApiKey'}],
+         'patterns': [{'pattern-either': [{'pattern': 'User.getApiKey'},
+                                          {'pattern': '$X._user.getApiKey'},
+                                          {'pattern': 'user.getApiKey'}]},
+                      ...],
          'metadata': {'type': 'breaking',
                       'since': '1.8.0',
                       'suggestion': 'Remove usage of `octoprint.access.User.getApiKey`.',
@@ -106,6 +107,7 @@ def _make_rule(
         message,
         removal.since,
         suggestion,
+        compatible_code_exclusions(symbol),
     )
 
 

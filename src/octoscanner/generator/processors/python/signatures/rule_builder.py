@@ -19,9 +19,10 @@ from octoscanner.generator.processors.python.receivers import (
 )
 from octoscanner.generator.processors.python.semgrep_utils import (
     EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS,
+    EXCLUDE_CODE_FOR_OLDER_VERSIONS,
     positional_arguments_pattern,
 )
-from octoscanner.generator.rules.builder import build_rule, metavariable_regex, pattern_either
+from octoscanner.generator.rules.builder import build_rule, metavariable_regex, narrow_pattern_body, pattern_either
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
@@ -63,8 +64,7 @@ def _pattern_body(breakage: PythonSignatureBreakage, prefixes: list[str]) -> dic
             ``breakage``.
 
     Returns:
-        dict: Semgrep pattern block matching the code ``breakage`` affects, e.g.
-            ``{"pattern": ...}`` or ``{"patterns": [...]}``.
+        dict: Semgrep pattern block matching the code ``breakage`` affects.
 
     """
     arguments: str | None = "..."
@@ -102,7 +102,7 @@ def _pattern_body(breakage: PythonSignatureBreakage, prefixes: list[str]) -> dic
     )
 
     # Return the matches, narrowed by the clauses
-    return {"patterns": [positive_block, *clauses]} if clauses else positive_block
+    return narrow_pattern_body(positive_block, [*clauses, EXCLUDE_CODE_FOR_OLDER_VERSIONS])
 
 
 def _messages(breakage: PythonSignatureBreakage) -> tuple[str, str]:
@@ -228,8 +228,9 @@ def make_rule(
                     'argument `links`.',
          'languages': ['python'],
          'severity': 'HIGH',
-         'pattern-either': [{'pattern': 'FileManager.add_file(..., links=$V, ...)'},
-                            {'pattern': '$X._file_manager.add_file(..., links=$V, ...)'}],
+         'patterns': [{'pattern-either': [{'pattern': 'FileManager.add_file(..., links=$V, ...)'},
+                                          {'pattern': '$X._file_manager.add_file(..., links=$V, ...)'}]},
+                      ...],
          'metadata': {'type': 'breaking',
                       'since': '1.11.0',
                       'suggestion': 'Update the call to `octoprint.filemanager.FileManager.add_file` '

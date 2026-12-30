@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .registry import RuleFile
 
 # ---------------------------------------------------------------------------
@@ -56,6 +58,27 @@ def pattern_either(patterns: list[dict]) -> dict:
 
     """
     return patterns[0] if len(patterns) == 1 else {"pattern-either": patterns}
+
+
+def narrow_pattern_body(pattern_body: dict, clauses: Sequence[dict]) -> dict:
+    """Restrict a Semgrep pattern block with further clauses.
+
+    Args:
+        pattern_body (dict): Semgrep pattern block.
+        clauses (Sequence[dict]): Semgrep clauses, e.g. ``pattern-not`` ones.
+
+    Returns:
+        dict: Semgrep pattern block matching what both ``pattern_body`` and
+            ``clauses`` allow.
+
+    Examples:
+        >>> narrow_pattern_body({"pattern": "a.x"}, [{"pattern-not": "a.x()"}])
+        {'patterns': [{'pattern': 'a.x'}, {'pattern-not': 'a.x()'}]}
+        >>> narrow_pattern_body({"patterns": [{"pattern": "a.x"}]}, [{"pattern-not": "a.x()"}])
+        {'patterns': [{'pattern': 'a.x'}, {'pattern-not': 'a.x()'}]}
+
+    """
+    return {"patterns": [*pattern_body.get("patterns", [pattern_body]), *clauses]}
 
 
 def metavariable_regex(metavariable: str, regex: str) -> dict:

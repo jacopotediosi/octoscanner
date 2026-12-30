@@ -32,7 +32,8 @@ from typing_extensions import override
 
 from octoscanner.generator.output import RuleGenerationRow, rule_generation_table, step_title
 from octoscanner.generator.pipeline_step import PipelineStep
-from octoscanner.generator.rules.builder import build_rule, metavariable_regex
+from octoscanner.generator.processors.python.semgrep_utils import EXCLUDE_CODE_FOR_OLDER_VERSIONS
+from octoscanner.generator.rules.builder import build_rule, metavariable_regex, narrow_pattern_body
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
@@ -123,6 +124,33 @@ _ACCESSORS = [
     ),
 ]
 """Receivers that plugins access settings through, each with the methods that make each kind of access."""
+
+_EXCLUDE_PLUGIN_API_KEY_FALLBACKS = {
+    "pattern-not-inside": {
+        "pattern-either": [
+            {
+                "patterns": [
+                    {"pattern-inside": "class $CLASS(..., octoprint.plugin.$MIXIN, ...):\n    ...\n"},
+                    {"pattern": 'if hasattr($SELF, "plugin_apikey"):\n    ...\nelse:\n    $...BODY\n'},
+                    {"focus-metavariable": "$...BODY"},
+                ],
+            },
+            {
+                "patterns": [
+                    {"pattern": '$KEY = getattr($PLUGIN, "plugin_apikey", ...)\n...\nif $KEY is None:\n    $...BODY\n'},
+                    metavariable_regex("$PLUGIN", "(?!self$)"),
+                    {"focus-metavariable": "$...BODY"},
+                ],
+            },
+            {
+                "pattern": (
+                    'if hasattr(octoprint.plugin.OctoPrintPlugin, "plugin_apikey"):\n    ...\n    return ...\n...\n'
+                ),
+            },
+        ],
+    },
+}
+"""Semgrep clause leaving out the code that uses the global API key only as a fallback."""
 
 _SETTINGS_PATH_RE = re.compile(
     r"""(?x)
@@ -310,6 +338,12 @@ def make_rule(
         suggestion = f"Migrate away from `{removed_path_str}`. {compat_text}".strip()
     else:
         rule_file = RuleFile.python_settings_breaking
+
+        exclusions = [EXCLUDE_CODE_FOR_OLDER_VERSIONS]
+        if removed_path == ("api", "key"):
+            exclusions.append(_EXCLUDE_PLUGIN_API_KEY_FALLBACKS)
+        pattern_body = narrow_pattern_body(pattern_body, exclusions)
+
         if access is SettingsAccess.WRITE:
             message = (
                 f"Writes to the `{removed_path_str}` settings path are silently dropped "

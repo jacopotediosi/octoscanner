@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -62,13 +63,44 @@ class RulesSummary:
         return f"{self.rule_count} rules for OctoPrint {self.octoprint_versions[0]} to {self.octoprint_versions[-1]}"
 
 
+class SharedClause(dict):
+    """Semgrep clause that rule files contain once, under a name, for all the rules that have it.
+
+    Attributes:
+        name (str): Name of the clause.
+
+    """
+
+    def __init__(self, name: str, clause: dict) -> None:
+        """Initialize the shared clause.
+
+        Args:
+            name (str): Name of the clause.
+            clause (dict): Content of the clause.
+
+        """
+        super().__init__(clause)
+        self.name = name
+
+
 class _ReadableDumper(yaml.SafeDumper):
     """Human-readable PyYAML dumper."""
 
     @override
     def ignore_aliases(self, data: object) -> bool:
-        """Disable anchors and aliases (e.g., ``&id001`` and ``*id001``)."""
-        return True
+        """Use anchors and aliases (e.g., ``&name`` and ``*name``) for the shared clauses only."""
+        return not isinstance(data, SharedClause)
+
+    @override
+    def serialize(self, node: yaml.MappingNode) -> None:
+        """Serialize a document, naming the anchors after its top-level keys (e.g., ``&name`` for ``_name``)."""
+        self._anchor_names = {value: key.value.removeprefix("_") for key, value in node.value}
+        super().serialize(node)
+
+    @override
+    def generate_anchor(self, node: yaml.Node) -> str:
+        """Return the anchor of a node."""
+        return self._anchor_names[node]
 
     @override
     def represent_str(self, data: str) -> yaml.ScalarNode:
@@ -77,6 +109,7 @@ class _ReadableDumper(yaml.SafeDumper):
 
 
 _ReadableDumper.add_representer(str, _ReadableDumper.represent_str)
+_ReadableDumper.add_representer(SharedClause, _ReadableDumper.represent_dict)
 
 
 def read_rule_file(relative_path: str) -> tuple[list[dict], RuleFileMetadata | None]:
@@ -105,16 +138,77 @@ def read_rule_file(relative_path: str) -> tuple[list[dict], RuleFileMetadata | N
     if not isinstance(data, dict):
         return [], None
 
-    rules = data.get("rules", [])
+    # Get the shared clauses, which the rules refer to
+    shared_clauses = {
+        id(value): SharedClause(key.removeprefix("_"), value) for key, value in data.items() if isinstance(value, dict)
+    }
+    rules = [
+        {**rule, "patterns": [shared_clauses.get(id(clause), clause) for clause in rule["patterns"]]}
+        if "patterns" in rule
+        else rule
+        for rule in data.get("rules", [])
+    ]
+
+    # Get the generation metadata
     block = data.get("_octoscanner")
     if not isinstance(block, dict):
         return rules, None
-
     metadata = RuleFileMetadata(
         octoscanner_version=block.get("octoscanner_version"),
         octoprint_versions=list(block.get("octoprint_versions") or []),
     )
+
     return rules, metadata
+
+
+def _collect_shared_clauses(rules: list[dict]) -> tuple[dict[str, SharedClause], list[dict]]:
+    """Collect the shared clauses of some rules.
+
+    Args:
+        rules (list[dict]): Semgrep rules.
+
+    Returns:
+        tuple[dict[str, SharedClause], list[dict]]: The shared clauses of
+            ``rules`` by name, each only once, and ``rules`` with those clauses.
+            Different clauses with the same name are numbered.
+
+    Examples:
+        >>> old = SharedClause("exclude_tests", {"pattern-not": "a"})
+        >>> new = SharedClause("exclude_tests", {"pattern-not": "b"})
+        >>> clauses, _ = _collect_shared_clauses([{"patterns": [old]}, {"patterns": [new]}, {"patterns": [new]}])
+        >>> clauses
+        {'exclude_tests': {'pattern-not': 'a'}, 'exclude_tests_2': {'pattern-not': 'b'}}
+
+    """
+    shared_clauses: dict[str, SharedClause] = {}
+    collected_rules = []
+
+    for rule in rules:
+        # Skip if the rule has no clauses
+        if "patterns" not in rule:
+            collected_rules.append(rule)
+            continue
+
+        # Collect the shared clauses of the rule
+        clauses = []
+        for clause in rule["patterns"]:
+            # Keep the clauses that are not shared
+            if not isinstance(clause, SharedClause):
+                clauses.append(clause)
+                continue
+
+            # Find the first name that is free, or that the same clause already has
+            name = clause.name
+            number = 1
+            while shared_clauses.setdefault(name, SharedClause(name, clause)) != clause:
+                number += 1
+                name = f"{clause.name}_{number}"
+            clauses.append(shared_clauses[name])
+
+        # Put the collected clauses in the rule
+        collected_rules.append({**rule, "patterns": clauses})
+
+    return shared_clauses, collected_rules
 
 
 def _format_rule_file(title: str, rules: list[dict], metadata: RuleFileMetadata) -> str:
@@ -153,29 +247,25 @@ def _format_rule_file(title: str, rules: list[dict], metadata: RuleFileMetadata)
           pattern: '...'
 
     """
-    metadata_block = {
+    shared_clauses, rules = _collect_shared_clauses(rules)
+    content = {
         "_octoscanner": {
             "octoscanner_version": metadata.octoscanner_version,
             "octoprint_versions": list(metadata.octoprint_versions),
         },
+        **{f"_{name}": clause for name, clause in shared_clauses.items()},
+        "rules": rules,
     }
-    metadata_text = yaml.dump(
-        metadata_block,
+    text = yaml.dump(
+        content,
         Dumper=_ReadableDumper,
         default_flow_style=False,
         sort_keys=False,
         allow_unicode=True,
     )
+    text = re.sub(r"^(?=\w+:)", "\n", text, flags=re.MULTILINE)
 
-    rules_text = yaml.dump(
-        {"rules": rules},
-        Dumper=_ReadableDumper,
-        default_flow_style=False,
-        sort_keys=False,
-        allow_unicode=True,
-    )
-
-    return f"# {title}\n# Generated by octoscanner\n\n{metadata_text}\n{rules_text}"
+    return f"# {title}\n# Generated by octoscanner\n{text}"
 
 
 def write_rule_file(relative_path: str, title: str, rules: list[dict], metadata: RuleFileMetadata) -> None:

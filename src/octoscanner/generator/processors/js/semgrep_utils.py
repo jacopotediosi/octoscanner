@@ -10,6 +10,7 @@ from octoscanner.generator.analyzers.js.models import JSArgumentType, JSRootKind
 from octoscanner.generator.processors.js.receivers import viewmodel_receiver_regex
 from octoscanner.generator.rules.builder import metavariable_regex, pattern_either
 from octoscanner.generator.rules.regex import verbose_regex
+from octoscanner.rule_files import SharedClause
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -85,9 +86,114 @@ def viewmodel_pattern_body(name: str) -> dict:
     return {
         "patterns": [
             pattern_either([{"pattern": f'"{name}"'}, {"pattern": f"$OBJECT.{name}"}]),
+            {"pattern-not-inside": f'{{..., optional: [..., "{name}", ...], ...}}'},
             {"pattern-regex": rf"\b{re.escape(name)}\b"},
         ],
     }
+
+
+EXCLUDE_CODE_FOR_OLDER_VERSIONS = SharedClause(
+    "exclude_code_for_older_versions",
+    {
+        "pattern-not-inside": {
+            "patterns": [
+                {"pattern": "if ($CONDITION) $BODY"},
+                metavariable_regex(
+                    "$CONDITION",
+                    verbose_regex(
+                        [
+                            ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+                            (r"^ (?! .* \|\| )", "not an alternative to other conditions"),
+                            (r"(?: (?= .* \[ 0 \] ) | (?! .* \[ 1 \] ) )", "not on the minor version alone"),
+                            (r"(?! .* <=? \s* [\"']? 1 \. [2-9] \b )", "not as text, as `1.10` comes before `1.9`"),
+                            (r".* \b VERSION \b [^<>&]* <", "OctoPrint's version is lower than another one"),
+                        ],
+                    ),
+                ),
+                {"focus-metavariable": "$BODY"},
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that only runs on older OctoPrint versions."""
+
+EXCLUDE_HANDLED_ERRORS = SharedClause(
+    "exclude_handled_errors",
+    {
+        "pattern-not-inside": {
+            "patterns": [
+                {"pattern": "$OBJECT.$NAME"},
+                {
+                    "pattern-inside": pattern_either(
+                        [
+                            {"pattern": f"try {{ ... {tried}; ... }} catch ($ERROR) {{ ... {fallback}; ... }}"}
+                            for tried in ("<... $OBJECT.$TRIED ...>", "return <... $OBJECT.$TRIED ...>")
+                            for fallback in ("<... $OBJECT.$FALLBACK ...>", "return <... $OBJECT.$FALLBACK ...>")
+                        ],
+                    ),
+                },
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that has an alternative in case of error."""
+
+
+def compatible_code_exclusions(expression: str) -> list[dict]:
+    """Build the Semgrep clauses leaving out the code that works without a symbol too.
+
+    Args:
+        expression (str): Semgrep expression reaching the symbol, e.g.
+            ``"OctoPrint.printer.initSd"``.
+
+    Returns:
+        list[dict]: Semgrep clauses leaving out the code that works without the
+            symbol too, e.g.
+            ``if (OctoPrint.printer.initSd) { OctoPrint.printer.initSd(); }``.
+
+    """
+    owner, _, name = expression.rpartition(".")
+    name_regex = re.escape(name)
+
+    # Match the code that depends on a condition, or that comes after a condition that returns
+    conditional_code = [
+        "if (%s) $BODY",
+        "if (%s) return ...;\n...",
+        "if (%s) { ... return ...; }\n...",
+        "%s && $VALUE",
+    ]
+
+    # Match the conditions that check whether the symbol exists
+    condition_regex = verbose_regex(
+        [
+            ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+            (rf"^ (?! .*? (?<! [\w$.] ) (?<owner> [\w$.?]+ ) \. {name_regex} \b .*", "not mixed with"),
+            (rf"    (?<! [\w$.] ) (?! \k<owner> \. {name_regex} \b ) [\w$.?]+ \. {name_regex} \b )", "namesakes"),
+            ("(?:", None),
+            (rf"    .* \b typeof [\s(]+ \S* \. {name_regex} \b (?! \s* [.(\[] )", "the type of the symbol"),
+            (r"  | (?: .* (?: && | \|\| | ! | (?: (?<! [\w$] ) | \b is\w+ ) \( ) )? \s*", "or, alone in its part,"),
+            (rf"    [^\s=<>(]* \. {name_regex} \s*", "the symbol,"),
+            (r"    (?: $ | && | \|\| | [)?] | [!=]=+ \s* (?: undefined | null ) )", "not compared to other values"),
+            (")", None),
+        ],
+    )
+
+    return [
+        EXCLUDE_CODE_FOR_OLDER_VERSIONS,
+        {
+            "pattern-not-inside": {
+                "patterns": [
+                    pattern_either([{"pattern": code % f"<... {expression} ...>"} for code in conditional_code]),
+                    pattern_either([{"pattern": code % "$CONDITION"} for code in conditional_code]),
+                    metavariable_regex("$CONDITION", condition_regex),
+                ],
+            },
+        },
+        # Leave out the fallbacks of another member, e.g. `printer.init || printer.initSd`
+        {"pattern-not-inside": f"{owner}.$OTHER || {expression}"},
+        # Leave out the optional uses, e.g. `printer.initSd?.()`
+        {"pattern-not-regex": rf"(?<![\w$.?])[\w$.?]*\.{name_regex}\?\."},
+    ]
 
 
 def definition_pattern_body(name: str) -> dict:
@@ -130,6 +236,29 @@ def definition_pattern_body(name: str) -> dict:
     }
 
 
+def symbol_expression(symbol: JSSymbol) -> str:
+    """Return the Semgrep expression reaching a symbol in plugin code.
+
+    Args:
+        symbol (JSSymbol): The symbol.
+
+    Returns:
+        str: Semgrep expression reaching ``symbol``. For a member of a
+            viewmodel, a metavariable stands for the viewmodel.
+
+    Examples:
+        >>> from octoscanner.generator.analyzers.js.models import JSSymbol
+        >>> symbol_expression(JSSymbol(JSRootKind.CLIENT, "OctoPrint", ("printer", "initSd")))
+        'OctoPrint.printer.initSd'
+        >>> symbol_expression(JSSymbol(JSRootKind.VIEWMODEL, "settingsViewModel", ("api_key",)))
+        '$RECEIVER.api_key'
+
+    """
+    if symbol.root_kind is JSRootKind.VIEWMODEL:
+        return f"{_RECEIVER}.{symbol.path[-1]}"
+    return ".".join((symbol.root, *symbol.path))
+
+
 def symbol_pattern_body(
     symbol: JSSymbol,
     uses: list[str],
@@ -160,17 +289,15 @@ def symbol_pattern_body(
         {'pattern': 'OctoPrint.printer.initSd'}
 
     """
-    # Reach a member of a viewmodel through any expression that names the viewmodel, and the others by their path
-    is_viewmodel = symbol.root_kind is JSRootKind.VIEWMODEL
-    receiver = _RECEIVER if is_viewmodel else ".".join((symbol.root, *symbol.path[:-1]))
+    expression = symbol_expression(symbol)
+    receiver = expression.rpartition(".")[0]
     clauses = [pattern_either([{"pattern": f"{receiver}.{use}"} for use in uses])]
 
     # Leave out the calls that unpack an array into their arguments, and the uses of the excluded members
-    name = symbol.path[-1]
     if any(use.endswith(")") for use in uses):
-        clauses.append({"pattern-not": f"{receiver}.{name}(..., ...$UNPACKED, ...)"})
-    clauses += [{"pattern-not-inside": f"{receiver}.{name}.{member}"} for member in excluded_members]
-    if is_viewmodel:
+        clauses.append({"pattern-not": f"{expression}(..., ...$UNPACKED, ...)"})
+    clauses += [{"pattern-not-inside": f"{expression}.{member}"} for member in excluded_members]
+    if symbol.root_kind is JSRootKind.VIEWMODEL:
         # Leave out the receivers assigned a value made from something else written alike, e.g. `x = access.users`
         members = {namesake.path[-1] for namesake in receivers.namesakes if namesake.path}
         members -= {symbol.root, *receivers.additional_names}

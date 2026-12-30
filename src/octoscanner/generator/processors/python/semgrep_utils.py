@@ -6,12 +6,15 @@ import re
 from typing import TYPE_CHECKING
 
 from octoscanner.generator.analyzers.python.models import PythonSymbol, PythonSymbolKind
-from octoscanner.generator.rules.builder import build_rule, pattern_either
+from octoscanner.generator.rules.builder import build_rule, metavariable_regex, narrow_pattern_body, pattern_either
 from octoscanner.generator.rules.regex import verbose_regex
+from octoscanner.rule_files import SharedClause
 
 from .receivers import member_access_expressions
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from octoscanner.generator.rules.registry import RuleFile
 
 # ---------------------------------------------------------------------------
@@ -194,6 +197,178 @@ EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS = (
 """Semgrep ``pattern-not`` clauses excluding calls that unpack arguments, e.g. ``f(*args)`` or ``f(**kwargs)``."""
 
 
+_SAFE_VERSION_CONDITION_LINES = [
+    ("(?isx)", "i: ignore case, s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+    (r"^ (?! .* \b (?: and | or ) \b )", "a single condition"),
+    (r"(?! .* (?: \[ 1 \] | \. minor \b ) )", "not on the minor version alone"),
+    (r"(?! .* [<>] =? \s* [\"'] 1 \. [2-9] \b )", "not as text, as `1.10` comes before `1.9`"),
+]
+"""First lines of the regexes matching the conditions on OctoPrint's version, leaving out the unreliable ones."""
+
+_OLDER_VERSIONS_REGEX = verbose_regex(
+    [
+        *_SAFE_VERSION_CONDITION_LINES,
+        ("(?:", None),
+        (r"    (?! .* \b not \b ) .* octoprint [^<>]* (?: version | compatible ) [^<>]* <", "older than a version"),
+        (r"  | .* \b not \s+ [\w.]* octoprint [^<>]* (?: version | compatible ) [^<>]* >", "or not newer than it"),
+        (")", None),
+    ],
+)
+"""Regex matching the conditions that only hold on older OctoPrint versions."""
+
+_NEWER_VERSIONS_REGEX = verbose_regex(
+    [
+        *_SAFE_VERSION_CONDITION_LINES,
+        (r"(?! .* (?: \b not \b | < ) )", "not negated"),
+        (r".* (?: octoprint [^<>]* (?: version | compatible ) [^<>]* >", "newer than a version"),
+        (r"     | \b is_octoprint_[2-9] )", "or e.g. `is_octoprint_2()`"),
+    ],
+)
+"""Regex matching the conditions that always hold on newer OctoPrint versions."""
+
+EXCLUDE_CODE_FOR_OLDER_VERSIONS = SharedClause(
+    "exclude_code_for_older_versions",
+    {
+        "pattern-not-inside": {
+            "pattern-either": [
+                {
+                    "patterns": [
+                        {"pattern": "if $CONDITION:\n    $...BODY\n"},
+                        metavariable_regex("$CONDITION", _OLDER_VERSIONS_REGEX),
+                        {"focus-metavariable": "$...BODY"},
+                    ],
+                },
+                {
+                    "patterns": [
+                        {"pattern": "if $CONDITION:\n    ...\nelse:\n    $...BODY\n"},
+                        metavariable_regex("$CONDITION", _NEWER_VERSIONS_REGEX),
+                        {"focus-metavariable": "$...BODY"},
+                    ],
+                },
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that only runs on older OctoPrint versions."""
+
+_EXCLUDE_CHECKED_MEMBERS = SharedClause(
+    "exclude_checked_members",
+    {
+        "pattern-not-inside": {
+            "patterns": [
+                {"pattern": "$OBJECT.$NAME"},
+                {
+                    "pattern-either": [
+                        # Where the object has the member
+                        {"pattern-inside": 'if <... hasattr($OBJECT, "$NAME") ...>:\n    ...\n'},
+                        # Where the object doesn't have something else, e.g. a newer member
+                        {
+                            "pattern-inside": {
+                                "patterns": [
+                                    {"pattern": "if hasattr($OBJECT, ...):\n    ...\nelse:\n    $...BODY\n"},
+                                    {"focus-metavariable": "$...BODY"},
+                                ],
+                            },
+                        },
+                        # Where another member of the object is used if one is missing
+                        {
+                            "patterns": [
+                                {
+                                    "pattern-inside": pattern_either(
+                                        [
+                                            {
+                                                "pattern": (
+                                                    f"try:\n    ...\n    {tried}\n    ...\n"
+                                                    f"except AttributeError:\n    ...\n    {fallback}\n    ...\n"
+                                                ),
+                                            }
+                                            for tried in ("<... $OBJECT.$TRIED ...>", "return <... $OBJECT.$TRIED ...>")
+                                            for fallback in (
+                                                "<... $OBJECT.$FALLBACK ...>",
+                                                "return <... $OBJECT.$FALLBACK ...>",
+                                            )
+                                        ],
+                                    ),
+                                },
+                                # Any plugin uses members of its own while handling an error
+                                metavariable_regex("$OBJECT", "(?!self$)"),
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that works without a member too."""
+
+_EXCLUDE_OPTIONAL_IMPORTS = SharedClause(
+    "exclude_optional_imports",
+    {
+        "pattern-not-inside": {
+            "patterns": [
+                {
+                    "pattern-either": [
+                        {"pattern": "try:\n    from $MODULE import $NAME\nexcept ...:\n    ...\n"},
+                        {"pattern": "try:\n    import $MODULE\nexcept ...:\n    ...\n"},
+                    ],
+                },
+                metavariable_regex("$MODULE", r"octoprint\b"),
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the OctoPrint imports that are allowed to fail."""
+
+_EXCLUDE_IMPORT_FALLBACKS = SharedClause(
+    "exclude_import_fallbacks",
+    {
+        "pattern-not-inside": {
+            "patterns": [
+                {"pattern": "$OLD_NAME"},
+                {
+                    "pattern-inside": (
+                        "try:\n    from $NEW_MODULE import $NEW_NAME\n"
+                        "except ...:\n    from $OLD_MODULE import $OLD_NAME\n"
+                        "...\n"
+                    ),
+                },
+                {
+                    "pattern-inside": {
+                        "patterns": [
+                            {"pattern": "try:\n    ...\nexcept ...:\n    $...BODY\n"},
+                            {"focus-metavariable": "$...BODY"},
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that falls back on older imports."""
+
+
+def compatible_code_exclusions(symbol: PythonSymbol) -> list[dict]:
+    """Build the Semgrep clauses leaving out the code that works without a symbol too.
+
+    Args:
+        symbol (PythonSymbol): The symbol.
+
+    Returns:
+        list[dict]: Semgrep clauses leaving out the code that works without
+            ``symbol`` too, e.g.
+            ``if hasattr(printer, "fake_ack"): printer.fake_ack()``.
+
+    """
+    clauses = [EXCLUDE_CODE_FOR_OLDER_VERSIONS, _EXCLUDE_CHECKED_MEMBERS]
+
+    # Leave out the imports that may fail and their fallbacks, for the symbols that plugins import
+    if symbol.class_name is None:
+        clauses += [_EXCLUDE_OPTIONAL_IMPORTS, _EXCLUDE_IMPORT_FALLBACKS]
+
+    return clauses
+
+
 def definition_pattern_body(name: str, unless_defined: str | None) -> dict:
     r"""Return a Semgrep pattern block matching the definitions of a name in modules that don't define another one.
 
@@ -289,6 +464,7 @@ def build_python_symbol_rule(
     message: str,
     since: str | None,
     suggestion: str,
+    exclusions: Sequence[dict] = (),
 ) -> dict | None:
     """Build a Semgrep rule for a Python symbol.
 
@@ -304,6 +480,8 @@ def build_python_symbol_rule(
         since (str | None): OctoPrint version where the change the rule reports
             occurred (e.g. ``"1.8.0"``), or ``None`` when unknown.
         suggestion (str): Suggestion on how to fix the code the rule matches.
+        exclusions (Sequence[dict]): Semgrep clauses leaving out the uses of
+            ``symbol`` that the rule must not match.
 
     Returns:
         dict | None: A Semgrep rule dict, or ``None`` if no valid pattern
@@ -340,12 +518,16 @@ def build_python_symbol_rule(
     if not patterns:
         return None
 
+    pattern_body = pattern_either(patterns)
+    if exclusions:
+        pattern_body = narrow_pattern_body(pattern_body, exclusions)
+
     return build_rule(
         rule_file,
         rule_id=rule_id,
         ref=symbol.ref,
         message=message,
-        pattern_body=pattern_either(patterns),
+        pattern_body=pattern_body,
         metadata={"since": since, "suggestion": suggestion},
         languages=["python"],
     )

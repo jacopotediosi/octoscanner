@@ -4,8 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from octoscanner.generator.processors.js.semgrep_utils import symbol_pattern_body, viewmodel_pattern_body
-from octoscanner.generator.rules.builder import build_rule
+from octoscanner.generator.processors.js.semgrep_utils import (
+    EXCLUDE_HANDLED_ERRORS,
+    compatible_code_exclusions,
+    symbol_expression,
+    symbol_pattern_body,
+    viewmodel_pattern_body,
+)
+from octoscanner.generator.rules.builder import build_rule, narrow_pattern_body
 from octoscanner.generator.rules.registry import RuleFile
 
 if TYPE_CHECKING:
@@ -35,7 +41,7 @@ def make_viewmodel_removal_rule(rule_id: str, removal: JSRemoval, replacement: s
         rule_id=rule_id,
         ref=removal.symbol.ref,
         message=f"The `{name}` viewmodel has been removed in OctoPrint {since}.",
-        pattern_body=viewmodel_pattern_body(name),
+        pattern_body=narrow_pattern_body(viewmodel_pattern_body(name), compatible_code_exclusions(f"$OBJECT.{name}")),
         metadata={
             "since": since,
             "suggestion": suggestion,
@@ -81,7 +87,7 @@ def make_member_removal_rule(
          'message': '`OctoPrint.files.pathForElement` has been removed in OctoPrint 1.6.0.',
          'languages': ['js'],
          'severity': 'CRITICAL',
-         'pattern': 'OctoPrint.files.pathForElement',
+         'patterns': [{'pattern': 'OctoPrint.files.pathForElement'}, ...],
          'metadata': {'type': 'breaking',
                       'since': '1.6.0',
                       'suggestion': 'Remove usage of `OctoPrint.files.pathForElement`.',
@@ -100,12 +106,17 @@ def make_member_removal_rule(
 
     suggestion = f"Use `{replacement}` instead." if replacement else f"Remove usage of `{symbol.ref}`."
 
+    pattern_body = narrow_pattern_body(
+        symbol_pattern_body(symbol, [symbol.path[-1]], receivers, removed_members),
+        [*compatible_code_exclusions(symbol_expression(symbol)), EXCLUDE_HANDLED_ERRORS],
+    )
+
     return build_rule(
         RuleFile.js_symbols_breaking,
         rule_id=rule_id,
         ref=symbol.ref,
         message=message,
-        pattern_body=symbol_pattern_body(symbol, [symbol.path[-1]], receivers, removed_members),
+        pattern_body=pattern_body,
         metadata={
             "since": since,
             "suggestion": suggestion,
