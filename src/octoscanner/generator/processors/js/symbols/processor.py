@@ -21,7 +21,7 @@ from .removal_detection import find_removals, is_possibly_defined
 if TYPE_CHECKING:
     from rich.console import RenderableType
 
-    from octoscanner.generator.analyzers.js.models import JSAnalysisResult, JSDeprecation
+    from octoscanner.generator.analyzers.js.models import JSAnalysisResult, JSDeprecation, JSSymbol
     from octoscanner.generator.pipeline_state import PipelineState
 
 
@@ -76,6 +76,34 @@ def _replacement_from_members(
 
     owner = owners.pop() if len(owners) == 1 else None
     return owner if owner and is_possibly_defined(owner, latest_analysis) else None
+
+
+def _outermost_removed_object(symbol: JSSymbol, removed_refs: set[str]) -> JSSymbol:
+    """Return the outermost removed object that holds a removed member.
+
+    Args:
+        symbol (JSSymbol): The removed member.
+        removed_refs (set[str]): Refs of the removed symbols.
+
+    Returns:
+        JSSymbol: The outermost removed object that holds ``symbol``, which may
+            be its viewmodel, or ``symbol`` itself if there is none.
+
+    Examples:
+        >>> from octoscanner.generator.analyzers.js.models import JSRootKind, JSSymbol
+        >>> symbol = JSSymbol(JSRootKind.CLIENT, "OctoPrint", ("users", "list"))
+        >>> _outermost_removed_object(symbol, {"OctoPrint.users", "OctoPrint.users.list"}).ref
+        'OctoPrint.users'
+        >>> _outermost_removed_object(symbol, {"OctoPrint.users.list"}).ref
+        'OctoPrint.users.list'
+
+    """
+    outermost = holder = symbol
+    while holder.path:
+        holder = holder.parent
+        if holder.ref in removed_refs:
+            outermost = holder
+    return outermost
 
 
 class JSSymbolsDeprecationProcessor(PipelineStep):
@@ -135,6 +163,9 @@ class JSSymbolsBreakingProcessor(PipelineStep):
             removal.symbol.ref: version for version, removals in removals_by_version.items() for removal in removals
         }
 
+        # Leave out the symbols that a later version defines again
+        removed_refs = {ref for ref in last_removal_version_by_ref if not is_possibly_defined(ref, latest_analysis)}
+
         rows = []
         for v_old, v_new in pairwise(state.versions):
             removals = removals_by_version[v_new]
@@ -142,7 +173,7 @@ class JSSymbolsBreakingProcessor(PipelineStep):
             for removal in removals:
                 # Skip the symbols that a later version defines again
                 symbol, ref = removal.symbol, removal.symbol.ref
-                if last_removal_version_by_ref[ref] != v_new or is_possibly_defined(ref, latest_analysis):
+                if last_removal_version_by_ref[ref] != v_new or ref not in removed_refs:
                     continue
 
                 # Suggest the replacement that the symbol's deprecation names, or else the one of its members
@@ -168,6 +199,7 @@ class JSSymbolsBreakingProcessor(PipelineStep):
                     replacement,
                     receivers,
                     members,
+                    _outermost_removed_object(symbol, removed_refs),
                 )
                 collector.add(rule)
             rows.append(RuleGenerationRow(f"{v_old} → {v_new}", len(removals), collector.take_counts()))

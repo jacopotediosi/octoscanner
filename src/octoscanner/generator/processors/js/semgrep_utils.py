@@ -190,6 +190,62 @@ EXCLUDE_HANDLED_ERRORS = SharedClause(
 """Semgrep clause leaving out the code that has an alternative in case of error."""
 
 
+def _conditional_code_pattern(condition: str) -> dict:
+    """Build the Semgrep pattern block matching the code that depends on a condition.
+
+    Args:
+        condition (str): Semgrep pattern of the condition.
+
+    Returns:
+        dict: Semgrep pattern block matching the code that runs depending on
+            ``condition``, or that comes after it if it returns.
+
+    """
+    return pattern_either(
+        [
+            {"pattern": f"if ({condition}) $BODY"},
+            {"pattern": f"if ({condition}) return ...;\n..."},
+            {"pattern": f"if ({condition}) {{ ... return ...; }}\n..."},
+            {"pattern": f"{condition} && $VALUE"},
+            {"pattern": f"{condition} ? $BODY : $OTHER"},
+        ],
+    )
+
+
+def _existence_check_regex(
+    owner_regex: str,
+    name_regex: str,
+    definition_lines: Iterable[tuple[str, str | None]] = (),
+) -> str:
+    """Return a regex matching the conditions that check whether a symbol exists.
+
+    Args:
+        owner_regex (str): Regex matching what precedes the name of the symbol.
+        name_regex (str): Regex matching the name of the symbol, with the dot
+            before it.
+        definition_lines (Iterable[tuple[str, str | None]]): Lines defining the
+            groups that the other regexes refer to, each with its comment.
+
+    Returns:
+        str: PCRE extended-mode regex matching the conditions.
+
+    """
+    return verbose_regex(
+        [
+            ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+            *definition_lines,
+            (rf"^ (?! .*? (?<! [\w$.] ) (?<owner> {owner_regex} ) {name_regex} \b .*", "not mixed with"),
+            (rf"    (?<! [\w$.] ) (?! \k<owner> {name_regex} \b ) {owner_regex} {name_regex} \b )", "namesakes"),
+            ("(?:", None),
+            (rf"    .* \b typeof [\s(]+ \S* {name_regex} \b (?! \s* [.(\[] )", "the type of the symbol"),
+            (r"  | (?: .* (?: && | \|\| | ! | (?: (?<! [\w$] ) | \b is\w+ ) \( ) )? \s*", "or, alone in its part,"),
+            (rf"    [^\s=<>(]* {name_regex} \s*", "the symbol,"),
+            (r"    (?: $ | && | \|\| | [)?] | [!=]=+ \s* (?: undefined | null ) )", "not compared to other values"),
+            (")", None),
+        ],
+    )
+
+
 def compatible_code_exclusions(expression: str) -> list[dict]:
     """Build the Semgrep clauses leaving out the code that works without a symbol too.
 
@@ -206,26 +262,55 @@ def compatible_code_exclusions(expression: str) -> list[dict]:
     owner, _, name = expression.rpartition(".")
     name_regex = re.escape(name)
 
-    # Match the code that depends on a condition, or that comes after a condition that returns
-    conditional_code = [
-        "if (%s) $BODY",
-        "if (%s) return ...;\n...",
-        "if (%s) { ... return ...; }\n...",
-        "%s && $VALUE",
+    return [
+        EXCLUDE_CODE_FOR_OLDER_VERSIONS,
+        {
+            "pattern-not-inside": {
+                "patterns": [
+                    _conditional_code_pattern(f"<... {expression} ...>"),
+                    _conditional_code_pattern("$CONDITION"),
+                    metavariable_regex("$CONDITION", _existence_check_regex(r"[\w$.?]+", rf"\. {name_regex}")),
+                ],
+            },
+        },
+        # Leave out the fallbacks of another member, e.g. `printer.init || printer.initSd`
+        {"pattern-not-inside": f"{owner}.$OTHER || {expression}"},
+        # Leave out the optional uses, e.g. `printer.initSd?.()`
+        {"pattern-not-regex": rf"(?<![\w$.?])[\w$.?]*\.{name_regex}\?\."},
     ]
 
-    # Match the conditions that check whether the symbol exists
-    condition_regex = verbose_regex(
+
+def compatible_viewmodel_code_exclusions(use: str, stored_name_regex: str) -> list[dict]:
+    """Build the Semgrep clauses leaving out the code that works without a viewmodel too.
+
+    Args:
+        use (str): Semgrep expression reaching a member of the viewmodel, e.g.
+            ``"$RECEIVER.addUser"``.
+        stored_name_regex (str): PCRE extended-mode regex matching, ignoring
+            case, the names under which plugins may store the viewmodel.
+
+    Returns:
+        list[dict]: Semgrep clauses leaving out the code that works without the
+            viewmodel too, e.g. ``if (self.users) { self.users.addUser(user); }``.
+
+    """
+    # Match the conditions that check whether the viewmodel exists, stored in an object or in a variable
+    condition_regex = _existence_check_regex(
+        r"[\w$.?]*",
+        "(?&name)",
         [
-            ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
-            (rf"^ (?! .*? (?<! [\w$.] ) (?<owner> [\w$.?]+ ) \. {name_regex} \b .*", "not mixed with"),
-            (rf"    (?<! [\w$.] ) (?! \k<owner> \. {name_regex} \b ) [\w$.?]+ \. {name_regex} \b )", "namesakes"),
-            ("(?:", None),
-            (rf"    .* \b typeof [\s(]+ \S* \. {name_regex} \b (?! \s* [.(\[] )", "the type of the symbol"),
-            (r"  | (?: .* (?: && | \|\| | ! | (?: (?<! [\w$] ) | \b is\w+ ) \( ) )? \s*", "or, alone in its part,"),
-            (rf"    [^\s=<>(]* \. {name_regex} \s*", "the symbol,"),
-            (r"    (?: $ | && | \|\| | [)?] | [!=]=+ \s* (?: undefined | null ) )", "not compared to other values"),
-            (")", None),
+            (r"(?(DEFINE) (?<name> (?: \. | (?<! [\w$.?] ) )", "define `name` as, after a dot or alone,"),
+            (rf"    (?i: {stored_name_regex} ) ) )", "a name of the viewmodel"),
+        ],
+    )
+
+    # Match the viewmodel followed by the optional chaining operator
+    optional_use_regex = verbose_regex(
+        [
+            ("(?ix)", "i: ignore case, x: ignore spaces and `#` comments"),
+            (r"(?<! [\w$.?] ) (?: [\w$.?]* \. )?", "the object holding the viewmodel, if any, e.g. `self.`"),
+            (stored_name_regex, "a name of the viewmodel"),
+            (r"\? \.", "the optional chaining operator"),
         ],
     )
 
@@ -234,16 +319,16 @@ def compatible_code_exclusions(expression: str) -> list[dict]:
         {
             "pattern-not-inside": {
                 "patterns": [
-                    pattern_either([{"pattern": code % f"<... {expression} ...>"} for code in conditional_code]),
-                    pattern_either([{"pattern": code % "$CONDITION"} for code in conditional_code]),
+                    # Start from the uses, as looking for any receiver in every condition is slow
+                    {"pattern": use},
+                    {"pattern-inside": _conditional_code_pattern("$CONDITION")},
                     metavariable_regex("$CONDITION", condition_regex),
+                    {"metavariable-pattern": {"metavariable": "$CONDITION", "pattern": f"<... {_RECEIVER} ...>"}},
                 ],
             },
         },
-        # Leave out the fallbacks of another member, e.g. `printer.init || printer.initSd`
-        {"pattern-not-inside": f"{owner}.$OTHER || {expression}"},
-        # Leave out the optional uses, e.g. `printer.initSd?.()`
-        {"pattern-not-regex": rf"(?<![\w$.?])[\w$.?]*\.{name_regex}\?\."},
+        # Leave out the optional uses, e.g. `self.users?.addUser()`
+        {"pattern-not-regex": optional_use_regex},
     ]
 
 
@@ -287,26 +372,36 @@ def definition_pattern_body(name: str) -> dict:
     }
 
 
-def symbol_expression(symbol: JSSymbol) -> str:
+def symbol_expression(symbol: JSSymbol, outer_object: JSSymbol | None = None) -> str:
     """Return the Semgrep expression reaching a symbol in plugin code.
 
     Args:
         symbol (JSSymbol): The symbol.
+        outer_object (JSSymbol | None): Object holding ``symbol`` that the
+            expression must name, if any.
 
     Returns:
         str: Semgrep expression reaching ``symbol``. For a member of a
-            viewmodel, a metavariable stands for the viewmodel.
+            viewmodel, a metavariable stands for what precedes ``outer_object``,
+            or ``symbol`` without one. If ``outer_object`` is the viewmodel, the
+            metavariable stands for it.
 
     Examples:
         >>> from octoscanner.generator.analyzers.js.models import JSSymbol
         >>> symbol_expression(JSSymbol(JSRootKind.CLIENT, "OctoPrint", ("printer", "initSd")))
         'OctoPrint.printer.initSd'
-        >>> symbol_expression(JSSymbol(JSRootKind.VIEWMODEL, "settingsViewModel", ("api_key",)))
-        '$RECEIVER.api_key'
+        >>> api_key = JSSymbol(JSRootKind.VIEWMODEL, "settingsViewModel", ("api", "key"))
+        >>> symbol_expression(api_key)
+        '$RECEIVER.key'
+        >>> symbol_expression(api_key, api_key.parent)
+        '$RECEIVER.api.key'
+        >>> symbol_expression(api_key, JSSymbol(JSRootKind.VIEWMODEL, "settingsViewModel"))
+        '$RECEIVER.api.key'
 
     """
     if symbol.root_kind is JSRootKind.VIEWMODEL:
-        return f"{_RECEIVER}.{symbol.path[-1]}"
+        outer_path = (outer_object or symbol).path
+        return ".".join((_RECEIVER, *symbol.path[max(len(outer_path) - 1, 0) :]))
     return ".".join((symbol.root, *symbol.path))
 
 
@@ -315,6 +410,7 @@ def symbol_pattern_body(
     uses: list[str],
     receivers: ViewmodelReceivers,
     excluded_members: Iterable[str] = (),
+    outer_object: JSSymbol | None = None,
 ) -> dict:
     """Build the Semgrep pattern block matching some uses of a symbol in plugin code.
 
@@ -326,6 +422,8 @@ def symbol_pattern_body(
             reach the viewmodel of ``symbol``, if it belongs to one.
         excluded_members (Iterable[str]): Names of the members of ``symbol``
             whose uses must not match.
+        outer_object (JSSymbol | None): Object holding ``symbol`` that the uses
+            must name, if any.
 
     Returns:
         dict: Semgrep pattern block matching ``uses`` of ``symbol``. A member of
@@ -340,7 +438,7 @@ def symbol_pattern_body(
         {'pattern': 'OctoPrint.printer.initSd'}
 
     """
-    expression = symbol_expression(symbol)
+    expression = symbol_expression(symbol, outer_object)
     receiver = expression.rpartition(".")[0]
     clauses = [pattern_either([{"pattern": f"{receiver}.{use}"} for use in uses])]
 
@@ -355,5 +453,5 @@ def symbol_pattern_body(
         clauses += [
             {"pattern-not-inside": f"{_RECEIVER} = <... $OWNER.{member} ...>;\n..."} for member in sorted(members)
         ]
-        clauses.append(metavariable_regex(_RECEIVER, viewmodel_receiver_regex(symbol, receivers)))
+        clauses.append(metavariable_regex(_RECEIVER, viewmodel_receiver_regex(outer_object or symbol, receivers)))
     return clauses[0] if len(clauses) == 1 else {"patterns": clauses}

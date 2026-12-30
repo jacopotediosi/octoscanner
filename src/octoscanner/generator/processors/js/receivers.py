@@ -83,6 +83,27 @@ def _viewmodel_name_regex(names: Iterable[str]) -> str:
     return regexes[0] if len(regexes) == 1 else f"(?: {' | '.join(regexes)} )"
 
 
+def stored_viewmodel_regex(names: Iterable[str]) -> str:
+    """Return a regex matching the names under which plugins may store a viewmodel.
+
+    Args:
+        names (Iterable[str]): Names the viewmodel is registered by, e.g.
+            ``["settingsViewModel"]``.
+
+    Returns:
+        str: PCRE extended-mode regex, to be used ignoring case, matching e.g.
+            ``settings``, ``coreSettings`` or ``settingsVM`` for
+            ``settingsViewModel``.
+
+    Examples:
+        >>> regex = re.compile(stored_viewmodel_regex(["settingsViewModel"]), re.IGNORECASE | re.VERBOSE)
+        >>> [name for name in ("settings", "coreSettings", "settingsVM", "mySettings") if regex.fullmatch(name)]
+        ['settings', 'coreSettings', 'settingsVM']
+
+    """
+    return f"{_RECEIVER_PREFIX_REGEX} {_viewmodel_name_regex(names)} {_RECEIVER_SUFFIX_REGEX}"
+
+
 def viewmodel_receivers(symbol: JSSymbol, state: PipelineState) -> ViewmodelReceivers:
     """Collect how to recognize the expressions by which plugins reach the viewmodel of a symbol.
 
@@ -110,9 +131,7 @@ def viewmodel_receivers(symbol: JSSymbol, state: PipelineState) -> ViewmodelRece
     names = (viewmodel_name, *sorted(additional_names))
 
     # Build the regex of the names that plugins may write for the viewmodel
-    written_name_re = re.compile(
-        f"(?ix) {_RECEIVER_PREFIX_REGEX} {_viewmodel_name_regex(names)} {_RECEIVER_SUFFIX_REGEX}",
-    )
+    written_name_re = re.compile(stored_viewmodel_regex(names), re.IGNORECASE | re.VERBOSE)
 
     # Get the names of the other viewmodels in any version
     other_names = set()
