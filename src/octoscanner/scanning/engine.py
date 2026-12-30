@@ -41,6 +41,26 @@ ENGINES = {"opengrep": OPENGREP, "semgrep": SEMGREP}
 _RULE_TIMEOUT = 30
 """Maximum time that a rule can take on a file, in seconds."""
 
+_LIBRARY_FILES = (
+    "Chart[.-]*js",
+    "chart.umd[.-]*js",
+    "chartjs[.-]*js",
+    "d3[.-]*js",
+    "fontawesome[.-]*js",
+    "jquery.*js",
+    "jquery-[0-9]*js",
+    "jquery-ui[.-]*js",
+    "knockout[.-]*js",
+    "lodash[.-]*js",
+    "moment[.-]*js",
+    "plotly[.-]*js",
+    "quill[.-]*js",
+    "select2[.-]*js",
+    "three[.-]*js",
+    "vue[.-]*js",
+)
+"""Patterns of the popular JavaScript libraries to skip."""
+
 
 @dataclass(frozen=True)
 class ScanOptions:
@@ -123,7 +143,7 @@ def run_engine(
         "--quiet",
         "--timeout",
         str(_RULE_TIMEOUT),
-        *(arg for pattern in options.exclude for arg in ("--exclude", pattern)),
+        *(arg for pattern in (*_LIBRARY_FILES, *options.exclude) for arg in ("--exclude", pattern)),
         *(arg for rule_id in options.exclude_rules for arg in ("--exclude-rule", rule_id)),
         *(["--no-git-ignore"] if options.no_git_ignore or targets_plugins_src else []),
         *targets_str,
