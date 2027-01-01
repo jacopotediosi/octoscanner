@@ -279,12 +279,14 @@ def is_abstract_method(member: griffe.Object | griffe.Alias) -> bool:
         ...     def add_file(self, path):
         ...         \"\"\"Add a file.\"\"\"
         ...         raise NotImplementedError()
+        ...     def on_file_added(self, path):
+        ...         pass
         ...     def has_file(self, path):
         ...         return path in self.files
         ... '''
         >>> with griffe.temporary_visited_module(code) as module:
-        ...     is_abstract_method(module["Storage.add_file"]), is_abstract_method(module["Storage.has_file"])
-        (True, False)
+        ...     [is_abstract_method(module[f"Storage.{name}"]) for name in ("add_file", "on_file_added", "has_file")]
+        [True, True, False]
 
     """
     if not isinstance(member, griffe.Function) or griffe_class_name(member) is None:
@@ -300,9 +302,11 @@ def is_abstract_method(member: griffe.Object | griffe.Alias) -> bool:
     if not isinstance(definition, ast.FunctionDef | ast.AsyncFunctionDef):
         return False
 
-    # Check whether the method only raises `NotImplementedError`, apart from its docstring
+    # Check whether the method is empty or only raises `NotImplementedError`, apart from its docstring
     statements = [s for s in definition.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
     match statements:
+        case [] | [ast.Pass()]:
+            return True
         case [ast.Raise(exc=ast.Name(id="NotImplementedError") | ast.Call(func=ast.Name(id="NotImplementedError")))]:
             return True
     return False

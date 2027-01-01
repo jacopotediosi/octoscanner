@@ -505,75 +505,6 @@ _attribute_set_to_printer: &attribute_set_to_printer
             (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
             (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
 
-_variable_set_to_printer_comm_callback: &variable_set_to_printer_comm_callback
-  patterns:
-  - pattern-inside:
-      pattern-either:
-      - pattern: |
-          $ALIAS = $X._printer._comm._callback
-          ...
-      - pattern: |
-          $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
-          ...
-  - pattern-not-inside:
-      patterns:
-      - pattern-either:
-        - pattern: |
-            $ALIAS = $X._printer._comm._callback
-            ...
-            $ALIAS = $OTHER
-            ...
-        - pattern: |
-            $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
-            ...
-            $ALIAS = $OTHER
-            ...
-      - metavariable-regex:
-          metavariable: $OTHER
-          regex: |-
-            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
-            ^ (?! None $ )                                                         # not `None`
-            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
-            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
-
-_attribute_set_to_printer_comm_callback: &attribute_set_to_printer_comm_callback
-  patterns:
-  - pattern-inside:
-      pattern-either:
-      - pattern: |
-          class $CLASS:
-              ...
-              def $FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = $X._printer._comm._callback
-                  ...
-              ...
-      - pattern: |
-          class $CLASS:
-              ...
-              def $FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer._comm._callback)
-                  ...
-              ...
-  - pattern-not-inside:
-      patterns:
-      - pattern: |
-          class $CLASS:
-              ...
-              def $OTHER_FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = $OTHER
-                  ...
-              ...
-      - metavariable-regex:
-          metavariable: $OTHER
-          regex: |-
-            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
-            ^ (?! None $ )                                                         # not `None`
-            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
-            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
-
 _variable_set_to_connectivity_checker: &variable_set_to_connectivity_checker
   patterns:
   - pattern-inside:
@@ -780,6 +711,75 @@ _attribute_set_to_plugin_manager: &attribute_set_to_plugin_manager
             ^ (?! None $ )                                              # not `None`
             (?! [\w.()]+ \. _plugin_manager $ )                         # nor `_plugin_manager` of an object
             (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_manager \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_callback: &variable_set_to_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._callback
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._callback)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._callback
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._callback)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                 # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                        # not `None`
+            (?! [\w.()]+ \. _callback $ )                         # nor `_callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _callback \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_callback: &attribute_set_to_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._callback
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._callback)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                 # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                        # not `None`
+            (?! [\w.()]+ \. _callback $ )                         # nor `_callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _callback \) $ )  # nor the same in a `cast()`
 
 rules:
 - id: BRK-PY-SYM-0001
@@ -6404,19 +6404,12 @@ rules:
     - pattern: PrinterMixin._bedTemp
     - pattern: $X._printer._bedTemp
     - pattern: printer._bedTemp
-    - pattern: $X._printer._comm._callback._bedTemp
     - patterns:
       - pattern: $ALIAS._bedTemp
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._bedTemp
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._bedTemp
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._bedTemp
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6440,19 +6433,12 @@ rules:
     - pattern: PrinterMixin._chamberTemp
     - pattern: $X._printer._chamberTemp
     - pattern: printer._chamberTemp
-    - pattern: $X._printer._comm._callback._chamberTemp
     - patterns:
       - pattern: $ALIAS._chamberTemp
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._chamberTemp
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._chamberTemp
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._chamberTemp
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6476,19 +6462,12 @@ rules:
     - pattern: PrinterMixin._logBacklog
     - pattern: $X._printer._logBacklog
     - pattern: printer._logBacklog
-    - pattern: $X._printer._comm._callback._logBacklog
     - patterns:
       - pattern: $ALIAS._logBacklog
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._logBacklog
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._logBacklog
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._logBacklog
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6512,19 +6491,12 @@ rules:
     - pattern: PrinterMixin._messageBacklog
     - pattern: $X._printer._messageBacklog
     - pattern: printer._messageBacklog
-    - pattern: $X._printer._comm._callback._messageBacklog
     - patterns:
       - pattern: $ALIAS._messageBacklog
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._messageBacklog
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._messageBacklog
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._messageBacklog
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6548,19 +6520,12 @@ rules:
     - pattern: PrinterMixin._targetBedTemp
     - pattern: $X._printer._targetBedTemp
     - pattern: printer._targetBedTemp
-    - pattern: $X._printer._comm._callback._targetBedTemp
     - patterns:
       - pattern: $ALIAS._targetBedTemp
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._targetBedTemp
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._targetBedTemp
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._targetBedTemp
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6584,19 +6549,12 @@ rules:
     - pattern: PrinterMixin._targetChamberTemp
     - pattern: $X._printer._targetChamberTemp
     - pattern: printer._targetChamberTemp
-    - pattern: $X._printer._comm._callback._targetChamberTemp
     - patterns:
       - pattern: $ALIAS._targetChamberTemp
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._targetChamberTemp
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._targetChamberTemp
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._targetChamberTemp
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6620,19 +6578,12 @@ rules:
     - pattern: PrinterMixin._targetTemp
     - pattern: $X._printer._targetTemp
     - pattern: printer._targetTemp
-    - pattern: $X._printer._comm._callback._targetTemp
     - patterns:
       - pattern: $ALIAS._targetTemp
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._targetTemp
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._targetTemp
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._targetTemp
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6656,19 +6607,12 @@ rules:
     - pattern: PrinterMixin._temp
     - pattern: $X._printer._temp
     - pattern: printer._temp
-    - pattern: $X._printer._comm._callback._temp
     - patterns:
       - pattern: $ALIAS._temp
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._temp
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._temp
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._temp
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6692,19 +6636,12 @@ rules:
     - pattern: PrinterMixin._tempBacklog
     - pattern: $X._printer._tempBacklog
     - pattern: printer._tempBacklog
-    - pattern: $X._printer._comm._callback._tempBacklog
     - patterns:
       - pattern: $ALIAS._tempBacklog
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._tempBacklog
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._tempBacklog
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._tempBacklog
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -7144,19 +7081,12 @@ rules:
     - pattern: PrinterMixin._sdFilelistAvailable
     - pattern: $X._printer._sdFilelistAvailable
     - pattern: printer._sdFilelistAvailable
-    - pattern: $X._printer._comm._callback._sdFilelistAvailable
     - patterns:
       - pattern: $ALIAS._sdFilelistAvailable
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._sdFilelistAvailable
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._sdFilelistAvailable
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._sdFilelistAvailable
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -7180,19 +7110,12 @@ rules:
     - pattern: PrinterMixin.add_marking
     - pattern: $X._printer.add_marking
     - pattern: printer.add_marking
-    - pattern: $X._printer._comm._callback.add_marking
     - patterns:
       - pattern: $ALIAS.add_marking
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.add_marking
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.add_marking
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.add_marking
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10942,7 +10865,14 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineComPrintCallback.on_comm_z_change
+  - pattern-either:
+    - pattern: $X._callback.on_comm_z_change
+    - patterns:
+      - pattern: $ALIAS.on_comm_z_change
+      - *variable_set_to_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_z_change
+      - *attribute_set_to_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12055,19 +11985,12 @@ rules:
     - pattern: PrinterMixin._addLog
     - pattern: $X._printer._addLog
     - pattern: printer._addLog
-    - pattern: $X._printer._comm._callback._addLog
     - patterns:
       - pattern: $ALIAS._addLog
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._addLog
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._addLog
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._addLog
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12091,19 +12014,12 @@ rules:
     - pattern: PrinterMixin._addMessage
     - pattern: $X._printer._addMessage
     - pattern: printer._addMessage
-    - pattern: $X._printer._comm._callback._addMessage
     - patterns:
       - pattern: $ALIAS._addMessage
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._addMessage
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._addMessage
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._addMessage
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12127,19 +12043,12 @@ rules:
     - pattern: PrinterMixin._addTemperatureData
     - pattern: $X._printer._addTemperatureData
     - pattern: printer._addTemperatureData
-    - pattern: $X._printer._comm._callback._addTemperatureData
     - patterns:
       - pattern: $ALIAS._addTemperatureData
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._addTemperatureData
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._addTemperatureData
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._addTemperatureData
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12163,19 +12072,12 @@ rules:
     - pattern: PrinterMixin._add_sd_file
     - pattern: $X._printer._add_sd_file
     - pattern: printer._add_sd_file
-    - pattern: $X._printer._comm._callback._add_sd_file
     - patterns:
       - pattern: $ALIAS._add_sd_file
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._add_sd_file
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._add_sd_file
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._add_sd_file
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12199,19 +12101,12 @@ rules:
     - pattern: PrinterMixin._analysisQueue
     - pattern: $X._printer._analysisQueue
     - pattern: printer._analysisQueue
-    - pattern: $X._printer._comm._callback._analysisQueue
     - patterns:
       - pattern: $ALIAS._analysisQueue
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._analysisQueue
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._analysisQueue
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._analysisQueue
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12235,19 +12130,12 @@ rules:
     - pattern: PrinterMixin._blacklisted_data_hooks
     - pattern: $X._printer._blacklisted_data_hooks
     - pattern: printer._blacklisted_data_hooks
-    - pattern: $X._printer._comm._callback._blacklisted_data_hooks
     - patterns:
       - pattern: $ALIAS._blacklisted_data_hooks
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._blacklisted_data_hooks
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._blacklisted_data_hooks
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._blacklisted_data_hooks
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12272,19 +12160,12 @@ rules:
     - pattern: PrinterMixin._currentZ
     - pattern: $X._printer._currentZ
     - pattern: printer._currentZ
-    - pattern: $X._printer._comm._callback._currentZ
     - patterns:
       - pattern: $ALIAS._currentZ
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._currentZ
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._currentZ
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._currentZ
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12308,19 +12189,12 @@ rules:
     - pattern: PrinterMixin._error_info
     - pattern: $X._printer._error_info
     - pattern: printer._error_info
-    - pattern: $X._printer._comm._callback._error_info
     - patterns:
       - pattern: $ALIAS._error_info
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._error_info
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._error_info
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._error_info
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12344,19 +12218,12 @@ rules:
     - pattern: PrinterMixin._fileManager
     - pattern: $X._printer._fileManager
     - pattern: printer._fileManager
-    - pattern: $X._printer._comm._callback._fileManager
     - patterns:
       - pattern: $ALIAS._fileManager
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._fileManager
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._fileManager
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._fileManager
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12380,19 +12247,12 @@ rules:
     - pattern: PrinterMixin._firmware_info
     - pattern: $X._printer._firmware_info
     - pattern: printer._firmware_info
-    - pattern: $X._printer._comm._callback._firmware_info
     - patterns:
       - pattern: $ALIAS._firmware_info
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._firmware_info
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._firmware_info
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._firmware_info
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12416,19 +12276,12 @@ rules:
     - pattern: PrinterMixin._getStateFlags
     - pattern: $X._printer._getStateFlags
     - pattern: printer._getStateFlags
-    - pattern: $X._printer._comm._callback._getStateFlags
     - patterns:
       - pattern: $ALIAS._getStateFlags
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._getStateFlags
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._getStateFlags
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._getStateFlags
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12452,19 +12305,12 @@ rules:
     - pattern: PrinterMixin._get_free_remote_name
     - pattern: $X._printer._get_free_remote_name
     - pattern: printer._get_free_remote_name
-    - pattern: $X._printer._comm._callback._get_free_remote_name
     - patterns:
       - pattern: $ALIAS._get_free_remote_name
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._get_free_remote_name
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._get_free_remote_name
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._get_free_remote_name
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12489,19 +12335,12 @@ rules:
     - pattern: PrinterMixin._posAfterSelect
     - pattern: $X._printer._posAfterSelect
     - pattern: printer._posAfterSelect
-    - pattern: $X._printer._comm._callback._posAfterSelect
     - patterns:
       - pattern: $ALIAS._posAfterSelect
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._posAfterSelect
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._posAfterSelect
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._posAfterSelect
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12525,19 +12364,12 @@ rules:
     - pattern: PrinterMixin._printAfterSelect
     - pattern: $X._printer._printAfterSelect
     - pattern: printer._printAfterSelect
-    - pattern: $X._printer._comm._callback._printAfterSelect
     - patterns:
       - pattern: $ALIAS._printAfterSelect
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._printAfterSelect
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._printAfterSelect
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._printAfterSelect
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12561,19 +12393,12 @@ rules:
     - pattern: PrinterMixin._printerProfileManager
     - pattern: $X._printer._printerProfileManager
     - pattern: printer._printerProfileManager
-    - pattern: $X._printer._comm._callback._printerProfileManager
     - patterns:
       - pattern: $ALIAS._printerProfileManager
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._printerProfileManager
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._printerProfileManager
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._printerProfileManager
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12599,19 +12424,12 @@ rules:
     - pattern: PrinterMixin._reportPrintProgressToPlugins
     - pattern: $X._printer._reportPrintProgressToPlugins
     - pattern: printer._reportPrintProgressToPlugins
-    - pattern: $X._printer._comm._callback._reportPrintProgressToPlugins
     - patterns:
       - pattern: $ALIAS._reportPrintProgressToPlugins
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._reportPrintProgressToPlugins
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._reportPrintProgressToPlugins
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._reportPrintProgressToPlugins
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12636,19 +12454,12 @@ rules:
     - pattern: PrinterMixin._selectedFileMutex
     - pattern: $X._printer._selectedFileMutex
     - pattern: printer._selectedFileMutex
-    - pattern: $X._printer._comm._callback._selectedFileMutex
     - patterns:
       - pattern: $ALIAS._selectedFileMutex
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._selectedFileMutex
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._selectedFileMutex
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._selectedFileMutex
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12672,19 +12483,12 @@ rules:
     - pattern: PrinterMixin._sendAddLogCallbacks
     - pattern: $X._printer._sendAddLogCallbacks
     - pattern: printer._sendAddLogCallbacks
-    - pattern: $X._printer._comm._callback._sendAddLogCallbacks
     - patterns:
       - pattern: $ALIAS._sendAddLogCallbacks
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._sendAddLogCallbacks
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._sendAddLogCallbacks
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._sendAddLogCallbacks
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12708,19 +12512,12 @@ rules:
     - pattern: PrinterMixin._sendAddMessageCallbacks
     - pattern: $X._printer._sendAddMessageCallbacks
     - pattern: printer._sendAddMessageCallbacks
-    - pattern: $X._printer._comm._callback._sendAddMessageCallbacks
     - patterns:
       - pattern: $ALIAS._sendAddMessageCallbacks
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._sendAddMessageCallbacks
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._sendAddMessageCallbacks
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._sendAddMessageCallbacks
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12746,19 +12543,12 @@ rules:
     - pattern: PrinterMixin._sendAddTemperatureCallbacks
     - pattern: $X._printer._sendAddTemperatureCallbacks
     - pattern: printer._sendAddTemperatureCallbacks
-    - pattern: $X._printer._comm._callback._sendAddTemperatureCallbacks
     - patterns:
       - pattern: $ALIAS._sendAddTemperatureCallbacks
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._sendAddTemperatureCallbacks
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._sendAddTemperatureCallbacks
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._sendAddTemperatureCallbacks
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12783,19 +12573,12 @@ rules:
     - pattern: PrinterMixin._sendCurrentDataCallbacks
     - pattern: $X._printer._sendCurrentDataCallbacks
     - pattern: printer._sendCurrentDataCallbacks
-    - pattern: $X._printer._comm._callback._sendCurrentDataCallbacks
     - patterns:
       - pattern: $ALIAS._sendCurrentDataCallbacks
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._sendCurrentDataCallbacks
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._sendCurrentDataCallbacks
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._sendCurrentDataCallbacks
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12820,19 +12603,12 @@ rules:
     - pattern: PrinterMixin._sendInitialStateUpdate
     - pattern: $X._printer._sendInitialStateUpdate
     - pattern: printer._sendInitialStateUpdate
-    - pattern: $X._printer._comm._callback._sendInitialStateUpdate
     - patterns:
       - pattern: $ALIAS._sendInitialStateUpdate
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._sendInitialStateUpdate
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._sendInitialStateUpdate
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._sendInitialStateUpdate
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12857,19 +12633,12 @@ rules:
     - pattern: PrinterMixin._setCurrentZ
     - pattern: $X._printer._setCurrentZ
     - pattern: printer._setCurrentZ
-    - pattern: $X._printer._comm._callback._setCurrentZ
     - patterns:
       - pattern: $ALIAS._setCurrentZ
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._setCurrentZ
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._setCurrentZ
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._setCurrentZ
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12893,19 +12662,12 @@ rules:
     - pattern: PrinterMixin._setJobData
     - pattern: $X._printer._setJobData
     - pattern: printer._setJobData
-    - pattern: $X._printer._comm._callback._setJobData
     - patterns:
       - pattern: $ALIAS._setJobData
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._setJobData
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._setJobData
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._setJobData
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12929,19 +12691,12 @@ rules:
     - pattern: PrinterMixin._setOffsets
     - pattern: $X._printer._setOffsets
     - pattern: printer._setOffsets
-    - pattern: $X._printer._comm._callback._setOffsets
     - patterns:
       - pattern: $ALIAS._setOffsets
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._setOffsets
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._setOffsets
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._setOffsets
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12965,19 +12720,12 @@ rules:
     - pattern: PrinterMixin._setState
     - pattern: $X._printer._setState
     - pattern: printer._setState
-    - pattern: $X._printer._comm._callback._setState
     - patterns:
       - pattern: $ALIAS._setState
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._setState
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._setState
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._setState
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13001,19 +12749,12 @@ rules:
     - pattern: PrinterMixin._updateJobUser
     - pattern: $X._printer._updateJobUser
     - pattern: printer._updateJobUser
-    - pattern: $X._printer._comm._callback._updateJobUser
     - patterns:
       - pattern: $ALIAS._updateJobUser
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._updateJobUser
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._updateJobUser
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._updateJobUser
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13037,19 +12778,12 @@ rules:
     - pattern: PrinterMixin._updateProgressData
     - pattern: $X._printer._updateProgressData
     - pattern: printer._updateProgressData
-    - pattern: $X._printer._comm._callback._updateProgressData
     - patterns:
       - pattern: $ALIAS._updateProgressData
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._updateProgressData
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._updateProgressData
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._updateProgressData
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13073,19 +12807,12 @@ rules:
     - pattern: PrinterMixin._updateProgressDataCallback
     - pattern: $X._printer._updateProgressDataCallback
     - pattern: printer._updateProgressDataCallback
-    - pattern: $X._printer._comm._callback._updateProgressDataCallback
     - patterns:
       - pattern: $ALIAS._updateProgressDataCallback
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._updateProgressDataCallback
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._updateProgressDataCallback
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._updateProgressDataCallback
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13110,19 +12837,12 @@ rules:
     - pattern: PrinterMixin._updateResendDataCallback
     - pattern: $X._printer._updateResendDataCallback
     - pattern: printer._updateResendDataCallback
-    - pattern: $X._printer._comm._callback._updateResendDataCallback
     - patterns:
       - pattern: $ALIAS._updateResendDataCallback
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._updateResendDataCallback
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._updateResendDataCallback
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._updateResendDataCallback
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13147,19 +12867,12 @@ rules:
     - pattern: PrinterMixin._validateJob
     - pattern: $X._printer._validateJob
     - pattern: printer._validateJob
-    - pattern: $X._printer._comm._callback._validateJob
     - patterns:
       - pattern: $ALIAS._validateJob
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE._validateJob
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS._validateJob
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE._validateJob
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13183,19 +12896,12 @@ rules:
     - pattern: PrinterMixin.getTransport
     - pattern: $X._printer.getTransport
     - pattern: printer.getTransport
-    - pattern: $X._printer._comm._callback.getTransport
     - patterns:
       - pattern: $ALIAS.getTransport
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.getTransport
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.getTransport
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.getTransport
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13219,19 +12925,12 @@ rules:
     - pattern: PrinterMixin.on_comm_error
     - pattern: $X._printer.on_comm_error
     - pattern: printer.on_comm_error
-    - pattern: $X._printer._comm._callback.on_comm_error
     - patterns:
       - pattern: $ALIAS.on_comm_error
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_error
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_error
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_error
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13255,19 +12954,12 @@ rules:
     - pattern: PrinterMixin.on_comm_file_selected
     - pattern: $X._printer.on_comm_file_selected
     - pattern: printer.on_comm_file_selected
-    - pattern: $X._printer._comm._callback.on_comm_file_selected
     - patterns:
       - pattern: $ALIAS.on_comm_file_selected
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_file_selected
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_file_selected
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_file_selected
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13292,19 +12984,12 @@ rules:
     - pattern: PrinterMixin.on_comm_file_transfer_done
     - pattern: $X._printer.on_comm_file_transfer_done
     - pattern: printer.on_comm_file_transfer_done
-    - pattern: $X._printer._comm._callback.on_comm_file_transfer_done
     - patterns:
       - pattern: $ALIAS.on_comm_file_transfer_done
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_file_transfer_done
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_file_transfer_done
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_done
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13330,19 +13015,12 @@ rules:
     - pattern: PrinterMixin.on_comm_file_transfer_failed
     - pattern: $X._printer.on_comm_file_transfer_failed
     - pattern: printer.on_comm_file_transfer_failed
-    - pattern: $X._printer._comm._callback.on_comm_file_transfer_failed
     - patterns:
       - pattern: $ALIAS.on_comm_file_transfer_failed
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_file_transfer_failed
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_file_transfer_failed
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_failed
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13368,19 +13046,12 @@ rules:
     - pattern: PrinterMixin.on_comm_file_transfer_started
     - pattern: $X._printer.on_comm_file_transfer_started
     - pattern: printer.on_comm_file_transfer_started
-    - pattern: $X._printer._comm._callback.on_comm_file_transfer_started
     - patterns:
       - pattern: $ALIAS.on_comm_file_transfer_started
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_file_transfer_started
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_file_transfer_started
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_started
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13405,19 +13076,12 @@ rules:
     - pattern: PrinterMixin.on_comm_firmware_info
     - pattern: $X._printer.on_comm_firmware_info
     - pattern: printer.on_comm_firmware_info
-    - pattern: $X._printer._comm._callback.on_comm_firmware_info
     - patterns:
       - pattern: $ALIAS.on_comm_firmware_info
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_firmware_info
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_firmware_info
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_firmware_info
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13442,19 +13106,12 @@ rules:
     - pattern: PrinterMixin.on_comm_force_disconnect
     - pattern: $X._printer.on_comm_force_disconnect
     - pattern: printer.on_comm_force_disconnect
-    - pattern: $X._printer._comm._callback.on_comm_force_disconnect
     - patterns:
       - pattern: $ALIAS.on_comm_force_disconnect
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_force_disconnect
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_force_disconnect
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_force_disconnect
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13479,19 +13136,12 @@ rules:
     - pattern: PrinterMixin.on_comm_log
     - pattern: $X._printer.on_comm_log
     - pattern: printer.on_comm_log
-    - pattern: $X._printer._comm._callback.on_comm_log
     - patterns:
       - pattern: $ALIAS.on_comm_log
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_log
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_log
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_log
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13515,19 +13165,12 @@ rules:
     - pattern: PrinterMixin.on_comm_message
     - pattern: $X._printer.on_comm_message
     - pattern: printer.on_comm_message
-    - pattern: $X._printer._comm._callback.on_comm_message
     - patterns:
       - pattern: $ALIAS.on_comm_message
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_message
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_message
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_message
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13551,19 +13194,12 @@ rules:
     - pattern: PrinterMixin.on_comm_position_update
     - pattern: $X._printer.on_comm_position_update
     - pattern: printer.on_comm_position_update
-    - pattern: $X._printer._comm._callback.on_comm_position_update
     - patterns:
       - pattern: $ALIAS.on_comm_position_update
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_position_update
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_position_update
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_position_update
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13588,19 +13224,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_cancelled
     - pattern: $X._printer.on_comm_print_job_cancelled
     - pattern: printer.on_comm_print_job_cancelled
-    - pattern: $X._printer._comm._callback.on_comm_print_job_cancelled
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_cancelled
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelled
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_cancelled
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelled
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13626,19 +13255,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_cancelling
     - pattern: $X._printer.on_comm_print_job_cancelling
     - pattern: printer.on_comm_print_job_cancelling
-    - pattern: $X._printer._comm._callback.on_comm_print_job_cancelling
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_cancelling
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelling
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_cancelling
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelling
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13663,19 +13285,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_done
     - pattern: $X._printer.on_comm_print_job_done
     - pattern: printer.on_comm_print_job_done
-    - pattern: $X._printer._comm._callback.on_comm_print_job_done
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_done
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_done
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_done
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_done
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13700,19 +13315,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_paused
     - pattern: $X._printer.on_comm_print_job_paused
     - pattern: printer.on_comm_print_job_paused
-    - pattern: $X._printer._comm._callback.on_comm_print_job_paused
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_paused
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_paused
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_paused
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_paused
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13737,19 +13345,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_resumed
     - pattern: $X._printer.on_comm_print_job_resumed
     - pattern: printer.on_comm_print_job_resumed
-    - pattern: $X._printer._comm._callback.on_comm_print_job_resumed
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_resumed
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_resumed
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_resumed
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_resumed
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13774,19 +13375,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_started
     - pattern: $X._printer.on_comm_print_job_started
     - pattern: printer.on_comm_print_job_started
-    - pattern: $X._printer._comm._callback.on_comm_print_job_started
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_started
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_started
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_started
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_started
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13811,19 +13405,12 @@ rules:
     - pattern: PrinterMixin.on_comm_progress
     - pattern: $X._printer.on_comm_progress
     - pattern: printer.on_comm_progress
-    - pattern: $X._printer._comm._callback.on_comm_progress
     - patterns:
       - pattern: $ALIAS.on_comm_progress
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_progress
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_progress
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_progress
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13847,19 +13434,12 @@ rules:
     - pattern: PrinterMixin.on_comm_record_fileposition
     - pattern: $X._printer.on_comm_record_fileposition
     - pattern: printer.on_comm_record_fileposition
-    - pattern: $X._printer._comm._callback.on_comm_record_fileposition
     - patterns:
       - pattern: $ALIAS.on_comm_record_fileposition
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_record_fileposition
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_record_fileposition
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_record_fileposition
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13884,19 +13464,12 @@ rules:
     - pattern: PrinterMixin.on_comm_sd_files
     - pattern: $X._printer.on_comm_sd_files
     - pattern: printer.on_comm_sd_files
-    - pattern: $X._printer._comm._callback.on_comm_sd_files
     - patterns:
       - pattern: $ALIAS.on_comm_sd_files
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_sd_files
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_sd_files
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_sd_files
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13920,19 +13493,12 @@ rules:
     - pattern: PrinterMixin.on_comm_sd_state_change
     - pattern: $X._printer.on_comm_sd_state_change
     - pattern: printer.on_comm_sd_state_change
-    - pattern: $X._printer._comm._callback.on_comm_sd_state_change
     - patterns:
       - pattern: $ALIAS.on_comm_sd_state_change
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_sd_state_change
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_sd_state_change
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_sd_state_change
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13957,19 +13523,12 @@ rules:
     - pattern: PrinterMixin.on_comm_state_change
     - pattern: $X._printer.on_comm_state_change
     - pattern: printer.on_comm_state_change
-    - pattern: $X._printer._comm._callback.on_comm_state_change
     - patterns:
       - pattern: $ALIAS.on_comm_state_change
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_state_change
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_state_change
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_state_change
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -13993,19 +13552,12 @@ rules:
     - pattern: PrinterMixin.on_comm_temperature_update
     - pattern: $X._printer.on_comm_temperature_update
     - pattern: printer.on_comm_temperature_update
-    - pattern: $X._printer._comm._callback.on_comm_temperature_update
     - patterns:
       - pattern: $ALIAS.on_comm_temperature_update
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_temperature_update
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_temperature_update
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_temperature_update
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -14030,19 +13582,12 @@ rules:
     - pattern: PrinterMixin.on_comm_z_change
     - pattern: $X._printer.on_comm_z_change
     - pattern: printer.on_comm_z_change
-    - pattern: $X._printer._comm._callback.on_comm_z_change
     - patterns:
       - pattern: $ALIAS.on_comm_z_change
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_z_change
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_z_change
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_z_change
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -14136,19 +13681,12 @@ rules:
     - pattern: PrinterMixin.on_comm_print_job_failed
     - pattern: $X._printer.on_comm_print_job_failed
     - pattern: printer.on_comm_print_job_failed
-    - pattern: $X._printer._comm._callback.on_comm_print_job_failed
     - patterns:
       - pattern: $ALIAS.on_comm_print_job_failed
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.on_comm_print_job_failed
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.on_comm_print_job_failed
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.on_comm_print_job_failed
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:

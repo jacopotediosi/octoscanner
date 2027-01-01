@@ -433,75 +433,6 @@ _attribute_set_to_printer: &attribute_set_to_printer
             (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
             (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
 
-_variable_set_to_printer_comm_callback: &variable_set_to_printer_comm_callback
-  patterns:
-  - pattern-inside:
-      pattern-either:
-      - pattern: |
-          $ALIAS = $X._printer._comm._callback
-          ...
-      - pattern: |
-          $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
-          ...
-  - pattern-not-inside:
-      patterns:
-      - pattern-either:
-        - pattern: |
-            $ALIAS = $X._printer._comm._callback
-            ...
-            $ALIAS = $OTHER
-            ...
-        - pattern: |
-            $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
-            ...
-            $ALIAS = $OTHER
-            ...
-      - metavariable-regex:
-          metavariable: $OTHER
-          regex: |-
-            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
-            ^ (?! None $ )                                                         # not `None`
-            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
-            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
-
-_attribute_set_to_printer_comm_callback: &attribute_set_to_printer_comm_callback
-  patterns:
-  - pattern-inside:
-      pattern-either:
-      - pattern: |
-          class $CLASS:
-              ...
-              def $FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = $X._printer._comm._callback
-                  ...
-              ...
-      - pattern: |
-          class $CLASS:
-              ...
-              def $FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer._comm._callback)
-                  ...
-              ...
-  - pattern-not-inside:
-      patterns:
-      - pattern: |
-          class $CLASS:
-              ...
-              def $OTHER_FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = $OTHER
-                  ...
-              ...
-      - metavariable-regex:
-          metavariable: $OTHER
-          regex: |-
-            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
-            ^ (?! None $ )                                                         # not `None`
-            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
-            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
-
 rules:
 - id: DEP-PY-SYM-0023
   message: '`octoprint.plugin.PluginSettings.getInt` (commonly accessed by plugins
@@ -912,19 +843,12 @@ rules:
   - pattern: PrinterMixin.get_connection_options
   - pattern: $X._printer.get_connection_options
   - pattern: printer.get_connection_options
-  - pattern: $X._printer._comm._callback.get_connection_options
   - patterns:
     - pattern: $ALIAS.get_connection_options
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.get_connection_options
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.get_connection_options
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.get_connection_options
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -943,19 +867,12 @@ rules:
   - pattern: PrinterMixin.select_file
   - pattern: $X._printer.select_file
   - pattern: printer.select_file
-  - pattern: $X._printer._comm._callback.select_file
   - patterns:
     - pattern: $ALIAS.select_file
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.select_file
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.select_file
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.select_file
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -975,19 +892,12 @@ rules:
   - pattern: PrinterMixin.unselect_file
   - pattern: $X._printer.unselect_file
   - pattern: printer.unselect_file
-  - pattern: $X._printer._comm._callback.unselect_file
   - patterns:
     - pattern: $ALIAS.unselect_file
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.unselect_file
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.unselect_file
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.unselect_file
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1007,19 +917,12 @@ rules:
   - pattern: PrinterMixin.fake_ack
   - pattern: $X._printer.fake_ack
   - pattern: printer.fake_ack
-  - pattern: $X._printer._comm._callback.fake_ack
   - patterns:
     - pattern: $ALIAS.fake_ack
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.fake_ack
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.fake_ack
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.fake_ack
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1039,19 +942,12 @@ rules:
   - pattern: PrinterMixin.get_transport
   - pattern: $X._printer.get_transport
   - pattern: printer.get_transport
-  - pattern: $X._printer._comm._callback.get_transport
   - patterns:
     - pattern: $ALIAS.get_transport
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.get_transport
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.get_transport
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.get_transport
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1072,19 +968,12 @@ rules:
   - pattern: PrinterMixin._comm
   - pattern: $X._printer._comm
   - pattern: printer._comm
-  - pattern: $X._printer._comm._callback._comm
   - patterns:
     - pattern: $ALIAS._comm
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE._comm
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS._comm
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE._comm
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1104,19 +993,12 @@ rules:
   - pattern: PrinterMixin.get_current_connection
   - pattern: $X._printer.get_current_connection
   - pattern: printer.get_current_connection
-  - pattern: $X._printer._comm._callback.get_current_connection
   - patterns:
     - pattern: $ALIAS.get_current_connection
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.get_current_connection
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.get_current_connection
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.get_current_connection
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1136,19 +1018,12 @@ rules:
   - pattern: PrinterMixin.is_sd_ready
   - pattern: $X._printer.is_sd_ready
   - pattern: printer.is_sd_ready
-  - pattern: $X._printer._comm._callback.is_sd_ready
   - patterns:
     - pattern: $ALIAS.is_sd_ready
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.is_sd_ready
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.is_sd_ready
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.is_sd_ready
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1168,19 +1043,12 @@ rules:
   - pattern: PrinterMixin.init_sd_card
   - pattern: $X._printer.init_sd_card
   - pattern: printer.init_sd_card
-  - pattern: $X._printer._comm._callback.init_sd_card
   - patterns:
     - pattern: $ALIAS.init_sd_card
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.init_sd_card
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.init_sd_card
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.init_sd_card
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1200,19 +1068,12 @@ rules:
   - pattern: PrinterMixin.release_sd_card
   - pattern: $X._printer.release_sd_card
   - pattern: printer.release_sd_card
-  - pattern: $X._printer._comm._callback.release_sd_card
   - patterns:
     - pattern: $ALIAS.release_sd_card
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.release_sd_card
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.release_sd_card
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.release_sd_card
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1232,19 +1093,12 @@ rules:
   - pattern: PrinterMixin.can_modify_file
   - pattern: $X._printer.can_modify_file
   - pattern: printer.can_modify_file
-  - pattern: $X._printer._comm._callback.can_modify_file
   - patterns:
     - pattern: $ALIAS.can_modify_file
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.can_modify_file
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.can_modify_file
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.can_modify_file
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1264,19 +1118,12 @@ rules:
   - pattern: PrinterMixin.is_current_file
   - pattern: $X._printer.is_current_file
   - pattern: printer.is_current_file
-  - pattern: $X._printer._comm._callback.is_current_file
   - patterns:
     - pattern: $ALIAS.is_current_file
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.is_current_file
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.is_current_file
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.is_current_file
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1296,19 +1143,12 @@ rules:
   - pattern: PrinterMixin.get_sd_files
   - pattern: $X._printer.get_sd_files
   - pattern: printer.get_sd_files
-  - pattern: $X._printer._comm._callback.get_sd_files
   - patterns:
     - pattern: $ALIAS.get_sd_files
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.get_sd_files
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.get_sd_files
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.get_sd_files
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1328,19 +1168,12 @@ rules:
   - pattern: PrinterMixin.add_sd_file
   - pattern: $X._printer.add_sd_file
   - pattern: printer.add_sd_file
-  - pattern: $X._printer._comm._callback.add_sd_file
   - patterns:
     - pattern: $ALIAS.add_sd_file
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.add_sd_file
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.add_sd_file
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.add_sd_file
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1360,19 +1193,12 @@ rules:
   - pattern: PrinterMixin.delete_sd_file
   - pattern: $X._printer.delete_sd_file
   - pattern: printer.delete_sd_file
-  - pattern: $X._printer._comm._callback.delete_sd_file
   - patterns:
     - pattern: $ALIAS.delete_sd_file
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.delete_sd_file
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.delete_sd_file
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.delete_sd_file
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -1392,19 +1218,12 @@ rules:
   - pattern: PrinterMixin.refresh_sd_files
   - pattern: $X._printer.refresh_sd_files
   - pattern: printer.refresh_sd_files
-  - pattern: $X._printer._comm._callback.refresh_sd_files
   - patterns:
     - pattern: $ALIAS.refresh_sd_files
     - *variable_set_to_printer
   - patterns:
     - pattern: self.$ATTRIBUTE.refresh_sd_files
     - *attribute_set_to_printer
-  - patterns:
-    - pattern: $ALIAS.refresh_sd_files
-    - *variable_set_to_printer_comm_callback
-  - patterns:
-    - pattern: self.$ATTRIBUTE.refresh_sd_files
-    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0

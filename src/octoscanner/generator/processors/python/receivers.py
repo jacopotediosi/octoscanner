@@ -60,8 +60,8 @@ _EXTRA_RECEIVERS = {
     "GroupManager": ["groupManager"],
     "PluginManager": ["pluginManager", "plugin_manager()"],
     "PrinterProfileManager": ["printerProfileManager"],
-    "PrinterInterface": ["printer", "_printer._comm._callback"],
-    "PrinterMixin": ["_printer._comm._callback"],
+    "PrinterInterface": ["printer"],
+    "MachineComPrintCallback": ["_callback"],
     "PluginInfo": ["plugin_info", "plugin"],
     "Settings": ["settings()"],
     "StorageInterface": ["_file_manager._storage(...)", "_file_manager._storage_managers[...]"],
@@ -135,7 +135,7 @@ def get_receivers_map(
         >>> hierarchy = {"Printer": ["PrinterInterface"]}
         >>> receivers = get_receivers_map(hierarchy)
         >>> receivers["Printer"]
-        ['Printer', 'PrinterInterface', 'PrinterMixin', '_printer', 'printer', '_printer._comm._callback']
+        ['Printer', 'PrinterInterface', 'PrinterMixin', '_printer', 'printer']
 
     """
     # Group classes that share the same injected attribute

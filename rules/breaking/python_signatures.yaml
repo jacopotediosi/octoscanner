@@ -338,75 +338,6 @@ _attribute_set_to_printer: &attribute_set_to_printer
             (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
             (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
 
-_variable_set_to_printer_comm_callback: &variable_set_to_printer_comm_callback
-  patterns:
-  - pattern-inside:
-      pattern-either:
-      - pattern: |
-          $ALIAS = $X._printer._comm._callback
-          ...
-      - pattern: |
-          $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
-          ...
-  - pattern-not-inside:
-      patterns:
-      - pattern-either:
-        - pattern: |
-            $ALIAS = $X._printer._comm._callback
-            ...
-            $ALIAS = $OTHER
-            ...
-        - pattern: |
-            $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
-            ...
-            $ALIAS = $OTHER
-            ...
-      - metavariable-regex:
-          metavariable: $OTHER
-          regex: |-
-            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
-            ^ (?! None $ )                                                         # not `None`
-            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
-            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
-
-_attribute_set_to_printer_comm_callback: &attribute_set_to_printer_comm_callback
-  patterns:
-  - pattern-inside:
-      pattern-either:
-      - pattern: |
-          class $CLASS:
-              ...
-              def $FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = $X._printer._comm._callback
-                  ...
-              ...
-      - pattern: |
-          class $CLASS:
-              ...
-              def $FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer._comm._callback)
-                  ...
-              ...
-  - pattern-not-inside:
-      patterns:
-      - pattern: |
-          class $CLASS:
-              ...
-              def $OTHER_FUNCTION(...):
-                  ...
-                  self.$ATTRIBUTE = $OTHER
-                  ...
-              ...
-      - metavariable-regex:
-          metavariable: $OTHER
-          regex: |-
-            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
-            ^ (?! None $ )                                                         # not `None`
-            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
-            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
-
 rules:
 - id: BRK-PY-SIG-0001
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_core_assets`
@@ -2265,7 +2196,6 @@ rules:
     - pattern: PrinterMixin(..., analysisQueue=$V, ...)
     - pattern: _printer(..., analysisQueue=$V, ...)
     - pattern: printer(..., analysisQueue=$V, ...)
-    - pattern: _printer._comm._callback(..., analysisQueue=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2289,7 +2219,6 @@ rules:
     - pattern: PrinterMixin(..., fileManager=$V, ...)
     - pattern: _printer(..., fileManager=$V, ...)
     - pattern: printer(..., fileManager=$V, ...)
-    - pattern: _printer._comm._callback(..., fileManager=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2313,7 +2242,6 @@ rules:
     - pattern: PrinterMixin(..., printerProfileManager=$V, ...)
     - pattern: _printer(..., printerProfileManager=$V, ...)
     - pattern: printer(..., printerProfileManager=$V, ...)
-    - pattern: _printer._comm._callback(..., printerProfileManager=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2338,19 +2266,12 @@ rules:
     - pattern: PrinterMixin.commands(..., commands=$V, ...)
     - pattern: $X._printer.commands(..., commands=$V, ...)
     - pattern: printer.commands(..., commands=$V, ...)
-    - pattern: $X._printer._comm._callback.commands(..., commands=$V, ...)
     - patterns:
       - pattern: $ALIAS.commands(..., commands=$V, ...)
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.commands(..., commands=$V, ...)
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.commands(..., commands=$V, ...)
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.commands(..., commands=$V, ...)
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2376,19 +2297,12 @@ rules:
     - pattern: PrinterMixin.connect($ARG0, ...)
     - pattern: $X._printer.connect($ARG0, ...)
     - pattern: printer.connect($ARG0, ...)
-    - pattern: $X._printer._comm._callback.connect($ARG0, ...)
     - patterns:
       - pattern: $ALIAS.connect($ARG0, ...)
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.connect($ARG0, ...)
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.connect($ARG0, ...)
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.connect($ARG0, ...)
-      - *attribute_set_to_printer_comm_callback
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
   - *exclude_code_for_older_versions
@@ -2417,19 +2331,12 @@ rules:
     - pattern: PrinterMixin.delete_sd_file(..., tags=$V, ...)
     - pattern: $X._printer.delete_sd_file(..., tags=$V, ...)
     - pattern: printer.delete_sd_file(..., tags=$V, ...)
-    - pattern: $X._printer._comm._callback.delete_sd_file(..., tags=$V, ...)
     - patterns:
       - pattern: $ALIAS.delete_sd_file(..., tags=$V, ...)
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.delete_sd_file(..., tags=$V, ...)
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.delete_sd_file(..., tags=$V, ...)
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.delete_sd_file(..., tags=$V, ...)
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2455,19 +2362,12 @@ rules:
     - pattern: PrinterMixin.refresh_sd_files(..., tags=$V, ...)
     - pattern: $X._printer.refresh_sd_files(..., tags=$V, ...)
     - pattern: printer.refresh_sd_files(..., tags=$V, ...)
-    - pattern: $X._printer._comm._callback.refresh_sd_files(..., tags=$V, ...)
     - patterns:
       - pattern: $ALIAS.refresh_sd_files(..., tags=$V, ...)
       - *variable_set_to_printer
     - patterns:
       - pattern: self.$ATTRIBUTE.refresh_sd_files(..., tags=$V, ...)
       - *attribute_set_to_printer
-    - patterns:
-      - pattern: $ALIAS.refresh_sd_files(..., tags=$V, ...)
-      - *variable_set_to_printer_comm_callback
-    - patterns:
-      - pattern: self.$ATTRIBUTE.refresh_sd_files(..., tags=$V, ...)
-      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
