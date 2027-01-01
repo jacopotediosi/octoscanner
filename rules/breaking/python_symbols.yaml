@@ -39,11 +39,17 @@ _exclude_code_for_older_versions: &exclude_code_for_older_versions
             )
       - focus-metavariable: $...BODY
     - patterns:
-      - pattern: |
-          if $CONDITION:
-              ...
-          else:
-              $...BODY
+      - pattern-either:
+        - pattern: |
+            if $CONDITION:
+                ...
+            else:
+                $...BODY
+        - pattern: |
+            if $CONDITION:
+                $...NEWER
+                return ...
+            $...BODY
       - metavariable-regex:
           metavariable: $CONDITION
           regex: |-

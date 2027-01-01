@@ -39,11 +39,17 @@ _exclude_code_for_older_versions: &exclude_code_for_older_versions
             )
       - focus-metavariable: $...BODY
     - patterns:
-      - pattern: |
-          if $CONDITION:
-              ...
-          else:
-              $...BODY
+      - pattern-either:
+        - pattern: |
+            if $CONDITION:
+                ...
+            else:
+                $...BODY
+        - pattern: |
+            if $CONDITION:
+                $...NEWER
+                return ...
+            $...BODY
       - metavariable-regex:
           metavariable: $CONDITION
           regex: |-
@@ -60,7 +66,7 @@ _exclude_settings_fallbacks: &exclude_settings_fallbacks
   pattern-not-inside:
     pattern-either:
     - patterns:
-      - pattern: $SETTINGS.$METHOD([..., "$KEY"], ...)
+      - pattern: $ANY_SETTINGS.$METHOD([..., "$KEY"], ...)
       - pattern-either:
         - pattern-inside:
             patterns:
@@ -79,20 +85,99 @@ _exclude_settings_fallbacks: &exclude_settings_fallbacks
                       ...
                       <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
                       ...
+              - pattern: |
+                  try:
+                      ...
+                      <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
+                      ...
+                  except ...:
+                      $...BODY
+              - pattern: |
+                  $VALUE = <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
+                  ...
+                  if $VALUE is None:
+                      $...BODY
+              - pattern: |
+                  $VALUE = <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
+                  ...
+                  if not $VALUE:
+                      $...BODY
             - focus-metavariable: $...BODY
-        - pattern-inside: <... $SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <...
+        - pattern-inside:
+            patterns:
+            - pattern-inside: |
+                def $FUNCTION(...):
+                    ...
+            - pattern-either:
+              - pattern: |
+                  if $CONDITION:
+                      ...
+                      <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
+                      ...
+                      return ...
+                  $...BODY
+              - pattern: |
+                  if $CONDITION:
+                      ...
+                      return <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
+                  $...BODY
+            - focus-metavariable: $...BODY
+        - patterns:
+          - pattern-inside:
+              patterns:
+              - pattern-inside: |
+                  def $FUNCTION(...):
+                      ...
+              - pattern: |
+                  if $CONDITION:
+                      ...
+                      return ...
+          - pattern-inside: |
+              if $CONDITION:
+                  ...
+              ...
+              <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
+        - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <...
             $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
         - pattern-inside: <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...)
-            ...> or <... $SETTINGS.$METHOD([..., "$KEY"], ...) ...>
+            ...> or <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...>
+        - pattern-inside: <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...)
+            ...> if $CONDITION else <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...)
+            ...>
+        - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> if $CONDITION
+            else <... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>
       - metavariable-regex:
           metavariable: $PLUGIN
           regex: ^(?:classicwebcam|serial_connector)$
     - patterns:
+      - pattern-either:
+        - pattern: |
+            if not hasattr($MODULE, ...):
+                $...BODY
+        - pattern: |
+            if hasattr($MODULE, ...):
+                ...
+            else:
+                $...BODY
+        - pattern: |
+            if hasattr($MODULE, ...):
+                $...NEWER
+                return ...
+            $...BODY
+      - metavariable-regex:
+          metavariable: $MODULE
+          regex: octoprint\b
+      - focus-metavariable: $...BODY
+    - patterns:
       - pattern-inside: |
           try:
+              ...
               from $MODULE import $NEW_NAME
+              ...
           except ...:
+              ...
               $NEW_NAME = None
+              ...
           ...
       - metavariable-regex:
           metavariable: $MODULE
@@ -114,7 +199,342 @@ _exclude_settings_fallbacks: &exclude_settings_fallbacks
                 ...
             else:
                 $...BODY
+        - pattern: |
+            if $NEW_NAME is not None:
+                $...NEWER
+                return ...
+            $...BODY
+        - pattern: |
+            if $NEW_NAME:
+                $...NEWER
+                return ...
+            $...BODY
       - focus-metavariable: $...BODY
+
+_exclude_webcam_settings_fallbacks: &exclude_webcam_settings_fallbacks
+  pattern-not-inside:
+    patterns:
+    - pattern: $ANY_SETTINGS.$METHOD([..., "$KEY"], ...)
+    - pattern-either:
+      - pattern-inside:
+          patterns:
+          - pattern-either:
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    <... $CONFIG.$KEY ...>
+                    ...
+                else:
+                    $...BODY
+            - pattern: |
+                if $CONDITION:
+                    $...BODY
+                else:
+                    ...
+                    <... $CONFIG.$KEY ...>
+                    ...
+            - pattern: |
+                try:
+                    ...
+                    <... $CONFIG.$KEY ...>
+                    ...
+                except ...:
+                    $...BODY
+            - pattern: |
+                $VALUE = <... $CONFIG.$KEY ...>
+                ...
+                if $VALUE is None:
+                    $...BODY
+            - pattern: |
+                $VALUE = <... $CONFIG.$KEY ...>
+                ...
+                if not $VALUE:
+                    $...BODY
+          - focus-metavariable: $...BODY
+      - pattern-inside:
+          patterns:
+          - pattern-inside: |
+              def $FUNCTION(...):
+                  ...
+          - pattern-either:
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    <... $CONFIG.$KEY ...>
+                    ...
+                    return ...
+                $...BODY
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    return <... $CONFIG.$KEY ...>
+                $...BODY
+          - focus-metavariable: $...BODY
+      - patterns:
+        - pattern-inside:
+            patterns:
+            - pattern-inside: |
+                def $FUNCTION(...):
+                    ...
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    return ...
+        - pattern-inside: |
+            if $CONDITION:
+                ...
+            ...
+            <... $CONFIG.$KEY ...>
+      - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <...
+          $CONFIG.$KEY ...>
+      - pattern-inside: <... $CONFIG.$KEY ...> or <... $ANY_SETTINGS.$METHOD([...,
+          "$KEY"], ...) ...>
+      - pattern-inside: <... $CONFIG.$KEY ...> if $CONDITION else <... $ANY_SETTINGS.$METHOD([...,
+          "$KEY"], ...) ...>
+      - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> if $CONDITION
+          else <... $CONFIG.$KEY ...>
+      - pattern-inside:
+          patterns:
+          - pattern-either:
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    <... getattr($CONFIG, "$KEY", ...) ...>
+                    ...
+                else:
+                    $...BODY
+            - pattern: |
+                if $CONDITION:
+                    $...BODY
+                else:
+                    ...
+                    <... getattr($CONFIG, "$KEY", ...) ...>
+                    ...
+            - pattern: |
+                try:
+                    ...
+                    <... getattr($CONFIG, "$KEY", ...) ...>
+                    ...
+                except ...:
+                    $...BODY
+            - pattern: |
+                $VALUE = <... getattr($CONFIG, "$KEY", ...) ...>
+                ...
+                if $VALUE is None:
+                    $...BODY
+            - pattern: |
+                $VALUE = <... getattr($CONFIG, "$KEY", ...) ...>
+                ...
+                if not $VALUE:
+                    $...BODY
+          - focus-metavariable: $...BODY
+      - pattern-inside:
+          patterns:
+          - pattern-inside: |
+              def $FUNCTION(...):
+                  ...
+          - pattern-either:
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    <... getattr($CONFIG, "$KEY", ...) ...>
+                    ...
+                    return ...
+                $...BODY
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    return <... getattr($CONFIG, "$KEY", ...) ...>
+                $...BODY
+          - focus-metavariable: $...BODY
+      - patterns:
+        - pattern-inside:
+            patterns:
+            - pattern-inside: |
+                def $FUNCTION(...):
+                    ...
+            - pattern: |
+                if $CONDITION:
+                    ...
+                    return ...
+        - pattern-inside: |
+            if $CONDITION:
+                ...
+            ...
+            <... getattr($CONFIG, "$KEY", ...) ...>
+      - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <...
+          getattr($CONFIG, "$KEY", ...) ...>
+      - pattern-inside: <... getattr($CONFIG, "$KEY", ...) ...> or <... $ANY_SETTINGS.$METHOD([...,
+          "$KEY"], ...) ...>
+      - pattern-inside: <... getattr($CONFIG, "$KEY", ...) ...> if $CONDITION else
+          <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...>
+      - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> if $CONDITION
+          else <... getattr($CONFIG, "$KEY", ...) ...>
+    - metavariable-regex:
+        metavariable: $CONFIG
+        regex: (?!self$)
+    - pattern-not-inside: |
+        def $FUNCTION(...):
+            ...
+            $CONFIG.$KEY = $ANY_VALUE
+            ...
+
+_plugin_api_key_fallbacks: &plugin_api_key_fallbacks
+  pattern-either:
+  - pattern-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            if $CONDITION:
+                ...
+                <... $PLUGIN.plugin_apikey ...>
+                ...
+            else:
+                $...BODY
+        - pattern: |
+            if $CONDITION:
+                $...BODY
+            else:
+                ...
+                <... $PLUGIN.plugin_apikey ...>
+                ...
+        - pattern: |
+            try:
+                ...
+                <... $PLUGIN.plugin_apikey ...>
+                ...
+            except ...:
+                $...BODY
+        - pattern: |
+            $VALUE = <... $PLUGIN.plugin_apikey ...>
+            ...
+            if $VALUE is None:
+                $...BODY
+        - pattern: |
+            $VALUE = <... $PLUGIN.plugin_apikey ...>
+            ...
+            if not $VALUE:
+                $...BODY
+      - focus-metavariable: $...BODY
+  - pattern-inside:
+      patterns:
+      - pattern-inside: |
+          def $FUNCTION(...):
+              ...
+      - pattern-either:
+        - pattern: |
+            if $CONDITION:
+                ...
+                <... $PLUGIN.plugin_apikey ...>
+                ...
+                return ...
+            $...BODY
+        - pattern: |
+            if $CONDITION:
+                ...
+                return <... $PLUGIN.plugin_apikey ...>
+            $...BODY
+      - focus-metavariable: $...BODY
+  - patterns:
+    - pattern-inside:
+        patterns:
+        - pattern-inside: |
+            def $FUNCTION(...):
+                ...
+        - pattern: |
+            if $CONDITION:
+                ...
+                return ...
+    - pattern-inside: |
+        if $CONDITION:
+            ...
+        ...
+        <... $PLUGIN.plugin_apikey ...>
+  - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <... $PLUGIN.plugin_apikey
+      ...>
+  - pattern-inside: <... $PLUGIN.plugin_apikey ...> or <... $ANY_SETTINGS.$METHOD([...,
+      "$KEY"], ...) ...>
+  - pattern-inside: <... $PLUGIN.plugin_apikey ...> if $CONDITION else <... $ANY_SETTINGS.$METHOD([...,
+      "$KEY"], ...) ...>
+  - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> if $CONDITION
+      else <... $PLUGIN.plugin_apikey ...>
+  - pattern-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            if $CONDITION:
+                ...
+                <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+                ...
+            else:
+                $...BODY
+        - pattern: |
+            if $CONDITION:
+                $...BODY
+            else:
+                ...
+                <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+                ...
+        - pattern: |
+            try:
+                ...
+                <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+                ...
+            except ...:
+                $...BODY
+        - pattern: |
+            $VALUE = <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+            ...
+            if $VALUE is None:
+                $...BODY
+        - pattern: |
+            $VALUE = <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+            ...
+            if not $VALUE:
+                $...BODY
+      - focus-metavariable: $...BODY
+  - pattern-inside:
+      patterns:
+      - pattern-inside: |
+          def $FUNCTION(...):
+              ...
+      - pattern-either:
+        - pattern: |
+            if $CONDITION:
+                ...
+                <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+                ...
+                return ...
+            $...BODY
+        - pattern: |
+            if $CONDITION:
+                ...
+                return <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+            $...BODY
+      - focus-metavariable: $...BODY
+  - patterns:
+    - pattern-inside:
+        patterns:
+        - pattern-inside: |
+            def $FUNCTION(...):
+                ...
+        - pattern: |
+            if $CONDITION:
+                ...
+                return ...
+    - pattern-inside: |
+        if $CONDITION:
+            ...
+        ...
+        <... getattr($PLUGIN, "plugin_apikey", ...) ...>
+  - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <... getattr($PLUGIN,
+      "plugin_apikey", ...) ...>
+  - pattern-inside: <... getattr($PLUGIN, "plugin_apikey", ...) ...> or <... $ANY_SETTINGS.$METHOD([...,
+      "$KEY"], ...) ...>
+  - pattern-inside: <... getattr($PLUGIN, "plugin_apikey", ...) ...> if $CONDITION
+      else <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...>
+  - pattern-inside: <... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> if $CONDITION
+      else <... getattr($PLUGIN, "plugin_apikey", ...) ...>
 
 rules:
 - id: BRK-PY-STG-0001
@@ -296,6 +716,7 @@ rules:
           regex: ^(get|getBoolean|getFloat|getInt|get_boolean|get_float|get_int|has|remove|set|setBoolean|setFloat|setInt|set_boolean|set_float|set_int)$
   - *exclude_code_for_older_versions
   - *exclude_settings_fallbacks
+  - *exclude_webcam_settings_fallbacks
   metadata:
     type: breaking
     since: 1.9.0
@@ -324,6 +745,7 @@ rules:
           regex: ^(get|getBoolean|getFloat|getInt|get_boolean|get_float|get_int|has|remove|set|setBoolean|setFloat|setInt|set_boolean|set_float|set_int)$
   - *exclude_code_for_older_versions
   - *exclude_settings_fallbacks
+  - *exclude_webcam_settings_fallbacks
   metadata:
     type: breaking
     since: 1.9.0
@@ -352,6 +774,7 @@ rules:
           regex: ^(get|getBoolean|getFloat|getInt|get_boolean|get_float|get_int|has|remove|set|setBoolean|setFloat|setInt|set_boolean|set_float|set_int)$
   - *exclude_code_for_older_versions
   - *exclude_settings_fallbacks
+  - *exclude_webcam_settings_fallbacks
   metadata:
     type: breaking
     since: 1.9.0
@@ -798,30 +1221,17 @@ rules:
   - pattern-not-inside:
       pattern-either:
       - patterns:
+        - pattern: $ANY_SETTINGS.$METHOD([..., "$KEY"], ...)
         - pattern-inside: |
             class $CLASS(..., octoprint.plugin.$MIXIN, ...):
                 ...
-        - pattern: |
-            if hasattr($SELF, "plugin_apikey"):
-                ...
-            else:
-                $...BODY
-        - focus-metavariable: $...BODY
+        - *plugin_api_key_fallbacks
       - patterns:
-        - pattern: |
-            $KEY = getattr($PLUGIN, "plugin_apikey", ...)
-            ...
-            if $KEY is None:
-                $...BODY
+        - pattern: $ANY_SETTINGS.$METHOD([..., "$KEY"], ...)
+        - *plugin_api_key_fallbacks
         - metavariable-regex:
             metavariable: $PLUGIN
             regex: (?!self$)
-        - focus-metavariable: $...BODY
-      - pattern: |
-          if hasattr(octoprint.plugin.OctoPrintPlugin, "plugin_apikey"):
-              ...
-              return ...
-          ...
   metadata:
     type: breaking
     since: 2.1.0

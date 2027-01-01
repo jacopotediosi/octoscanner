@@ -395,7 +395,12 @@ EXCLUDE_CODE_FOR_OLDER_VERSIONS = SharedClause(
                 },
                 {
                     "patterns": [
-                        {"pattern": "if $CONDITION:\n    ...\nelse:\n    $...BODY\n"},
+                        {
+                            "pattern-either": [
+                                {"pattern": "if $CONDITION:\n    ...\nelse:\n    $...BODY\n"},
+                                {"pattern": "if $CONDITION:\n    $...NEWER\n    return ...\n$...BODY\n"},
+                            ],
+                        },
                         metavariable_regex("$CONDITION", _NEWER_VERSIONS_REGEX),
                         {"focus-metavariable": "$...BODY"},
                     ],

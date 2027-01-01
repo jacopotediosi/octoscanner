@@ -116,38 +116,81 @@ _ACCESSORS = [
 ]
 """Receivers that plugins access settings through, each with the methods that make each kind of access."""
 
-_EXCLUDE_PLUGIN_API_KEY_FALLBACKS = {
-    "pattern-not-inside": {
-        "pattern-either": [
-            {
-                "patterns": [
-                    {"pattern-inside": "class $CLASS(..., octoprint.plugin.$MIXIN, ...):\n    ...\n"},
-                    {"pattern": 'if hasattr($SELF, "plugin_apikey"):\n    ...\nelse:\n    $...BODY\n'},
-                    {"focus-metavariable": "$...BODY"},
-                ],
-            },
-            {
-                "patterns": [
-                    {"pattern": '$KEY = getattr($PLUGIN, "plugin_apikey", ...)\n...\nif $KEY is None:\n    $...BODY\n'},
-                    metavariable_regex("$PLUGIN", "(?!self$)"),
-                    {"focus-metavariable": "$...BODY"},
-                ],
-            },
-            {
-                "pattern": (
-                    'if hasattr(octoprint.plugin.OctoPrintPlugin, "plugin_apikey"):\n    ...\n    return ...\n...\n'
-                ),
-            },
-        ],
-    },
-}
-"""Semgrep clause leaving out the code that uses the global API key only as a fallback."""
-
-_SETTING = '$SETTINGS.$METHOD([..., "$KEY"], ...)'
+_SETTING = '$ANY_SETTINGS.$METHOD([..., "$KEY"], ...)'
 """Semgrep expression of an access to a setting, e.g. ``settings.global_get(["webcam", "flipH"])``."""
 
-_MOVED_SETTING = '<... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>'
-"""Semgrep expression of an access to the same setting as ``_SETTING`` where a bundled plugin has it now."""
+
+def _fallback_patterns(newer: str) -> list[dict]:
+    """Generate Semgrep patterns for the code that uses a setting only as a fallback.
+
+    Args:
+        newer (str): Semgrep expression of what newer OctoPrint versions have in
+            place of the setting, e.g. ``"$CONFIG.$KEY"``.
+
+    Returns:
+        list[dict]: Semgrep patterns matching the code that uses a setting as an
+            alternative to ``newer``.
+
+    Examples:
+        >>> _fallback_patterns("$CONFIG.$KEY")[3]
+        {'pattern-inside': '<... $ANY_SETTINGS.$METHOD([..., "$KEY"], ...) ...> or <... $CONFIG.$KEY ...>'}
+
+    """
+    setting = f"<... {_SETTING} ...>"
+    newer = f"<... {newer} ...>"
+    inside_function = {"pattern-inside": "def $FUNCTION(...):\n    ...\n"}
+
+    return [
+        # Where the other branch uses the newer one, or the newer one fails or has no value
+        {
+            "pattern-inside": {
+                "patterns": [
+                    pattern_either(
+                        [
+                            {"pattern": f"if $CONDITION:\n    ...\n    {newer}\n    ...\nelse:\n    $...BODY\n"},
+                            {"pattern": f"if $CONDITION:\n    $...BODY\nelse:\n    ...\n    {newer}\n    ...\n"},
+                            {"pattern": f"try:\n    ...\n    {newer}\n    ...\nexcept ...:\n    $...BODY\n"},
+                            {"pattern": f"$VALUE = {newer}\n...\nif $VALUE is None:\n    $...BODY\n"},
+                            {"pattern": f"$VALUE = {newer}\n...\nif not $VALUE:\n    $...BODY\n"},
+                        ],
+                    ),
+                    {"focus-metavariable": "$...BODY"},
+                ],
+            },
+        },
+        # Where an `if` of the same function uses the newer one and returns
+        {
+            "pattern-inside": {
+                "patterns": [
+                    inside_function,
+                    pattern_either(
+                        [
+                            {"pattern": f"if $CONDITION:\n    ...\n    {newer}\n    ...\n    return ...\n$...BODY\n"},
+                            {"pattern": f"if $CONDITION:\n    ...\n    return {newer}\n$...BODY\n"},
+                        ],
+                    ),
+                    {"focus-metavariable": "$...BODY"},
+                ],
+            },
+        },
+        # Where an `if` uses the setting and returns, and the function goes on with the newer one
+        {
+            "patterns": [
+                {
+                    "pattern-inside": {
+                        "patterns": [inside_function, {"pattern": "if $CONDITION:\n    ...\n    return ...\n"}],
+                    },
+                },
+                {"pattern-inside": f"if $CONDITION:\n    ...\n...\n{newer}\n"},
+            ],
+        },
+        # Where a single expression uses one or the other
+        {"pattern-inside": f"{setting} or {newer}"},
+        {"pattern-inside": f"{newer} or {setting}"},
+        {"pattern-inside": f"{newer} if $CONDITION else {setting}"},
+        {"pattern-inside": f"{setting} if $CONDITION else {newer}"},
+    ]
+
 
 _EXCLUDE_SETTINGS_FALLBACKS = SharedClause(
     "exclude_settings_fallbacks",
@@ -158,41 +201,23 @@ _EXCLUDE_SETTINGS_FALLBACKS = SharedClause(
                 {
                     "patterns": [
                         {"pattern": _SETTING},
-                        {
-                            "pattern-either": [
-                                {
-                                    "pattern-inside": {
-                                        "patterns": [
-                                            {
-                                                "pattern-either": [
-                                                    {
-                                                        "pattern": (
-                                                            "if $CONDITION:\n"
-                                                            f"    ...\n    {_MOVED_SETTING}\n    ...\n"
-                                                            "else:\n"
-                                                            "    $...BODY\n"
-                                                        ),
-                                                    },
-                                                    {
-                                                        "pattern": (
-                                                            "if $CONDITION:\n"
-                                                            "    $...BODY\n"
-                                                            "else:\n"
-                                                            f"    ...\n    {_MOVED_SETTING}\n    ...\n"
-                                                        ),
-                                                    },
-                                                ],
-                                            },
-                                            {"focus-metavariable": "$...BODY"},
-                                        ],
-                                    },
-                                },
-                                {"pattern-inside": f"<... {_SETTING} ...> or {_MOVED_SETTING}"},
-                                {"pattern-inside": f"{_MOVED_SETTING} or <... {_SETTING} ...>"},
-                            ],
-                        },
+                        pattern_either(_fallback_patterns('$OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...)')),
                         # The bundled plugins that took over settings of OctoPrint
                         metavariable_regex("$PLUGIN", "^(?:classicwebcam|serial_connector)$"),
+                    ],
+                },
+                # Where OctoPrint doesn't have something that newer versions have
+                {
+                    "patterns": [
+                        {
+                            "pattern-either": [
+                                {"pattern": "if not hasattr($MODULE, ...):\n    $...BODY\n"},
+                                {"pattern": "if hasattr($MODULE, ...):\n    ...\nelse:\n    $...BODY\n"},
+                                {"pattern": "if hasattr($MODULE, ...):\n    $...NEWER\n    return ...\n$...BODY\n"},
+                            ],
+                        },
+                        metavariable_regex("$MODULE", r"octoprint\b"),
+                        {"focus-metavariable": "$...BODY"},
                     ],
                 },
                 # Where an import that only newer versions have failed
@@ -200,7 +225,9 @@ _EXCLUDE_SETTINGS_FALLBACKS = SharedClause(
                     "patterns": [
                         {
                             "pattern-inside": (
-                                "try:\n    from $MODULE import $NEW_NAME\nexcept ...:\n    $NEW_NAME = None\n...\n"
+                                "try:\n    ...\n    from $MODULE import $NEW_NAME\n    ...\n"
+                                "except ...:\n    ...\n    $NEW_NAME = None\n    ...\n"
+                                "...\n"
                             ),
                         },
                         metavariable_regex("$MODULE", r"octoprint\b"),
@@ -210,6 +237,8 @@ _EXCLUDE_SETTINGS_FALLBACKS = SharedClause(
                                 {"pattern": "if not $NEW_NAME:\n    $...BODY\n"},
                                 {"pattern": "if $NEW_NAME is not None:\n    ...\nelse:\n    $...BODY\n"},
                                 {"pattern": "if $NEW_NAME:\n    ...\nelse:\n    $...BODY\n"},
+                                {"pattern": "if $NEW_NAME is not None:\n    $...NEWER\n    return ...\n$...BODY\n"},
+                                {"pattern": "if $NEW_NAME:\n    $...NEWER\n    return ...\n$...BODY\n"},
                             ],
                         },
                         {"focus-metavariable": "$...BODY"},
@@ -220,6 +249,55 @@ _EXCLUDE_SETTINGS_FALLBACKS = SharedClause(
     },
 )
 """Semgrep clause leaving out the code that uses removed settings only as a fallback."""
+
+_EXCLUDE_WEBCAM_SETTINGS_FALLBACKS = SharedClause(
+    "exclude_webcam_settings_fallbacks",
+    {
+        "pattern-not-inside": {
+            "patterns": [
+                {"pattern": _SETTING},
+                pattern_either(
+                    [*_fallback_patterns("$CONFIG.$KEY"), *_fallback_patterns('getattr($CONFIG, "$KEY", ...)')],
+                ),
+                # Skip the objects of the plugin, whose attributes it sets itself
+                metavariable_regex("$CONFIG", "(?!self$)"),
+                {"pattern-not-inside": "def $FUNCTION(...):\n    ...\n    $CONFIG.$KEY = $ANY_VALUE\n    ...\n"},
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that uses the global webcam settings only as a fallback."""
+
+_PLUGIN_API_KEY_FALLBACKS = SharedClause(
+    "plugin_api_key_fallbacks",
+    pattern_either(
+        [*_fallback_patterns("$PLUGIN.plugin_apikey"), *_fallback_patterns('getattr($PLUGIN, "plugin_apikey", ...)')],
+    ),
+)
+"""Semgrep clause matching the fallbacks for the API key of a plugin."""
+
+_EXCLUDE_PLUGIN_API_KEY_FALLBACKS = {
+    "pattern-not-inside": {
+        "pattern-either": [
+            {
+                "patterns": [
+                    {"pattern": _SETTING},
+                    {"pattern-inside": "class $CLASS(..., octoprint.plugin.$MIXIN, ...):\n    ...\n"},
+                    _PLUGIN_API_KEY_FALLBACKS,
+                ],
+            },
+            # Outside the class of a plugin, `self` never has the API key
+            {
+                "patterns": [
+                    {"pattern": _SETTING},
+                    _PLUGIN_API_KEY_FALLBACKS,
+                    metavariable_regex("$PLUGIN", "(?!self$)"),
+                ],
+            },
+        ],
+    },
+}
+"""Semgrep clause leaving out the code that uses the global API key only as a fallback."""
 
 _SETTINGS_PATH_RE = re.compile(
     r"""(?x)
@@ -434,6 +512,8 @@ def make_rule(
         exclusions = [EXCLUDE_CODE_FOR_OLDER_VERSIONS, _EXCLUDE_SETTINGS_FALLBACKS]
         if removed_path == ("api", "key"):
             exclusions.append(_EXCLUDE_PLUGIN_API_KEY_FALLBACKS)
+        if removed_path[0] == "webcam" and access is SettingsAccess.ANY:
+            exclusions.append(_EXCLUDE_WEBCAM_SETTINGS_FALLBACKS)
         pattern_body = narrow_pattern_body(pattern_body, exclusions)
 
         if access is SettingsAccess.WRITE:
