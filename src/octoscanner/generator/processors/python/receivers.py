@@ -64,7 +64,7 @@ _EXTRA_RECEIVERS = {
     "PrinterMixin": ["_printer._comm._callback"],
     "PluginInfo": ["plugin_info", "plugin"],
     "Settings": ["settings()"],
-    "FileManager": ["_file_manager._storage_managers[...]"],
+    "StorageInterface": ["_file_manager._storage(...)", "_file_manager._storage_managers[...]"],
 }
 """Additional expressions plugins commonly use beyond the injected
 ``self._xxx`` attributes - function parameters, local variables, and

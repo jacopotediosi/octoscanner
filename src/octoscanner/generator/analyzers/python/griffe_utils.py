@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import contextlib
+import textwrap
 from pathlib import Path
 
 import griffe
@@ -262,12 +264,57 @@ def is_click_command(member: griffe.Object | griffe.Alias) -> bool:
     return any(decorator.callable_path.partition(".")[0] == "click" for decorator in decorators)
 
 
+def is_abstract_method(member: griffe.Object | griffe.Alias) -> bool:
+    """Return whether a method leaves its implementation to the subclasses.
+
+    Args:
+        member (griffe.Object | griffe.Alias): Griffe object.
+
+    Returns:
+        bool: Whether ``member`` is a method that only subclasses implement.
+
+    Examples:
+        >>> code = '''
+        ... class Storage:
+        ...     def add_file(self, path):
+        ...         \"\"\"Add a file.\"\"\"
+        ...         raise NotImplementedError()
+        ...     def has_file(self, path):
+        ...         return path in self.files
+        ... '''
+        >>> with griffe.temporary_visited_module(code) as module:
+        ...     is_abstract_method(module["Storage.add_file"]), is_abstract_method(module["Storage.has_file"])
+        (True, False)
+
+    """
+    if not isinstance(member, griffe.Function) or griffe_class_name(member) is None:
+        return False
+    if "abstractmethod" in member.labels:
+        return True
+
+    # Parse the method from its source
+    try:
+        definition = ast.parse(textwrap.dedent(member.source)).body[0]
+    except (OSError, SyntaxError, IndexError):
+        return False
+    if not isinstance(definition, ast.FunctionDef | ast.AsyncFunctionDef):
+        return False
+
+    # Check whether the method only raises `NotImplementedError`, apart from its docstring
+    statements = [s for s in definition.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
+    match statements:
+        case [ast.Raise(exc=ast.Name(id="NotImplementedError") | ast.Call(func=ast.Name(id="NotImplementedError")))]:
+            return True
+    return False
+
+
 def has_reliable_definition(member: griffe.Object | griffe.Alias) -> bool:
     """Return whether the definition Griffe has of a member matches the member at run time.
 
     A member defined inside a conditional block may be defined differently, or
     not at all, at run time. A function decorated by click is replaced at run
-    time by a command object.
+    time by a command object, and an abstract method by the one of a subclass,
+    which may take other parameters.
 
     Args:
         member (griffe.Object | griffe.Alias): Griffe object.
@@ -277,4 +324,4 @@ def has_reliable_definition(member: griffe.Object | griffe.Alias) -> bool:
             at run time.
 
     """
-    return not (is_conditionally_defined(member) or is_click_command(member))
+    return not (is_conditionally_defined(member) or is_click_command(member) or is_abstract_method(member))

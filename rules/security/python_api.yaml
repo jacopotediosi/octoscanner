@@ -1,6 +1,20 @@
 # Octoscanner security rules: Python API
 # Handwritten rules
 
+# A method called on a variable set to `$SOURCE`, e.g. `printer.commands("G28")` after
+# `printer = self._printer`
+_variable_calls: &variable_calls
+  - pattern-inside: |
+      $VARIABLE = $SOURCE
+      ...
+  # Not set to something else later
+  - pattern-not-inside: |
+      $VARIABLE = $SOURCE
+      ...
+      $VARIABLE = $OTHER
+      ...
+  - pattern: $VARIABLE.$METHOD(...)
+
 # Calls that control the printer, change the settings or change the files
 _state_change_patterns: &state_change_patterns
   # Printer control, e.g. `self._printer.commands("G28")`
@@ -8,6 +22,11 @@ _state_change_patterns: &state_change_patterns
       - pattern-either:
           - pattern: self._printer.$METHOD(...)
           - pattern: self.$PLUGIN._printer.$METHOD(...)
+          - patterns:
+              - patterns: *variable_calls
+              - metavariable-regex:
+                  metavariable: $SOURCE
+                  regex: ^self\.(?:\w+\.)?_printer$
       - metavariable-regex:
           metavariable: $METHOD
           regex: |-
@@ -21,18 +40,35 @@ _state_change_patterns: &state_change_patterns
       - pattern-either:
           - pattern: self._settings.$METHOD(...)
           - pattern: self.$PLUGIN._settings.$METHOD(...)
+          - patterns:
+              - patterns: *variable_calls
+              - metavariable-regex:
+                  metavariable: $SOURCE
+                  regex: ^self\.(?:\w+\.)?_settings$
       - metavariable-regex:
           metavariable: $METHOD
           regex: ^(?:(?:global_)?(?:set(?:_boolean|_int|_float|Boolean|Int|Float)?|remove)|save)$
   - pattern: self.on_settings_save(...)
   # Printer and slicing profile changes, e.g. `self._printer_profile_manager.save(profile)`
   - patterns:
-      - pattern: self._printer_profile_manager.$METHOD(...)
+      - pattern-either:
+          - pattern: self._printer_profile_manager.$METHOD(...)
+          - patterns:
+              - patterns: *variable_calls
+              - metavariable-regex:
+                  metavariable: $SOURCE
+                  regex: ^self\._printer_profile_manager$
       - metavariable-regex:
           metavariable: $METHOD
           regex: ^(?:save|remove|set_default)$
   - patterns:
-      - pattern: self._slicing_manager.$METHOD(...)
+      - pattern-either:
+          - pattern: self._slicing_manager.$METHOD(...)
+          - patterns:
+              - patterns: *variable_calls
+              - metavariable-regex:
+                  metavariable: $SOURCE
+                  regex: ^self\._slicing_manager$
       - metavariable-regex:
           metavariable: $METHOD
           regex: ^(?:save|delete|set_default)_profile$
@@ -41,6 +77,11 @@ _state_change_patterns: &state_change_patterns
       - pattern-either:
           - pattern: self._file_manager.$METHOD(...)
           - pattern: self.$PLUGIN._file_manager.$METHOD(...)
+          - patterns:
+              - patterns: *variable_calls
+              - metavariable-regex:
+                  metavariable: $SOURCE
+                  regex: ^self\.(?:\w+\.)?_file_manager$
       - metavariable-regex:
           metavariable: $METHOD
           regex: ^(?:add|remove|copy|move)_(?:file|folder)$

@@ -98,13 +98,169 @@ def module_with_quoted_string_regex(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _class_setting_attribute_pattern(method: str, attribute: str, value: str) -> str:
+    r"""Return a Semgrep pattern matching the classes where a method sets an attribute.
+
+    Args:
+        method (str): Metavariable for the name of the method, e.g. ``"$FUNCTION"``.
+        attribute (str): Semgrep expression of the attribute, e.g. ``"self.$ATTRIBUTE"``.
+        value (str): Semgrep expression of the value the attribute is set to.
+
+    Returns:
+        str: Semgrep pattern matching the classes where a method sets
+            ``attribute`` to ``value``.
+
+    Examples:
+        >>> print(_class_setting_attribute_pattern("$FUNCTION", "self.$ATTRIBUTE", "$VALUE"))
+        class $CLASS:
+            ...
+            def $FUNCTION(...):
+                ...
+                self.$ATTRIBUTE = $VALUE
+                ...
+            ...
+
+    """
+    return (
+        "class $CLASS:\n"
+        "    ...\n"
+        f"    def {method}(...):\n"
+        "        ...\n"
+        f"        {attribute} = {value}\n"
+        "        ...\n"
+        "    ...\n"
+    )
+
+
+def _alias_clauses(receiver: str) -> tuple[SharedClause, SharedClause]:
+    r"""Build the Semgrep clauses matching where a variable or an attribute is set to a receiver.
+
+    Args:
+        receiver (str): Attribute of any object that plugins use as a receiver,
+            e.g. ``"_printer"`` for ``self._printer``.
+
+    Returns:
+        tuple[SharedClause, SharedClause]: Semgrep clause for the variables set
+            to ``receiver``, and the one for the attributes.
+
+    Examples:
+        >>> variable_clause, attribute_clause = _alias_clauses("_printer")
+        >>> variable_clause.name, attribute_clause.name
+        ('variable_set_to_printer', 'attribute_set_to_printer')
+        >>> variable_clause
+        {'patterns': [{'pattern-inside': {'pattern-either': [{'pattern': '$ALIAS = $X._printer\n...\n'}, ...]}},
+                      {'pattern-not-inside': ...}]}
+        >>> regex = attribute_clause["patterns"][1]["pattern-not-inside"]["patterns"][1]["metavariable-regex"]["regex"]
+        >>> [bool(re.match(regex, value)) for value in ("None", "plugin._printer", "Wrapper(plugin._printer)")]
+        [False, False, True]
+
+    """
+    name = re.sub(r"[\W_]+", "_", receiver).strip("_")
+    values = [f"$X.{receiver}", f"typing.cast($TYPE, $X.{receiver})"]
+
+    # Match the values that are another object
+    receiver_regex = re.escape(receiver).replace(r"\(\.\.\.\)", r"\(.*\)").replace(r"\[\.\.\.\]", r"\[.*\]")
+    other_object = metavariable_regex(
+        "$OTHER",
+        verbose_regex(
+            [
+                ("(?sx)", "s: `.` also matches newlines, x: ignore spaces and `#` comments"),
+                ("^ (?! None $ )", "not `None`"),
+                (rf"(?! [\w.()]+ \. {receiver_regex} $ )", f"nor `{receiver}` of an object"),
+                (rf"(?! [\w.]* \b cast \( [^,]+ , .* \. {receiver_regex} \) $ )", "nor the same in a `cast()`"),
+            ],
+        ),
+    )
+
+    # Match the code after the variable is set
+    assignments = [f"$ALIAS = {value}\n...\n" for value in values]
+    reassignments = [f"{assignment}$ALIAS = $OTHER\n...\n" for assignment in assignments]
+    variable_clause = {
+        "patterns": [
+            {"pattern-inside": pattern_either([{"pattern": assignment} for assignment in assignments])},
+            {
+                "pattern-not-inside": {
+                    "patterns": [
+                        pattern_either([{"pattern": reassignment} for reassignment in reassignments]),
+                        other_object,
+                    ],
+                },
+            },
+        ],
+    }
+
+    # Match the class whose methods set the attribute
+    attribute_clause = {
+        "patterns": [
+            {
+                "pattern-inside": pattern_either(
+                    [
+                        {"pattern": _class_setting_attribute_pattern("$FUNCTION", "self.$ATTRIBUTE", value)}
+                        for value in values
+                    ],
+                ),
+            },
+            {
+                "pattern-not-inside": {
+                    "patterns": [
+                        {"pattern": _class_setting_attribute_pattern("$OTHER_FUNCTION", "self.$ATTRIBUTE", "$OTHER")},
+                        other_object,
+                    ],
+                },
+            },
+        ],
+    }
+
+    return (
+        SharedClause(f"variable_set_to_{name}", variable_clause),
+        SharedClause(f"attribute_set_to_{name}", attribute_clause),
+    )
+
+
+def member_access_patterns(use: str, receivers: list[str]) -> list[dict]:
+    r"""Generate Semgrep patterns for the uses of a class member.
+
+    Args:
+        use (str): Semgrep expression of the use, without its receiver, e.g.
+            ``"start"`` or ``"start(...)"``.
+        receivers (list[str]): Expressions plugins use to reach the class of the
+            member or an instance of it, e.g. ``"Printer"`` or ``"printer"``,
+            where a leading underscore marks an attribute of any object, e.g.
+            ``"_printer"`` for ``self._printer``.
+
+    Returns:
+        list[dict]: Semgrep patterns matching ``use`` on ``receivers``, and on the
+            variables and attributes set to those that are attributes.
+
+    Examples:
+        >>> member_access_patterns("start", ["_printer", "printer"])
+        [{'pattern': '$X._printer.start'},
+         {'pattern': 'printer.start'},
+         {'patterns': [{'pattern': '$ALIAS.start'}, ...]},
+         {'patterns': [{'pattern': 'self.$ATTRIBUTE.start'}, ...]}]
+
+    """
+    patterns: list[dict] = [{"pattern": expression} for expression in member_access_expressions(use, receivers)]
+
+    # Match the variables and attributes set to an attribute too, e.g. `p = self._printer`
+    for receiver in receivers:
+        if receiver.startswith("_"):
+            variable_clause, attribute_clause = _alias_clauses(receiver)
+            patterns += [
+                {"patterns": [{"pattern": f"$ALIAS.{use}"}, variable_clause]},
+                {"patterns": [{"pattern": f"self.$ATTRIBUTE.{use}"}, attribute_clause]},
+            ]
+
+    return patterns
+
+
 def python_symbol_patterns(symbol: PythonSymbol, receivers: list[str] | None = None) -> list[dict]:
-    """Generate Semgrep patterns for a Python symbol based on its kind.
+    r"""Generate Semgrep patterns for a Python symbol based on its kind.
 
     Handles all symbol types:
     - MODULE: import statements (``import X``, ``from parent import X``, ``from X import $Y``)
     - CLASS: class imports (``from module import Class``, ``module.Class``)
-    - Class members: receiver access (``receiver.member``, ``$X._attr.prop``)
+    - Class members: receiver access (``receiver.member``, ``$X._attr.prop``), also through a variable or an attribute
     - Module-level symbols: access + import (``module.attr``, ``from module import attr``)
 
     Args:
@@ -128,7 +284,9 @@ def python_symbol_patterns(symbol: PythonSymbol, receivers: list[str] | None = N
         ...     PythonSymbol("start", PythonSymbolKind.FUNCTION, "Printer", None),
         ...     receivers=["_printer", "printer"],
         ... )
-        [{'pattern': '$X._printer.start'}, {'pattern': 'printer.start'}]
+        [{'pattern': '$X._printer.start'},
+         {'pattern': 'printer.start'},
+         ...]
         >>> python_symbol_patterns(PythonSymbol("apikey", PythonSymbolKind.ATTRIBUTE, "User", None), receivers=["user"])
         [{'pattern': 'user.apikey'}]
         >>> symbol = PythonSymbol("user_permission", PythonSymbolKind.ATTRIBUTE, None, "octoprint.server")
@@ -158,10 +316,7 @@ def python_symbol_patterns(symbol: PythonSymbol, receivers: list[str] | None = N
 
     # Class member: receiver patterns (receiver.member, $X._attr.member)
     if symbol.class_name:
-        return [
-            {"pattern": expression}
-            for expression in member_access_expressions(symbol.name, receivers or [symbol.class_name])
-        ]
+        return member_access_patterns(symbol.name, receivers or [symbol.class_name])
 
     # Module-level symbol: access + import (module.attr, from module import attr)
     if symbol.module_path:
@@ -251,6 +406,60 @@ EXCLUDE_CODE_FOR_OLDER_VERSIONS = SharedClause(
 )
 """Semgrep clause leaving out the code that only runs on older OctoPrint versions."""
 
+
+def _member_check_patterns(checked: str, tried_and_fallback: list[tuple[str, str]]) -> list[dict]:
+    """Generate Semgrep patterns for the code that runs depending on the members of an object.
+
+    Args:
+        checked (str): Metavariable for the object whose members are checked.
+        tried_and_fallback (list[tuple[str, str]]): Pairs of metavariables for
+            the object used first and the one used if that fails.
+
+    Returns:
+        list[dict]: Semgrep patterns matching the code that already handles the
+            members an object may not have.
+
+    """
+    return [
+        # Where the object has the member
+        {"pattern-inside": f'if <... hasattr({checked}, "$NAME") ...>:\n    ...\n'},
+        # Where the object doesn't have something else, e.g. a newer member
+        {
+            "pattern-inside": {
+                "patterns": [
+                    {"pattern": f"if hasattr({checked}, ...):\n    ...\nelse:\n    $...BODY\n"},
+                    {"focus-metavariable": "$...BODY"},
+                ],
+            },
+        },
+        # Where another member of the object is used if one is missing
+        {
+            "patterns": [
+                {
+                    "pattern-inside": pattern_either(
+                        [
+                            {
+                                "pattern": (
+                                    f"try:\n    ...\n    {tried}\n    ...\n"
+                                    f"except AttributeError:\n    ...\n    {fallback}\n    ...\n"
+                                ),
+                            }
+                            for tried_object, fallback_object in tried_and_fallback
+                            for tried in (f"<... {tried_object}.$TRIED ...>", f"return <... {tried_object}.$TRIED ...>")
+                            for fallback in (
+                                f"<... {fallback_object}.$FALLBACK ...>",
+                                f"return <... {fallback_object}.$FALLBACK ...>",
+                            )
+                        ],
+                    ),
+                },
+                # Any plugin uses members of its own while handling an error
+                metavariable_regex("$OBJECT", "(?!self$)"),
+            ],
+        },
+    ]
+
+
 _EXCLUDE_CHECKED_MEMBERS = SharedClause(
     "exclude_checked_members",
     {
@@ -259,39 +468,24 @@ _EXCLUDE_CHECKED_MEMBERS = SharedClause(
                 {"pattern": "$OBJECT.$NAME"},
                 {
                     "pattern-either": [
-                        # Where the object has the member
-                        {"pattern-inside": 'if <... hasattr($OBJECT, "$NAME") ...>:\n    ...\n'},
-                        # Where the object doesn't have something else, e.g. a newer member
-                        {
-                            "pattern-inside": {
-                                "patterns": [
-                                    {"pattern": "if hasattr($OBJECT, ...):\n    ...\nelse:\n    $...BODY\n"},
-                                    {"focus-metavariable": "$...BODY"},
-                                ],
-                            },
-                        },
-                        # Where another member of the object is used if one is missing
+                        *_member_check_patterns("$OBJECT", [("$OBJECT", "$OBJECT")]),
+                        # Where the check is on the same object under another name, e.g. after `p = self._printer`
                         {
                             "patterns": [
                                 {
-                                    "pattern-inside": pattern_either(
-                                        [
-                                            {
-                                                "pattern": (
-                                                    f"try:\n    ...\n    {tried}\n    ...\n"
-                                                    f"except AttributeError:\n    ...\n    {fallback}\n    ...\n"
-                                                ),
-                                            }
-                                            for tried in ("<... $OBJECT.$TRIED ...>", "return <... $OBJECT.$TRIED ...>")
-                                            for fallback in (
-                                                "<... $OBJECT.$FALLBACK ...>",
-                                                "return <... $OBJECT.$FALLBACK ...>",
-                                            )
+                                    "pattern-inside": {
+                                        "pattern-either": [
+                                            {"pattern": "$OBJECT = $SAME_OBJECT\n...\n"},
+                                            {"pattern": "$SAME_OBJECT = $OBJECT\n...\n"},
                                         ],
-                                    ),
+                                    },
                                 },
-                                # Any plugin uses members of its own while handling an error
-                                metavariable_regex("$OBJECT", "(?!self$)"),
+                                pattern_either(
+                                    _member_check_patterns(
+                                        "$SAME_OBJECT",
+                                        [("$OBJECT", "$SAME_OBJECT"), ("$SAME_OBJECT", "$OBJECT")],
+                                    ),
+                                ),
                             ],
                         },
                     ],
@@ -545,7 +739,8 @@ def build_python_symbol_rule(
          'severity': 'CRITICAL',
          'pattern-either': [{'pattern': 'UserManager.getApiKey'},
                             {'pattern': '$X._user_manager.getApiKey'},
-                            {'pattern': 'userManager.getApiKey'}],
+                            {'pattern': 'userManager.getApiKey'},
+                            ...],
          'metadata': {'type': 'breaking',
                       'since': '1.8.0',
                       'suggestion': 'Use apikey instead.',

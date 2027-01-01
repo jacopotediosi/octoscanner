@@ -138,16 +138,24 @@ def read_rule_file(relative_path: str) -> tuple[list[dict], RuleFileMetadata | N
     if not isinstance(data, dict):
         return [], None
 
-    # Get the shared clauses, which the rules refer to
+    # Get the shared clauses, defined at the top of the file, e.g. `_exclude_tests: &exclude_tests`
     shared_clauses = {
         id(value): SharedClause(key.removeprefix("_"), value) for key, value in data.items() if isinstance(value, dict)
     }
-    rules = [
-        {**rule, "patterns": [shared_clauses.get(id(clause), clause) for clause in rule["patterns"]]}
-        if "patterns" in rule
-        else rule
-        for rule in data.get("rules", [])
-    ]
+
+    # Mark the shared clauses in the rules, to still tell them apart from the other clauses
+    def mark_shared_clauses(node: object) -> object:
+        """Return a part of a rule, with the shared clauses in it as ``SharedClause`` objects."""
+        if isinstance(node, dict):
+            shared_clause = shared_clauses.get(id(node))
+            if shared_clause is not None:
+                return shared_clause
+            return {key: mark_shared_clauses(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [mark_shared_clauses(value) for value in node]
+        return node
+
+    rules = [{key: mark_shared_clauses(value) for key, value in rule.items()} for rule in data.get("rules", [])]
 
     # Get the generation metadata
     block = data.get("_octoscanner")
@@ -175,38 +183,34 @@ def _collect_shared_clauses(rules: list[dict]) -> tuple[dict[str, SharedClause],
     Examples:
         >>> old = SharedClause("exclude_tests", {"pattern-not": "a"})
         >>> new = SharedClause("exclude_tests", {"pattern-not": "b"})
-        >>> clauses, _ = _collect_shared_clauses([{"patterns": [old]}, {"patterns": [new]}, {"patterns": [new]}])
+        >>> clauses, _ = _collect_shared_clauses(
+        ...     [{"patterns": [old]}, {"patterns": [new]}, {"pattern-either": [{"patterns": [new]}]}],
+        ... )
         >>> clauses
         {'exclude_tests': {'pattern-not': 'a'}, 'exclude_tests_2': {'pattern-not': 'b'}}
 
     """
     shared_clauses: dict[str, SharedClause] = {}
-    collected_rules = []
 
-    for rule in rules:
-        # Skip if the rule has no clauses
-        if "patterns" not in rule:
-            collected_rules.append(rule)
-            continue
-
-        # Collect the shared clauses of the rule
-        clauses = []
-        for clause in rule["patterns"]:
-            # Keep the clauses that are not shared
-            if not isinstance(clause, SharedClause):
-                clauses.append(clause)
-                continue
-
+    def collect(node: object) -> object:
+        """Add the shared clauses in a part of a rule to ``shared_clauses``, and return the part with those."""
+        if isinstance(node, SharedClause):
             # Find the first name that is free, or that the same clause already has
-            name = clause.name
+            name = node.name
             number = 1
-            while shared_clauses.setdefault(name, SharedClause(name, clause)) != clause:
+            while shared_clauses.setdefault(name, SharedClause(name, node)) != node:
                 number += 1
-                name = f"{clause.name}_{number}"
-            clauses.append(shared_clauses[name])
+                name = f"{node.name}_{number}"
+            return shared_clauses[name]
 
-        # Put the collected clauses in the rule
-        collected_rules.append({**rule, "patterns": clauses})
+        if isinstance(node, dict):
+            return {key: collect(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [collect(value) for value in node]
+        return node
+
+    # Collect the shared clauses of the rules
+    collected_rules = [{key: collect(value) for key, value in rule.items()} for rule in rules]
 
     return shared_clauses, collected_rules
 

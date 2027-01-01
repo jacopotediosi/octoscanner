@@ -29,11 +29,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "cacheBuster", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "cacheBuster", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "cacheBuster", ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "cacheBuster", ...], ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "cacheBuster", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -62,11 +58,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "snapshot", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "snapshot", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "snapshot", ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "snapshot", ...], ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "snapshot", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -95,15 +87,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "snapshotSslValidation", ...],
-          ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "snapshotSslValidation", ...],
-          ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "snapshotSslValidation",
-          ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "snapshotSslValidation",
-          ...], ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "snapshotSslValidation", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -134,13 +118,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "snapshotTimeout", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "snapshotTimeout", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "snapshotTimeout", ...],
-          ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "snapshotTimeout", ...],
-          ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "snapshotTimeout", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -170,11 +148,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "stream", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "stream", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "stream", ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "stream", ...], ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "stream", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -201,11 +175,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "streamRatio", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "streamRatio", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "streamRatio", ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "streamRatio", ...], ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "streamRatio", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -235,12 +205,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "streamTimeout", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "streamTimeout", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "streamTimeout", ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "streamTimeout", ...],
-          ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "streamTimeout", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -270,15 +235,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["webcam", "streamWebrtcIceServers", ...],
-          ...)
-      - pattern: $SELF.settings.$METHOD(["webcam", "streamWebrtcIceServers", ...],
-          ...)
-      - pattern: $SELF.get_settings().$METHOD(["webcam", "streamWebrtcIceServers",
-          ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["webcam", "streamWebrtcIceServers",
-          ...], ...)
+    - pattern: $SETTINGS.$METHOD(["webcam", "streamWebrtcIceServers", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -309,15 +266,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["feature", "autoUppercaseBlacklist", ...],
-          ...)
-      - pattern: $SELF.settings.$METHOD(["feature", "autoUppercaseBlacklist", ...],
-          ...)
-      - pattern: $SELF.get_settings().$METHOD(["feature", "autoUppercaseBlacklist",
-          ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["feature", "autoUppercaseBlacklist",
-          ...], ...)
+    - pattern: $SETTINGS.$METHOD(["feature", "autoUppercaseBlacklist", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -348,11 +297,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["serial", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["serial", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["serial", ...], ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["serial", ...], ...)
+    - pattern: $SETTINGS.$METHOD(["serial", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$
@@ -381,13 +326,7 @@ rules:
   severity: MEDIUM
   pattern-either:
   - patterns:
-    - pattern-either:
-      - pattern: $SELF._settings.$METHOD(["server", "pluginBlacklist", ...], ...)
-      - pattern: $SELF.settings.$METHOD(["server", "pluginBlacklist", ...], ...)
-      - pattern: $SELF.get_settings().$METHOD(["server", "pluginBlacklist", ...],
-          ...)
-      - pattern: $SELF._plugin._settings.$METHOD(["server", "pluginBlacklist", ...],
-          ...)
+    - pattern: $SETTINGS.$METHOD(["server", "pluginBlacklist", ...], ...)
     - metavariable-regex:
         metavariable: $METHOD
         regex: ^(global_get|global_get_boolean|global_get_float|global_get_int|global_has)$

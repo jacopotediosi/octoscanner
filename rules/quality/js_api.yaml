@@ -108,7 +108,7 @@ rules:
       - pattern-regex: |-
           (?x)
           # A request, e.g. `$.ajax(`, `fetch(`, `xhr.open("POST", ` or `axios.post(`
-          (?:
+          (?<request>
               (?<! [\w$.] ) (?: \$ | jQuery ) \s*+ \. \s*+ (?: ajax | get | post | getJSON ) \s*+ \( \s*+
               # The URL in a settings object, also after a nested object, e.g.
               # `$.ajax({type: "POST", url: ...` or `$.ajax({data: {...}, "url": ...`
@@ -120,7 +120,7 @@ rules:
           )
           # A URL to OctoPrint's API or to a plugin's blueprint that keeps OctoPrint's base URL,
           # but not to a static file
-          (?:
+          (?<url>
               # Built on OctoPrint's globals, e.g. `API_BASEURL + "printer"`,
               # `PLUGIN_BASEURL + "myplugin/data"` or `${BASEURL}api/printer`
               (?: ` \$\{ \s*+ )?+ (?: window \s*+ \. \s*+ )?+
@@ -134,6 +134,11 @@ rules:
               # Relative to OctoPrint's page, e.g. `"api/printer"` or `"./plugin/myplugin/data"`
             | ["'`] (?: \. / )?+ (?: api / | plugin / (?! [\w-]++ / static / ) )
           )
+          # Or a request to a variable set to such a URL by the statement before, e.g.
+          # `let url = API_BASEURL + "printer";` and then `$.ajax({url: url`
+          | (?m: ^ ) [ \t]*+ (?: (?: var | let | const ) \s++ )?+ (?<name> [\w$]++ ) \s*+ = \s*+ (?&url)
+            (?! [^\n;]* /static/ ) [^\n;]*+ ;?+ \s*+
+            [^\n;{}]*? \K (?&request) \k<name> (?! [\w$.(] )
       # Not in a comment
       - pattern-not-regex: *comment_line
     metadata:

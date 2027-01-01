@@ -56,6 +56,351 @@ _exclude_code_for_older_versions: &exclude_code_for_older_versions
                  | \b is_octoprint_[2-9] )                               # or e.g. `is_octoprint_2()`
       - focus-metavariable: $...BODY
 
+_variable_set_to_plugin_manager: &variable_set_to_plugin_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._plugin_manager
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._plugin_manager)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._plugin_manager
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._plugin_manager)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                              # not `None`
+            (?! [\w.()]+ \. _plugin_manager $ )                         # nor `_plugin_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_manager \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_plugin_manager: &attribute_set_to_plugin_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._plugin_manager
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._plugin_manager)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                              # not `None`
+            (?! [\w.()]+ \. _plugin_manager $ )                         # nor `_plugin_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_manager \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_user_manager: &variable_set_to_user_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._user_manager
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._user_manager)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._user_manager
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._user_manager)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _user_manager $ )                         # nor `_user_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _user_manager \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_user_manager: &attribute_set_to_user_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._user_manager
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._user_manager)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _user_manager $ )                         # nor `_user_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _user_manager \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_file_manager: &variable_set_to_file_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._file_manager
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._file_manager)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._file_manager
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._file_manager)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _file_manager $ )                         # nor `_file_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_file_manager: &attribute_set_to_file_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._file_manager
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._file_manager)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _file_manager $ )                         # nor `_file_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_printer: &variable_set_to_printer
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._printer
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._printer)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._printer
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._printer)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                       # not `None`
+            (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_printer: &attribute_set_to_printer
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._printer
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                       # not `None`
+            (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_printer_comm_callback: &variable_set_to_printer_comm_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._printer._comm._callback
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._printer._comm._callback
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                         # not `None`
+            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_printer_comm_callback: &attribute_set_to_printer_comm_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._printer._comm._callback
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer._comm._callback)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                         # not `None`
+            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
+
 rules:
 - id: BRK-PY-SIG-0001
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_core_assets`
@@ -150,6 +495,12 @@ rules:
     - pattern: $X._plugin_manager.is_plugin_marked(..., key=$V, ...)
     - pattern: pluginManager.is_plugin_marked(..., key=$V, ...)
     - pattern: plugin_manager().is_plugin_marked(..., key=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.is_plugin_marked(..., key=$V, ...)
+      - *variable_set_to_plugin_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.is_plugin_marked(..., key=$V, ...)
+      - *attribute_set_to_plugin_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -358,6 +709,12 @@ rules:
     - pattern: UserManager.create_password_hash(..., salt=$V, ...)
     - pattern: $X._user_manager.create_password_hash(..., salt=$V, ...)
     - pattern: userManager.create_password_hash(..., salt=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.create_password_hash(..., salt=$V, ...)
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.create_password_hash(..., salt=$V, ...)
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -381,6 +738,12 @@ rules:
     - pattern: UserManager.create_password_hash(..., settings=$V, ...)
     - pattern: $X._user_manager.create_password_hash(..., settings=$V, ...)
     - pattern: userManager.create_password_hash(..., settings=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.create_password_hash(..., settings=$V, ...)
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.create_password_hash(..., settings=$V, ...)
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -404,6 +767,12 @@ rules:
     - pattern: UserManager.create_password_hash($ARG0, $ARG1, ...)
     - pattern: $X._user_manager.create_password_hash($ARG0, $ARG1, ...)
     - pattern: userManager.create_password_hash($ARG0, $ARG1, ...)
+    - patterns:
+      - pattern: $ALIAS.create_password_hash($ARG0, $ARG1, ...)
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.create_password_hash($ARG0, $ARG1, ...)
+      - *attribute_set_to_user_manager
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
   - *exclude_code_for_older_versions
@@ -428,7 +797,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.add_file(...)
     - pattern: $X._file_manager.add_file(...)
-    - pattern: $X._file_manager._storage_managers[...].add_file(...)
+    - patterns:
+      - pattern: $ALIAS.add_file(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_file(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., location=$V, ...)
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -456,8 +830,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.add_folder(..., destination=$V, ...)
     - pattern: $X._file_manager.add_folder(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].add_folder(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.add_folder(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_folder(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -480,8 +858,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.add_link(..., destination=$V, ...)
     - pattern: $X._file_manager.add_link(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].add_link(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.add_link(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_link(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -504,8 +886,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.canonicalize(..., destination=$V, ...)
     - pattern: $X._file_manager.canonicalize(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].canonicalize(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.canonicalize(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.canonicalize(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -528,7 +914,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_file(..., dst=$V, ...)
     - pattern: $X._file_manager.copy_file(..., dst=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].copy_file(..., dst=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.copy_file(..., dst=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_file(..., dst=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -551,7 +942,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_folder(..., dst=$V, ...)
     - pattern: $X._file_manager.copy_folder(..., dst=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].copy_folder(..., dst=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.copy_folder(..., dst=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_folder(..., dst=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -574,8 +970,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.get_additional_metadata(..., destination=$V, ...)
     - pattern: $X._file_manager.get_additional_metadata(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].get_additional_metadata(...,
-        destination=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.get_additional_metadata(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.get_additional_metadata(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -598,8 +998,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.get_metadata(..., destination=$V, ...)
     - pattern: $X._file_manager.get_metadata(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].get_metadata(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.get_metadata(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.get_metadata(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -622,8 +1026,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.has_analysis(..., destination=$V, ...)
     - pattern: $X._file_manager.has_analysis(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].has_analysis(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.has_analysis(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.has_analysis(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -646,8 +1054,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.join_path(..., destination=$V, ...)
     - pattern: $X._file_manager.join_path(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].join_path(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.join_path(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.join_path(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -670,8 +1082,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.last_modified(..., destination=$V, ...)
     - pattern: $X._file_manager.last_modified(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].last_modified(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.last_modified(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.last_modified(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -694,8 +1110,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.list_files(..., destinations=$V, ...)
     - pattern: $X._file_manager.list_files(..., destinations=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].list_files(..., destinations=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.list_files(..., destinations=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.list_files(..., destinations=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -718,8 +1138,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.log_print(..., destination=$V, ...)
     - pattern: $X._file_manager.log_print(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].log_print(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.log_print(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.log_print(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -742,7 +1166,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_file(..., dst=$V, ...)
     - pattern: $X._file_manager.move_file(..., dst=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].move_file(..., dst=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.move_file(..., dst=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_file(..., dst=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -765,7 +1194,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_folder(..., dst=$V, ...)
     - pattern: $X._file_manager.move_folder(..., dst=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].move_folder(..., dst=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.move_folder(..., dst=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_folder(..., dst=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -788,8 +1222,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.path_in_storage(..., destination=$V, ...)
     - pattern: $X._file_manager.path_in_storage(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].path_in_storage(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.path_in_storage(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.path_in_storage(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -812,8 +1250,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.path_on_disk(..., destination=$V, ...)
     - pattern: $X._file_manager.path_on_disk(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].path_on_disk(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.path_on_disk(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.path_on_disk(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -836,8 +1278,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.remove_additional_metadata(..., destination=$V, ...)
     - pattern: $X._file_manager.remove_additional_metadata(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].remove_additional_metadata(...,
-        destination=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.remove_additional_metadata(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.remove_additional_metadata(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -860,8 +1306,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.remove_file(..., destination=$V, ...)
     - pattern: $X._file_manager.remove_file(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].remove_file(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.remove_file(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.remove_file(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -884,8 +1334,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.remove_folder(..., destination=$V, ...)
     - pattern: $X._file_manager.remove_folder(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].remove_folder(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.remove_folder(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.remove_folder(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -908,8 +1362,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.remove_link(..., destination=$V, ...)
     - pattern: $X._file_manager.remove_link(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].remove_link(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.remove_link(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.remove_link(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -932,8 +1390,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.sanitize(..., destination=$V, ...)
     - pattern: $X._file_manager.sanitize(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].sanitize(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.sanitize(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.sanitize(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -956,8 +1418,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.sanitize_name(..., destination=$V, ...)
     - pattern: $X._file_manager.sanitize_name(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].sanitize_name(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.sanitize_name(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.sanitize_name(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -980,8 +1446,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.sanitize_path(..., destination=$V, ...)
     - pattern: $X._file_manager.sanitize_path(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].sanitize_path(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.sanitize_path(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.sanitize_path(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1004,8 +1474,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.save_recovery_data(..., origin=$V, ...)
     - pattern: $X._file_manager.save_recovery_data(..., origin=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].save_recovery_data(..., origin=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.save_recovery_data(..., origin=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.save_recovery_data(..., origin=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1028,8 +1502,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.set_additional_metadata(..., destination=$V, ...)
     - pattern: $X._file_manager.set_additional_metadata(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].set_additional_metadata(...,
-        destination=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.set_additional_metadata(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.set_additional_metadata(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1052,8 +1530,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.split_path(..., destination=$V, ...)
     - pattern: $X._file_manager.split_path(..., destination=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].split_path(..., destination=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.split_path(..., destination=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.split_path(..., destination=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1210,7 +1692,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.add_file(..., links=$V, ...)
     - pattern: $X._file_manager.add_file(..., links=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].add_file(..., links=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.add_file(..., links=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_file(..., links=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1233,8 +1720,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.add_folder(..., location=$V, ...)
     - pattern: $X._file_manager.add_folder(..., location=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].add_folder(..., location=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.add_folder(..., location=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_folder(..., location=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1257,8 +1748,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_file(..., location=$V, ...)
     - pattern: $X._file_manager.copy_file(..., location=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].copy_file(..., location=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.copy_file(..., location=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_file(..., location=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1281,8 +1776,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_folder(..., location=$V, ...)
     - pattern: $X._file_manager.copy_folder(..., location=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].copy_folder(..., location=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.copy_folder(..., location=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_folder(..., location=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1305,8 +1804,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_file(..., location=$V, ...)
     - pattern: $X._file_manager.move_file(..., location=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].move_file(..., location=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.move_file(..., location=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_file(..., location=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1329,8 +1832,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_folder(..., location=$V, ...)
     - pattern: $X._file_manager.move_folder(..., location=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].move_folder(..., location=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.move_folder(..., location=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_folder(..., location=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1353,8 +1860,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.remove_folder(..., location=$V, ...)
     - pattern: $X._file_manager.remove_folder(..., location=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].remove_folder(..., location=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.remove_folder(..., location=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.remove_folder(..., location=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1377,8 +1888,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.remove_storage(..., type=$V, ...)
     - pattern: $X._file_manager.remove_storage(..., type=$V, ...)
-    - pattern: $X._file_manager._storage_managers[...].remove_storage(..., type=$V,
-        ...)
+    - patterns:
+      - pattern: $ALIAS.remove_storage(..., type=$V, ...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.remove_storage(..., type=$V, ...)
+      - *attribute_set_to_file_manager
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1818,6 +2333,18 @@ rules:
     - pattern: $X._printer.commands(..., commands=$V, ...)
     - pattern: printer.commands(..., commands=$V, ...)
     - pattern: $X._printer._comm._callback.commands(..., commands=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.commands(..., commands=$V, ...)
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.commands(..., commands=$V, ...)
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.commands(..., commands=$V, ...)
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.commands(..., commands=$V, ...)
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1844,6 +2371,18 @@ rules:
     - pattern: $X._printer.connect($ARG0, ...)
     - pattern: printer.connect($ARG0, ...)
     - pattern: $X._printer._comm._callback.connect($ARG0, ...)
+    - patterns:
+      - pattern: $ALIAS.connect($ARG0, ...)
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.connect($ARG0, ...)
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.connect($ARG0, ...)
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.connect($ARG0, ...)
+      - *attribute_set_to_printer_comm_callback
   - pattern-not: $CALLEE(..., *$ARGS, ...)
   - pattern-not: $CALLEE(..., **$KWARGS, ...)
   - *exclude_code_for_older_versions
@@ -1873,6 +2412,18 @@ rules:
     - pattern: $X._printer.delete_sd_file(..., tags=$V, ...)
     - pattern: printer.delete_sd_file(..., tags=$V, ...)
     - pattern: $X._printer._comm._callback.delete_sd_file(..., tags=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.delete_sd_file(..., tags=$V, ...)
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.delete_sd_file(..., tags=$V, ...)
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.delete_sd_file(..., tags=$V, ...)
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.delete_sd_file(..., tags=$V, ...)
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -1899,6 +2450,18 @@ rules:
     - pattern: $X._printer.refresh_sd_files(..., tags=$V, ...)
     - pattern: printer.refresh_sd_files(..., tags=$V, ...)
     - pattern: $X._printer._comm._callback.refresh_sd_files(..., tags=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.refresh_sd_files(..., tags=$V, ...)
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.refresh_sd_files(..., tags=$V, ...)
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.refresh_sd_files(..., tags=$V, ...)
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.refresh_sd_files(..., tags=$V, ...)
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2021,7 +2584,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_file(...)
     - pattern: $X._file_manager.copy_file(...)
-    - pattern: $X._file_manager._storage_managers[...].copy_file(...)
+    - patterns:
+      - pattern: $ALIAS.copy_file(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_file(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., destination=$V, ...)
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2048,7 +2616,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_file(...)
     - pattern: $X._file_manager.copy_file(...)
-    - pattern: $X._file_manager._storage_managers[...].copy_file(...)
+    - patterns:
+      - pattern: $ALIAS.copy_file(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_file(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., storage=$V, ...)
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2076,7 +2649,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_folder(...)
     - pattern: $X._file_manager.copy_folder(...)
-    - pattern: $X._file_manager._storage_managers[...].copy_folder(...)
+    - patterns:
+      - pattern: $ALIAS.copy_folder(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_folder(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., destination=$V, ...)
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2104,7 +2682,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.copy_folder(...)
     - pattern: $X._file_manager.copy_folder(...)
-    - pattern: $X._file_manager._storage_managers[...].copy_folder(...)
+    - patterns:
+      - pattern: $ALIAS.copy_folder(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.copy_folder(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., storage=$V, ...)
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2131,7 +2714,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_file(...)
     - pattern: $X._file_manager.move_file(...)
-    - pattern: $X._file_manager._storage_managers[...].move_file(...)
+    - patterns:
+      - pattern: $ALIAS.move_file(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_file(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., destination=$V, ...)
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2158,7 +2746,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_file(...)
     - pattern: $X._file_manager.move_file(...)
-    - pattern: $X._file_manager._storage_managers[...].move_file(...)
+    - patterns:
+      - pattern: $ALIAS.move_file(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_file(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., storage=$V, ...)
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2186,7 +2779,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_folder(...)
     - pattern: $X._file_manager.move_folder(...)
-    - pattern: $X._file_manager._storage_managers[...].move_folder(...)
+    - patterns:
+      - pattern: $ALIAS.move_folder(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_folder(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., destination=$V, ...)
   - pattern-not: $CALLEE($ARG0, $ARG1, $ARG2, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)
@@ -2214,7 +2812,12 @@ rules:
   - pattern-either:
     - pattern: FileManager.move_folder(...)
     - pattern: $X._file_manager.move_folder(...)
-    - pattern: $X._file_manager._storage_managers[...].move_folder(...)
+    - patterns:
+      - pattern: $ALIAS.move_folder(...)
+      - *variable_set_to_file_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.move_folder(...)
+      - *attribute_set_to_file_manager
   - pattern-not: $CALLEE(..., storage=$V, ...)
   - pattern-not: $CALLEE($ARG0, ...)
   - pattern-not: $CALLEE(..., *$ARGS, ...)

@@ -1,6 +1,88 @@
 # Octoscanner quality rules: workarounds
 # Handwritten rules
 
+# Where `$PRINTER` is a variable or an attribute set to OctoPrint's printer, e.g. by
+# `printer = self._printer`
+_printer_alias: &printer_alias
+  # A variable, unless it's later set to something else
+  - patterns:
+      - pattern-inside: |
+          $PRINTER = $OWNER._printer
+          ...
+      - pattern-not-inside: |
+          $PRINTER = $OWNER._printer
+          ...
+          $PRINTER = $OTHER
+          ...
+  # An attribute, also set by another method of the class
+  - patterns:
+      - pattern-inside: |
+          class $CLASS:
+            ...
+            def $FUNCTION(...):
+              ...
+              $PRINTER = $OWNER._printer
+              ...
+            ...
+      - metavariable-regex:
+          metavariable: $PRINTER
+          regex: ^self\.
+      # Not set to something else too
+      - pattern-not-inside:
+          patterns:
+            - pattern: |
+                class $CLASS:
+                  ...
+                  def $OTHER_FUNCTION(...):
+                    ...
+                    $PRINTER = $OTHER
+                    ...
+                  ...
+            - metavariable-regex:
+                metavariable: $OTHER
+                regex: ^(?!None$|[\w.()]+\._printer$)
+
+# Where `$FILE_MANAGER` is a variable or an attribute set to OctoPrint's file manager, e.g. by
+# `file_manager = self._file_manager`
+_file_manager_alias: &file_manager_alias
+  # A variable, unless it's later set to something else
+  - patterns:
+      - pattern-inside: |
+          $FILE_MANAGER = $OWNER._file_manager
+          ...
+      - pattern-not-inside: |
+          $FILE_MANAGER = $OWNER._file_manager
+          ...
+          $FILE_MANAGER = $OTHER
+          ...
+  # An attribute, also set by another method of the class
+  - patterns:
+      - pattern-inside: |
+          class $CLASS:
+            ...
+            def $FUNCTION(...):
+              ...
+              $FILE_MANAGER = $OWNER._file_manager
+              ...
+            ...
+      - metavariable-regex:
+          metavariable: $FILE_MANAGER
+          regex: ^self\.
+      # Not set to something else too
+      - pattern-not-inside:
+          patterns:
+            - pattern: |
+                class $CLASS:
+                  ...
+                  def $OTHER_FUNCTION(...):
+                    ...
+                    $FILE_MANAGER = $OTHER
+                    ...
+                  ...
+            - metavariable-regex:
+                metavariable: $OTHER
+                regex: ^(?!None$|[\w.()]+\._file_manager$)
+
 # A method called on OctoPrint's printer connection
 _printer_connection_calls: &printer_connection_calls
   # The connection passed to a hook handler, e.g. `comm_instance._log(message)`
@@ -18,6 +100,9 @@ _printer_connection_calls: &printer_connection_calls
           regex: ^comm(?:_instance)?$
   # The printer's connection, e.g. `self._printer._comm._log(message)`
   - pattern: $OWNER._printer._comm.$METHOD(...)
+  - patterns:
+      - pattern: $PRINTER._comm.$METHOD(...)
+      - pattern-either: *printer_alias
 
 # A path built on a folder, e.g. `os.path.join(folder, name)`
 _path_on_folder: &path_on_folder
@@ -228,6 +313,11 @@ rules:
     pattern-either:
       - pattern: $OWNER._printer._stateMonitor.$ATTRIBUTE = $VALUE
       - pattern: setattr($OWNER._printer._stateMonitor, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $PRINTER._stateMonitor.$ATTRIBUTE = $VALUE
+              - pattern: setattr($PRINTER._stateMonitor, ...)
+          - pattern-either: *printer_alias
     metadata:
       type: quality
       since: 1.5.0
@@ -241,7 +331,11 @@ rules:
       instead of using `self._printer.get_current_job()`.
     languages: [python]
     severity: MEDIUM
-    pattern: $OWNER._printer._payload_for_print_job_event(...)
+    pattern-either:
+      - pattern: $OWNER._printer._payload_for_print_job_event(...)
+      - patterns:
+          - pattern: $PRINTER._payload_for_print_job_event(...)
+          - pattern-either: *printer_alias
     metadata:
       type: quality
       since: 1.2.0
@@ -292,6 +386,11 @@ rules:
     pattern-either:
       - pattern: $OWNER._file_manager._storage(...)
       - pattern: $OWNER._file_manager._storage_managers
+      - patterns:
+          - pattern-either:
+              - pattern: $FILE_MANAGER._storage(...)
+              - pattern: $FILE_MANAGER._storage_managers
+          - pattern-either: *file_manager_alias
     metadata:
       type: quality
       since: 1.2.0
@@ -361,7 +460,11 @@ rules:
     pattern-either:
       # A private member of the file manager about the analysis, e.g. `self._file_manager._analysis_queue_entry()`
       - patterns:
-          - pattern: $OWNER._file_manager.$MEMBER
+          - pattern-either:
+              - pattern: $OWNER._file_manager.$MEMBER
+              - patterns:
+                  - pattern: $FILE_MANAGER.$MEMBER
+                  - pattern-either: *file_manager_alias
           - metavariable-regex:
               metavariable: $MEMBER
               regex: ^_\w*analysis
@@ -386,7 +489,11 @@ rules:
       registering it.
     languages: [python]
     severity: MEDIUM
-    pattern: $OWNER._file_manager._preprocessor_hooks
+    pattern-either:
+      - pattern: $OWNER._file_manager._preprocessor_hooks
+      - patterns:
+          - pattern: $FILE_MANAGER._preprocessor_hooks
+          - pattern-either: *file_manager_alias
     metadata:
       type: quality
       since: 1.8.0
@@ -471,9 +578,20 @@ rules:
       # A viewmodel taken from the map of the viewmodels
       - pattern-regex: |-
           (?x)
-          # One of OctoPrint's viewmodels in the map of the viewmodels, e.g.
-          # `OctoPrint.coreui.viewmodels.settingsViewModel` or `OctoPrint.coreui.viewmodels?.controlViewModel`
-          (?<! [\w.$] ) OctoPrint \s*+ \. \s*+ coreui \s*+ \. \s*+ viewmodels \s*+ \?? \. \s*+
+          # The map of the viewmodels, e.g. `OctoPrint.coreui.viewmodels`
+          (?<! [\w.$] )
+          (?:
+              OctoPrint \s*+ \. \s*+ coreui \s*+ \. \s*+ viewmodels
+              # Or the first use of a variable set to it earlier in the same block, e.g. `vms` after
+              # `var vms = OctoPrint.coreui.viewmodels;`
+            | (?m: ^ ) [ \t]*+ (?: var | let | const ) \s++ (?<map> [\w$]++ ) \s*+ = \s*+
+              OctoPrint \s*+ \. \s*+ coreui \s*+ \. \s*+ viewmodels [ \t]*+ [;\n]
+              # Not set to something else, in a comment, or before another use of the map
+              (?: (?! \b \k<map> \s*+ = (?! = ) | \*/ | \b coreui \b ) [^{}] )*?
+              (?<! [\w.$] ) \K \k<map>
+          )
+          # One of OctoPrint's viewmodels in it, e.g. `.settingsViewModel` or `?.controlViewModel`
+          \s*+ \?? \. \s*+
           (?:
               # The viewmodels of OctoPrint
               about | access | appearance | connection | control | files | firstRunWizard

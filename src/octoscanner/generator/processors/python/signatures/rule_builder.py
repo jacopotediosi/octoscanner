@@ -12,14 +12,11 @@ from octoscanner.generator.processors.python.models import (
     POSITIONAL_BREAKAGE_KINDS,
     PythonSignatureBreakageKind,
 )
-from octoscanner.generator.processors.python.receivers import (
-    format_plugin_self_hint,
-    get_receivers_map,
-    member_access_expressions,
-)
+from octoscanner.generator.processors.python.receivers import format_plugin_self_hint, get_receivers_map
 from octoscanner.generator.processors.python.semgrep_utils import (
     EXCLUDE_CALLS_WITH_UNPACKED_ARGUMENTS,
     EXCLUDE_CODE_FOR_OLDER_VERSIONS,
+    member_access_patterns,
     positional_arguments_pattern,
 )
 from octoscanner.generator.rules.builder import build_rule, metavariable_regex, narrow_pattern_body, pattern_either
@@ -30,41 +27,52 @@ if TYPE_CHECKING:
     from octoscanner.generator.rules.collector import RuleCollector
 
 
-def _callee_prefixes(breakage: PythonSignatureBreakage, receivers_map: dict[str, list[str]]) -> list[str]:
-    """Build the expressions plugins use to reach the member of a signature breakage.
+def _member_patterns(
+    breakage: PythonSignatureBreakage,
+    receivers_map: dict[str, list[str]],
+    arguments: str | None,
+) -> list[dict]:
+    """Generate Semgrep patterns for the uses of the member of a signature breakage.
 
     Args:
-        breakage (PythonSignatureBreakage): Breakage about the member to reach.
+        breakage (PythonSignatureBreakage): Breakage about the member to match.
         receivers_map (dict[str, list[str]]): Class name -> expressions
             plugins use to reach the class or its instances.
+        arguments (str | None): Semgrep argument list of the calls to match, or
+            ``None`` to match any use of the member.
 
     Returns:
-        list[str]: Semgrep expressions reaching the member of ``breakage``,
-            or an empty list when no reliable expression can be produced.
+        list[dict]: Semgrep patterns matching the uses of the member of
+            ``breakage``, or an empty list when no reliable pattern can be
+            produced.
 
     """
-    # Reach a constructor through every receiver of its class, each a possible target of an instantiation
+    call = "" if arguments is None else f"({arguments})"
+
+    # Match a constructor through every receiver of its class, each a possible target of an instantiation
     if (constructor_class := breakage.constructor_class) is not None:
-        return list(receivers_map.get(constructor_class, [constructor_class]))
+        receivers = receivers_map.get(constructor_class, [constructor_class])
+        return [{"pattern": f"{receiver}{call}"} for receiver in receivers]
 
-    # Reach a class member through every receiver of its class
+    # Match a class member through every receiver of its class
     if breakage.class_name:
-        return member_access_expressions(breakage.name, receivers_map.get(breakage.class_name, []))
+        return member_access_patterns(f"{breakage.name}{call}", receivers_map.get(breakage.class_name, []))
 
-    # Reach a module-level member through its module path
-    return [f"{breakage.module_path}.{breakage.name}"]
+    # Match a module-level member through its module path
+    return [{"pattern": f"{breakage.module_path}.{breakage.name}{call}"}]
 
 
-def _pattern_body(breakage: PythonSignatureBreakage, prefixes: list[str]) -> dict:
+def _pattern_body(breakage: PythonSignatureBreakage, receivers_map: dict[str, list[str]]) -> dict | None:
     """Build the Semgrep pattern block matching the code a breakage affects.
 
     Args:
         breakage (PythonSignatureBreakage): Breakage to build the pattern block for.
-        prefixes (list[str]): Semgrep expressions reaching the member of
-            ``breakage``.
+        receivers_map (dict[str, list[str]]): Class name -> expressions
+            plugins use to reach the class or its instances.
 
     Returns:
-        dict: Semgrep pattern block matching the code ``breakage`` affects.
+        dict | None: Semgrep pattern block matching the code ``breakage``
+            affects, or ``None`` when no reliable pattern can be produced.
 
     """
     arguments: str | None = "..."
@@ -91,18 +99,18 @@ def _pattern_body(breakage: PythonSignatureBreakage, prefixes: list[str]) -> dic
     # Match the reads of the member, leaving out calls to it
     elif breakage.kind is PythonSignatureBreakageKind.VALUE_FORM_REMOVED:
         arguments = None
-        clauses = [{"pattern-not-inside": f"{prefix}(...)"} for prefix in prefixes]
+        clauses = [{"pattern-not-inside": pattern} for pattern in _member_patterns(breakage, receivers_map, "...")]
     # Leave out the awaited calls
     elif breakage.kind is PythonSignatureBreakageKind.BECAME_COROUTINE:
         clauses = [{"pattern-not-inside": "await $AWAITED"}]
 
-    # Match the member through any of the prefixes
-    positive_block = pattern_either(
-        [{"pattern": prefix if arguments is None else f"{prefix}({arguments})"} for prefix in prefixes],
-    )
+    # Match the uses of the member
+    patterns = _member_patterns(breakage, receivers_map, arguments)
+    if not patterns:
+        return None
 
     # Return the matches, narrowed by the clauses
-    return narrow_pattern_body(positive_block, [*clauses, EXCLUDE_CODE_FOR_OLDER_VERSIONS])
+    return narrow_pattern_body(pattern_either(patterns), [*clauses, EXCLUDE_CODE_FOR_OLDER_VERSIONS])
 
 
 def _messages(breakage: PythonSignatureBreakage) -> tuple[str, str]:
@@ -237,7 +245,8 @@ def make_rule(
          'languages': ['python'],
          'severity': 'HIGH',
          'patterns': [{'pattern-either': [{'pattern': 'FileManager.add_file(..., links=$V, ...)'},
-                                          {'pattern': '$X._file_manager.add_file(..., links=$V, ...)'}]},
+                                          {'pattern': '$X._file_manager.add_file(..., links=$V, ...)'},
+                                          ...]},
                       ...],
          'metadata': {'type': 'breaking',
                       'since': '1.11.0',
@@ -251,9 +260,9 @@ def make_rule(
                       '_ref': 'octoprint.filemanager.FileManager.add_file'}}
 
     """
-    # Find the expressions reaching the member
-    prefixes = _callee_prefixes(breakage, receivers_map)
-    if not prefixes:
+    # Match the code the breakage affects
+    pattern_body = _pattern_body(breakage, receivers_map)
+    if pattern_body is None:
         return None
 
     # Describe the breakage
@@ -276,7 +285,7 @@ def make_rule(
         rule_id=rule_id,
         ref=breakage.ref,
         message=message,
-        pattern_body=_pattern_body(breakage, prefixes),
+        pattern_body=pattern_body,
         metadata=metadata,
         languages=["python"],
     )

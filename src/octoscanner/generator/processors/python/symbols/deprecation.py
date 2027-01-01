@@ -105,7 +105,7 @@ def _create_suggestion(message: str, symbol: PythonSymbol) -> str:
 
 
 def _make_rule(rule_id: str, deprecation: PythonDeprecation, receivers_map: dict[str, list[str]]) -> dict | None:
-    """Create a Semgrep deprecation rule.
+    r"""Create a Semgrep deprecation rule.
 
     Args:
         rule_id (str): Unique rule identifier (e.g. ``"DEP-PY-SYM-0001"``).
@@ -119,7 +119,7 @@ def _make_rule(rule_id: str, deprecation: PythonDeprecation, receivers_map: dict
 
     Examples:
         >>> from pprint import pprint
-        >>> from octoscanner.generator.analyzers.python.models import PythonSymbolKind
+        >>> from octoscanner.generator.analyzers.python.models import PythonDeprecation, PythonSymbol, PythonSymbolKind
         >>> deprecation = PythonDeprecation(
         ...     symbol=PythonSymbol("getApiKey", PythonSymbolKind.FUNCTION, "User", "octoprint.access"),
         ...     message="Use apikey",
@@ -134,7 +134,9 @@ def _make_rule(rule_id: str, deprecation: PythonDeprecation, receivers_map: dict
          'severity': 'MEDIUM',
          'pattern-either': [{'pattern': 'User.getApiKey'},
                             {'pattern': '$X._user.getApiKey'},
-                            {'pattern': 'user.getApiKey'}],
+                            {'pattern': 'user.getApiKey'},
+                            {'patterns': [{'pattern': '$ALIAS.getApiKey'}, ...]},
+                            {'patterns': [{'pattern': 'self.$ATTRIBUTE.getApiKey'}, ...]}],
          'metadata': {'type': 'deprecation',
                       'since': '1.8.0',
                       'suggestion': 'Use `octoprint.access.User.apikey` instead.',

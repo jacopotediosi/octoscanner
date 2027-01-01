@@ -19,6 +19,489 @@ _octoscanner:
   - 2.0.3 (bugfix branch)
   - 2.1.0 (dev branch)
 
+_variable_set_to_settings: &variable_set_to_settings
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._settings
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._settings)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._settings
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._settings)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                 # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                        # not `None`
+            (?! [\w.()]+ \. _settings $ )                         # nor `_settings` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _settings \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_settings: &attribute_set_to_settings
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._settings
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._settings)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                 # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                        # not `None`
+            (?! [\w.()]+ \. _settings $ )                         # nor `_settings` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _settings \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_file_manager: &variable_set_to_file_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._file_manager
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._file_manager)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._file_manager
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._file_manager)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _file_manager $ )                         # nor `_file_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_file_manager: &attribute_set_to_file_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._file_manager
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._file_manager)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _file_manager $ )                         # nor `_file_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_file_manager_storage: &variable_set_to_file_manager_storage
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._file_manager._storage(...)
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._file_manager._storage(...))
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._file_manager._storage(...)
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._file_manager._storage(...))
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                            # not `None`
+            (?! [\w.()]+ \. _file_manager\._storage\(.*\) $ )                         # nor `_file_manager._storage(...)` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager\._storage\(.*\) \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_file_manager_storage: &attribute_set_to_file_manager_storage
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._file_manager._storage(...)
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._file_manager._storage(...))
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                            # not `None`
+            (?! [\w.()]+ \. _file_manager\._storage\(.*\) $ )                         # nor `_file_manager._storage(...)` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager\._storage\(.*\) \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_file_manager_storage_managers: &variable_set_to_file_manager_storage_managers
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._file_manager._storage_managers[...]
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._file_manager._storage_managers[...])
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._file_manager._storage_managers[...]
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._file_manager._storage_managers[...])
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                              # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                                     # not `None`
+            (?! [\w.()]+ \. _file_manager\._storage_managers\[.*\] $ )                         # nor `_file_manager._storage_managers[...]` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager\._storage_managers\[.*\] \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_file_manager_storage_managers: &attribute_set_to_file_manager_storage_managers
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._file_manager._storage_managers[...]
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._file_manager._storage_managers[...])
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                              # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                                     # not `None`
+            (?! [\w.()]+ \. _file_manager\._storage_managers\[.*\] $ )                         # nor `_file_manager._storage_managers[...]` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _file_manager\._storage_managers\[.*\] \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_plugin_info: &variable_set_to_plugin_info
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._plugin_info
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._plugin_info)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._plugin_info
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._plugin_info)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                    # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                           # not `None`
+            (?! [\w.()]+ \. _plugin_info $ )                         # nor `_plugin_info` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_info \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_plugin_info: &attribute_set_to_plugin_info
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._plugin_info
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._plugin_info)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                    # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                           # not `None`
+            (?! [\w.()]+ \. _plugin_info $ )                         # nor `_plugin_info` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_info \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_printer: &variable_set_to_printer
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._printer
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._printer)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._printer
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._printer)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                       # not `None`
+            (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_printer: &attribute_set_to_printer
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._printer
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                       # not `None`
+            (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_printer_comm_callback: &variable_set_to_printer_comm_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._printer._comm._callback
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._printer._comm._callback
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                         # not `None`
+            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_printer_comm_callback: &attribute_set_to_printer_comm_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._printer._comm._callback
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer._comm._callback)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                         # not `None`
+            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
+
 rules:
 - id: DEP-PY-SYM-0023
   message: '`octoprint.plugin.PluginSettings.getInt` (commonly accessed by plugins
@@ -29,6 +512,12 @@ rules:
   pattern-either:
   - pattern: PluginSettings.getInt
   - pattern: $X._settings.getInt
+  - patterns:
+    - pattern: $ALIAS.getInt
+    - *variable_set_to_settings
+  - patterns:
+    - pattern: self.$ATTRIBUTE.getInt
+    - *attribute_set_to_settings
   metadata:
     type: deprecation
     since: 1.4.0
@@ -44,6 +533,12 @@ rules:
   pattern-either:
   - pattern: PluginSettings.getFloat
   - pattern: $X._settings.getFloat
+  - patterns:
+    - pattern: $ALIAS.getFloat
+    - *variable_set_to_settings
+  - patterns:
+    - pattern: self.$ATTRIBUTE.getFloat
+    - *attribute_set_to_settings
   metadata:
     type: deprecation
     since: 1.4.0
@@ -59,6 +554,12 @@ rules:
   pattern-either:
   - pattern: PluginSettings.getBoolean
   - pattern: $X._settings.getBoolean
+  - patterns:
+    - pattern: $ALIAS.getBoolean
+    - *variable_set_to_settings
+  - patterns:
+    - pattern: self.$ATTRIBUTE.getBoolean
+    - *attribute_set_to_settings
   metadata:
     type: deprecation
     since: 1.4.0
@@ -74,6 +575,12 @@ rules:
   pattern-either:
   - pattern: PluginSettings.setInt
   - pattern: $X._settings.setInt
+  - patterns:
+    - pattern: $ALIAS.setInt
+    - *variable_set_to_settings
+  - patterns:
+    - pattern: self.$ATTRIBUTE.setInt
+    - *attribute_set_to_settings
   metadata:
     type: deprecation
     since: 1.4.0
@@ -89,6 +596,12 @@ rules:
   pattern-either:
   - pattern: PluginSettings.setFloat
   - pattern: $X._settings.setFloat
+  - patterns:
+    - pattern: $ALIAS.setFloat
+    - *variable_set_to_settings
+  - patterns:
+    - pattern: self.$ATTRIBUTE.setFloat
+    - *attribute_set_to_settings
   metadata:
     type: deprecation
     since: 1.4.0
@@ -104,6 +617,12 @@ rules:
   pattern-either:
   - pattern: PluginSettings.setBoolean
   - pattern: $X._settings.setBoolean
+  - patterns:
+    - pattern: $ALIAS.setBoolean
+    - *variable_set_to_settings
+  - patterns:
+    - pattern: self.$ATTRIBUTE.setBoolean
+    - *attribute_set_to_settings
   metadata:
     type: deprecation
     since: 1.4.0
@@ -146,7 +665,12 @@ rules:
   pattern-either:
   - pattern: FileManager.list_files
   - pattern: $X._file_manager.list_files
-  - pattern: $X._file_manager._storage_managers[...].list_files
+  - patterns:
+    - pattern: $ALIAS.list_files
+    - *variable_set_to_file_manager
+  - patterns:
+    - pattern: self.$ATTRIBUTE.list_files
+    - *attribute_set_to_file_manager
   metadata:
     type: deprecation
     since: 2.0.0
@@ -162,7 +686,12 @@ rules:
   pattern-either:
   - pattern: FileManager.get_file
   - pattern: $X._file_manager.get_file
-  - pattern: $X._file_manager._storage_managers[...].get_file
+  - patterns:
+    - pattern: $ALIAS.get_file
+    - *variable_set_to_file_manager
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_file
+    - *attribute_set_to_file_manager
   metadata:
     type: deprecation
     since: 2.0.0
@@ -179,7 +708,12 @@ rules:
   pattern-either:
   - pattern: FileManager.add_link
   - pattern: $X._file_manager.add_link
-  - pattern: $X._file_manager._storage_managers[...].add_link
+  - patterns:
+    - pattern: $ALIAS.add_link
+    - *variable_set_to_file_manager
+  - patterns:
+    - pattern: self.$ATTRIBUTE.add_link
+    - *attribute_set_to_file_manager
   metadata:
     type: deprecation
     since: 2.0.0
@@ -196,7 +730,12 @@ rules:
   pattern-either:
   - pattern: FileManager.remove_link
   - pattern: $X._file_manager.remove_link
-  - pattern: $X._file_manager._storage_managers[...].remove_link
+  - patterns:
+    - pattern: $ALIAS.remove_link
+    - *variable_set_to_file_manager
+  - patterns:
+    - pattern: self.$ATTRIBUTE.remove_link
+    - *attribute_set_to_file_manager
   metadata:
     type: deprecation
     since: 2.0.0
@@ -209,7 +748,21 @@ rules:
   languages:
   - python
   severity: MEDIUM
-  pattern: StorageInterface.last_modified
+  pattern-either:
+  - pattern: $X._file_manager._storage(...).last_modified
+  - pattern: $X._file_manager._storage_managers[...].last_modified
+  - patterns:
+    - pattern: $ALIAS.last_modified
+    - *variable_set_to_file_manager_storage
+  - patterns:
+    - pattern: self.$ATTRIBUTE.last_modified
+    - *attribute_set_to_file_manager_storage
+  - patterns:
+    - pattern: $ALIAS.last_modified
+    - *variable_set_to_file_manager_storage_managers
+  - patterns:
+    - pattern: self.$ATTRIBUTE.last_modified
+    - *attribute_set_to_file_manager_storage_managers
   metadata:
     type: deprecation
     since: 2.0.0
@@ -222,7 +775,21 @@ rules:
   languages:
   - python
   severity: MEDIUM
-  pattern: StorageInterface.get_file
+  pattern-either:
+  - pattern: $X._file_manager._storage(...).get_file
+  - pattern: $X._file_manager._storage_managers[...].get_file
+  - patterns:
+    - pattern: $ALIAS.get_file
+    - *variable_set_to_file_manager_storage
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_file
+    - *attribute_set_to_file_manager_storage
+  - patterns:
+    - pattern: $ALIAS.get_file
+    - *variable_set_to_file_manager_storage_managers
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_file
+    - *attribute_set_to_file_manager_storage_managers
   metadata:
     type: deprecation
     since: 2.0.0
@@ -235,7 +802,21 @@ rules:
   languages:
   - python
   severity: MEDIUM
-  pattern: StorageInterface.list_files
+  pattern-either:
+  - pattern: $X._file_manager._storage(...).list_files
+  - pattern: $X._file_manager._storage_managers[...].list_files
+  - patterns:
+    - pattern: $ALIAS.list_files
+    - *variable_set_to_file_manager_storage
+  - patterns:
+    - pattern: self.$ATTRIBUTE.list_files
+    - *attribute_set_to_file_manager_storage
+  - patterns:
+    - pattern: $ALIAS.list_files
+    - *variable_set_to_file_manager_storage_managers
+  - patterns:
+    - pattern: self.$ATTRIBUTE.list_files
+    - *attribute_set_to_file_manager_storage_managers
   metadata:
     type: deprecation
     since: 2.0.0
@@ -248,7 +829,21 @@ rules:
   languages:
   - python
   severity: MEDIUM
-  pattern: StorageInterface.add_link
+  pattern-either:
+  - pattern: $X._file_manager._storage(...).add_link
+  - pattern: $X._file_manager._storage_managers[...].add_link
+  - patterns:
+    - pattern: $ALIAS.add_link
+    - *variable_set_to_file_manager_storage
+  - patterns:
+    - pattern: self.$ATTRIBUTE.add_link
+    - *attribute_set_to_file_manager_storage
+  - patterns:
+    - pattern: $ALIAS.add_link
+    - *variable_set_to_file_manager_storage_managers
+  - patterns:
+    - pattern: self.$ATTRIBUTE.add_link
+    - *attribute_set_to_file_manager_storage_managers
   metadata:
     type: deprecation
     since: 2.0.0
@@ -260,7 +855,21 @@ rules:
   languages:
   - python
   severity: MEDIUM
-  pattern: StorageInterface.remove_link
+  pattern-either:
+  - pattern: $X._file_manager._storage(...).remove_link
+  - pattern: $X._file_manager._storage_managers[...].remove_link
+  - patterns:
+    - pattern: $ALIAS.remove_link
+    - *variable_set_to_file_manager_storage
+  - patterns:
+    - pattern: self.$ATTRIBUTE.remove_link
+    - *attribute_set_to_file_manager_storage
+  - patterns:
+    - pattern: $ALIAS.remove_link
+    - *variable_set_to_file_manager_storage_managers
+  - patterns:
+    - pattern: self.$ATTRIBUTE.remove_link
+    - *attribute_set_to_file_manager_storage_managers
   metadata:
     type: deprecation
     since: 2.0.0
@@ -277,6 +886,12 @@ rules:
   - pattern: $X._plugin_info.blacklisted
   - pattern: plugin_info.blacklisted
   - pattern: plugin.blacklisted
+  - patterns:
+    - pattern: $ALIAS.blacklisted
+    - *variable_set_to_plugin_info
+  - patterns:
+    - pattern: self.$ATTRIBUTE.blacklisted
+    - *attribute_set_to_plugin_info
   metadata:
     type: deprecation
     since: 2.0.0
@@ -298,6 +913,18 @@ rules:
   - pattern: $X._printer.get_connection_options
   - pattern: printer.get_connection_options
   - pattern: $X._printer._comm._callback.get_connection_options
+  - patterns:
+    - pattern: $ALIAS.get_connection_options
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_connection_options
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.get_connection_options
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_connection_options
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -317,6 +944,18 @@ rules:
   - pattern: $X._printer.select_file
   - pattern: printer.select_file
   - pattern: $X._printer._comm._callback.select_file
+  - patterns:
+    - pattern: $ALIAS.select_file
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.select_file
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.select_file
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.select_file
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -337,6 +976,18 @@ rules:
   - pattern: $X._printer.unselect_file
   - pattern: printer.unselect_file
   - pattern: $X._printer._comm._callback.unselect_file
+  - patterns:
+    - pattern: $ALIAS.unselect_file
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.unselect_file
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.unselect_file
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.unselect_file
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -357,6 +1008,18 @@ rules:
   - pattern: $X._printer.fake_ack
   - pattern: printer.fake_ack
   - pattern: $X._printer._comm._callback.fake_ack
+  - patterns:
+    - pattern: $ALIAS.fake_ack
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.fake_ack
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.fake_ack
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.fake_ack
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -377,6 +1040,18 @@ rules:
   - pattern: $X._printer.get_transport
   - pattern: printer.get_transport
   - pattern: $X._printer._comm._callback.get_transport
+  - patterns:
+    - pattern: $ALIAS.get_transport
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_transport
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.get_transport
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_transport
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -398,6 +1073,18 @@ rules:
   - pattern: $X._printer._comm
   - pattern: printer._comm
   - pattern: $X._printer._comm._callback._comm
+  - patterns:
+    - pattern: $ALIAS._comm
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE._comm
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS._comm
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE._comm
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -418,6 +1105,18 @@ rules:
   - pattern: $X._printer.get_current_connection
   - pattern: printer.get_current_connection
   - pattern: $X._printer._comm._callback.get_current_connection
+  - patterns:
+    - pattern: $ALIAS.get_current_connection
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_current_connection
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.get_current_connection
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_current_connection
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -438,6 +1137,18 @@ rules:
   - pattern: $X._printer.is_sd_ready
   - pattern: printer.is_sd_ready
   - pattern: $X._printer._comm._callback.is_sd_ready
+  - patterns:
+    - pattern: $ALIAS.is_sd_ready
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.is_sd_ready
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.is_sd_ready
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.is_sd_ready
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -458,6 +1169,18 @@ rules:
   - pattern: $X._printer.init_sd_card
   - pattern: printer.init_sd_card
   - pattern: $X._printer._comm._callback.init_sd_card
+  - patterns:
+    - pattern: $ALIAS.init_sd_card
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.init_sd_card
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.init_sd_card
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.init_sd_card
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -478,6 +1201,18 @@ rules:
   - pattern: $X._printer.release_sd_card
   - pattern: printer.release_sd_card
   - pattern: $X._printer._comm._callback.release_sd_card
+  - patterns:
+    - pattern: $ALIAS.release_sd_card
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.release_sd_card
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.release_sd_card
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.release_sd_card
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -498,6 +1233,18 @@ rules:
   - pattern: $X._printer.can_modify_file
   - pattern: printer.can_modify_file
   - pattern: $X._printer._comm._callback.can_modify_file
+  - patterns:
+    - pattern: $ALIAS.can_modify_file
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.can_modify_file
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.can_modify_file
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.can_modify_file
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -518,6 +1265,18 @@ rules:
   - pattern: $X._printer.is_current_file
   - pattern: printer.is_current_file
   - pattern: $X._printer._comm._callback.is_current_file
+  - patterns:
+    - pattern: $ALIAS.is_current_file
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.is_current_file
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.is_current_file
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.is_current_file
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -538,6 +1297,18 @@ rules:
   - pattern: $X._printer.get_sd_files
   - pattern: printer.get_sd_files
   - pattern: $X._printer._comm._callback.get_sd_files
+  - patterns:
+    - pattern: $ALIAS.get_sd_files
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_sd_files
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.get_sd_files
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.get_sd_files
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -558,6 +1329,18 @@ rules:
   - pattern: $X._printer.add_sd_file
   - pattern: printer.add_sd_file
   - pattern: $X._printer._comm._callback.add_sd_file
+  - patterns:
+    - pattern: $ALIAS.add_sd_file
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.add_sd_file
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.add_sd_file
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.add_sd_file
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -578,6 +1361,18 @@ rules:
   - pattern: $X._printer.delete_sd_file
   - pattern: printer.delete_sd_file
   - pattern: $X._printer._comm._callback.delete_sd_file
+  - patterns:
+    - pattern: $ALIAS.delete_sd_file
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.delete_sd_file
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.delete_sd_file
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.delete_sd_file
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0
@@ -598,6 +1393,18 @@ rules:
   - pattern: $X._printer.refresh_sd_files
   - pattern: printer.refresh_sd_files
   - pattern: $X._printer._comm._callback.refresh_sd_files
+  - patterns:
+    - pattern: $ALIAS.refresh_sd_files
+    - *variable_set_to_printer
+  - patterns:
+    - pattern: self.$ATTRIBUTE.refresh_sd_files
+    - *attribute_set_to_printer
+  - patterns:
+    - pattern: $ALIAS.refresh_sd_files
+    - *variable_set_to_printer_comm_callback
+  - patterns:
+    - pattern: self.$ATTRIBUTE.refresh_sd_files
+    - *attribute_set_to_printer_comm_callback
   metadata:
     type: deprecation
     since: 2.0.0

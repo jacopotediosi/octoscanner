@@ -7,7 +7,7 @@ Plugins access global OctoPrint settings through several entry points, all
 covered below:
 
 - ``PluginSettings`` wrapper with ``global_*`` methods, e.g.
-  ``self._settings.global_get(["foo", "bar"])``.
+  ``self._settings.global_get(["foo", "bar"])``, matched on any object.
 - ``PluginSettings.settings`` attribute exposing the underlying ``Settings``
   instance, e.g. ``self._settings.settings.get(["foo", "bar"])``.
 - ``octoprint.settings.settings()`` factory returning the global ``Settings``
@@ -33,8 +33,9 @@ from typing_extensions import override
 from octoscanner.generator.output import RuleGenerationRow, rule_generation_table, step_title
 from octoscanner.generator.pipeline_step import PipelineStep
 from octoscanner.generator.processors.python.semgrep_utils import EXCLUDE_CODE_FOR_OLDER_VERSIONS
-from octoscanner.generator.rules.builder import build_rule, metavariable_regex, narrow_pattern_body
+from octoscanner.generator.rules.builder import build_rule, metavariable_regex, narrow_pattern_body, pattern_either
 from octoscanner.generator.rules.registry import RuleFile
+from octoscanner.rule_files import SharedClause
 
 if TYPE_CHECKING:
     from rich.console import RenderableType
@@ -57,17 +58,7 @@ _PLUGIN_SETTINGS_GLOBAL_WRITE_METHODS = [
     "global_set_int",
 ]
 
-_PLUGIN_SETTINGS_RECEIVERS = [
-    "$SELF._settings",
-]
-# Not official OctoPrint receivers, but common plugin rebinding patterns
-# (e.g. self.settings = self._settings).
-_EXTRA_PLUGIN_SETTINGS_RECEIVERS = [
-    "$SELF.settings",
-    "$SELF.get_settings()",
-    "$SELF._plugin._settings",
-]
-_PLUGIN_SETTINGS_RECEIVERS += _EXTRA_PLUGIN_SETTINGS_RECEIVERS
+_PLUGIN_SETTINGS_RECEIVERS = ["$SETTINGS"]
 
 _SETTINGS_READ_METHODS = [
     "get",
@@ -151,6 +142,84 @@ _EXCLUDE_PLUGIN_API_KEY_FALLBACKS = {
     },
 }
 """Semgrep clause leaving out the code that uses the global API key only as a fallback."""
+
+_SETTING = '$SETTINGS.$METHOD([..., "$KEY"], ...)'
+"""Semgrep expression of an access to a setting, e.g. ``settings.global_get(["webcam", "flipH"])``."""
+
+_MOVED_SETTING = '<... $OBJECT.$GET(["plugins", "$PLUGIN", ..., "$KEY"], ...) ...>'
+"""Semgrep expression of an access to the same setting as ``_SETTING`` where a bundled plugin has it now."""
+
+_EXCLUDE_SETTINGS_FALLBACKS = SharedClause(
+    "exclude_settings_fallbacks",
+    {
+        "pattern-not-inside": {
+            "pattern-either": [
+                # Where the same setting is also accessed in its new place
+                {
+                    "patterns": [
+                        {"pattern": _SETTING},
+                        {
+                            "pattern-either": [
+                                {
+                                    "pattern-inside": {
+                                        "patterns": [
+                                            {
+                                                "pattern-either": [
+                                                    {
+                                                        "pattern": (
+                                                            "if $CONDITION:\n"
+                                                            f"    ...\n    {_MOVED_SETTING}\n    ...\n"
+                                                            "else:\n"
+                                                            "    $...BODY\n"
+                                                        ),
+                                                    },
+                                                    {
+                                                        "pattern": (
+                                                            "if $CONDITION:\n"
+                                                            "    $...BODY\n"
+                                                            "else:\n"
+                                                            f"    ...\n    {_MOVED_SETTING}\n    ...\n"
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                            {"focus-metavariable": "$...BODY"},
+                                        ],
+                                    },
+                                },
+                                {"pattern-inside": f"<... {_SETTING} ...> or {_MOVED_SETTING}"},
+                                {"pattern-inside": f"{_MOVED_SETTING} or <... {_SETTING} ...>"},
+                            ],
+                        },
+                        # The bundled plugins that took over settings of OctoPrint
+                        metavariable_regex("$PLUGIN", "^(?:classicwebcam|serial_connector)$"),
+                    ],
+                },
+                # Where an import that only newer versions have failed
+                {
+                    "patterns": [
+                        {
+                            "pattern-inside": (
+                                "try:\n    from $MODULE import $NEW_NAME\nexcept ...:\n    $NEW_NAME = None\n...\n"
+                            ),
+                        },
+                        metavariable_regex("$MODULE", r"octoprint\b"),
+                        {
+                            "pattern-either": [
+                                {"pattern": "if $NEW_NAME is None:\n    $...BODY\n"},
+                                {"pattern": "if not $NEW_NAME:\n    $...BODY\n"},
+                                {"pattern": "if $NEW_NAME is not None:\n    ...\nelse:\n    $...BODY\n"},
+                                {"pattern": "if $NEW_NAME:\n    ...\nelse:\n    $...BODY\n"},
+                            ],
+                        },
+                        {"focus-metavariable": "$...BODY"},
+                    ],
+                },
+            ],
+        },
+    },
+)
+"""Semgrep clause leaving out the code that uses removed settings only as a fallback."""
 
 _SETTINGS_PATH_RE = re.compile(
     r"""(?x)
@@ -343,7 +412,7 @@ def make_rule(
         "pattern-either": [
             {
                 "patterns": [
-                    {"pattern-either": [{"pattern": f"{r}.$METHOD({list_pattern}, ...)"} for r in receivers]},
+                    pattern_either([{"pattern": f"{r}.$METHOD({list_pattern}, ...)"} for r in receivers]),
                     metavariable_regex("$METHOD", f"^({'|'.join(methods[access])})$"),
                 ],
             }
@@ -362,7 +431,7 @@ def make_rule(
     else:
         rule_file = RuleFile.python_settings_breaking
 
-        exclusions = [EXCLUDE_CODE_FOR_OLDER_VERSIONS]
+        exclusions = [EXCLUDE_CODE_FOR_OLDER_VERSIONS, _EXCLUDE_SETTINGS_FALLBACKS]
         if removed_path == ("api", "key"):
             exclusions.append(_EXCLUDE_PLUGIN_API_KEY_FALLBACKS)
         pattern_body = narrow_pattern_body(pattern_body, exclusions)

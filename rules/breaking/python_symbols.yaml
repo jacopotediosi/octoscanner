@@ -114,6 +114,105 @@ _exclude_checked_members: &exclude_checked_members
         - metavariable-regex:
             metavariable: $OBJECT
             regex: (?!self$)
+      - patterns:
+        - pattern-inside:
+            pattern-either:
+            - pattern: |
+                $OBJECT = $SAME_OBJECT
+                ...
+            - pattern: |
+                $SAME_OBJECT = $OBJECT
+                ...
+        - pattern-either:
+          - pattern-inside: |
+              if <... hasattr($SAME_OBJECT, "$NAME") ...>:
+                  ...
+          - pattern-inside:
+              patterns:
+              - pattern: |
+                  if hasattr($SAME_OBJECT, ...):
+                      ...
+                  else:
+                      $...BODY
+              - focus-metavariable: $...BODY
+          - patterns:
+            - pattern-inside:
+                pattern-either:
+                - pattern: |
+                    try:
+                        ...
+                        <... $OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        <... $SAME_OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        <... $OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        return <... $SAME_OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        return <... $OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        <... $SAME_OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        return <... $OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        return <... $SAME_OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        <... $SAME_OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        <... $OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        <... $SAME_OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        return <... $OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        return <... $SAME_OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        <... $OBJECT.$FALLBACK ...>
+                        ...
+                - pattern: |
+                    try:
+                        ...
+                        return <... $SAME_OBJECT.$TRIED ...>
+                        ...
+                    except AttributeError:
+                        ...
+                        return <... $OBJECT.$FALLBACK ...>
+                        ...
+            - metavariable-regex:
+                metavariable: $OBJECT
+                regex: (?!self$)
 
 _exclude_optional_imports: &exclude_optional_imports
   pattern-not-inside:
@@ -192,6 +291,489 @@ _exclude_import_fallbacks: &exclude_import_fallbacks
             regex: octoprint\b
         - metavariable-comparison:
             comparison: str($NEW_NAME) == str($OLD_NAME)
+
+_variable_set_to_user_manager: &variable_set_to_user_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._user_manager
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._user_manager)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._user_manager
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._user_manager)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _user_manager $ )                         # nor `_user_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _user_manager \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_user_manager: &attribute_set_to_user_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._user_manager
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._user_manager)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                     # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                            # not `None`
+            (?! [\w.()]+ \. _user_manager $ )                         # nor `_user_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _user_manager \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_plugin_info: &variable_set_to_plugin_info
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._plugin_info
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._plugin_info)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._plugin_info
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._plugin_info)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                    # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                           # not `None`
+            (?! [\w.()]+ \. _plugin_info $ )                         # nor `_plugin_info` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_info \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_plugin_info: &attribute_set_to_plugin_info
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._plugin_info
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._plugin_info)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                    # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                           # not `None`
+            (?! [\w.()]+ \. _plugin_info $ )                         # nor `_plugin_info` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_info \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_printer: &variable_set_to_printer
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._printer
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._printer)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._printer
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._printer)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                       # not `None`
+            (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_printer: &attribute_set_to_printer
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._printer
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                       # not `None`
+            (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_printer_comm_callback: &variable_set_to_printer_comm_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._printer._comm._callback
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._printer._comm._callback
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._printer._comm._callback)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                         # not `None`
+            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_printer_comm_callback: &attribute_set_to_printer_comm_callback
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._printer._comm._callback
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._printer._comm._callback)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                                  # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                         # not `None`
+            (?! [\w.()]+ \. _printer\._comm\._callback $ )                         # nor `_printer._comm._callback` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _printer\._comm\._callback \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_connectivity_checker: &variable_set_to_connectivity_checker
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._connectivity_checker
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._connectivity_checker)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._connectivity_checker
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._connectivity_checker)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                             # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                    # not `None`
+            (?! [\w.()]+ \. _connectivity_checker $ )                         # nor `_connectivity_checker` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _connectivity_checker \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_connectivity_checker: &attribute_set_to_connectivity_checker
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._connectivity_checker
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._connectivity_checker)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                             # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                                    # not `None`
+            (?! [\w.()]+ \. _connectivity_checker $ )                         # nor `_connectivity_checker` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _connectivity_checker \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_settings: &variable_set_to_settings
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._settings
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._settings)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._settings
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._settings)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                 # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                        # not `None`
+            (?! [\w.()]+ \. _settings $ )                         # nor `_settings` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _settings \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_settings: &attribute_set_to_settings
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._settings
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._settings)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                 # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                        # not `None`
+            (?! [\w.()]+ \. _settings $ )                         # nor `_settings` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _settings \) $ )  # nor the same in a `cast()`
+
+_variable_set_to_plugin_manager: &variable_set_to_plugin_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._plugin_manager
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._plugin_manager)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._plugin_manager
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._plugin_manager)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                              # not `None`
+            (?! [\w.()]+ \. _plugin_manager $ )                         # nor `_plugin_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_manager \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_plugin_manager: &attribute_set_to_plugin_manager
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._plugin_manager
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._plugin_manager)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                                       # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                              # not `None`
+            (?! [\w.()]+ \. _plugin_manager $ )                         # nor `_plugin_manager` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _plugin_manager \) $ )  # nor the same in a `cast()`
 
 rules:
 - id: BRK-PY-SYM-0001
@@ -1591,6 +2173,12 @@ rules:
     - pattern: UserManager._enabled
     - pattern: $X._user_manager._enabled
     - pattern: userManager._enabled
+    - patterns:
+      - pattern: $ALIAS._enabled
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE._enabled
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -1612,6 +2200,12 @@ rules:
     - pattern: UserManager.disable
     - pattern: $X._user_manager.disable
     - pattern: userManager.disable
+    - patterns:
+      - pattern: $ALIAS.disable
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.disable
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -1633,6 +2227,12 @@ rules:
     - pattern: UserManager.enable
     - pattern: $X._user_manager.enable
     - pattern: userManager.enable
+    - patterns:
+      - pattern: $ALIAS.enable
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.enable
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2521,6 +3121,12 @@ rules:
     - pattern: $X._plugin_info.attr_implementations
     - pattern: plugin_info.attr_implementations
     - pattern: plugin.attr_implementations
+    - patterns:
+      - pattern: $ALIAS.attr_implementations
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_implementations
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2544,6 +3150,12 @@ rules:
     - pattern: $X._plugin_info.attr_init
     - pattern: plugin_info.attr_init
     - pattern: plugin.attr_init
+    - patterns:
+      - pattern: $ALIAS.attr_init
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_init
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2710,6 +3322,12 @@ rules:
     - pattern: $X._plugin_info.attr_author
     - pattern: plugin_info.attr_author
     - pattern: plugin.attr_author
+    - patterns:
+      - pattern: $ALIAS.attr_author
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_author
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2732,6 +3350,12 @@ rules:
     - pattern: $X._plugin_info.attr_check
     - pattern: plugin_info.attr_check
     - pattern: plugin.attr_check
+    - patterns:
+      - pattern: $ALIAS.attr_check
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_check
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2754,6 +3378,12 @@ rules:
     - pattern: $X._plugin_info.attr_description
     - pattern: plugin_info.attr_description
     - pattern: plugin.attr_description
+    - patterns:
+      - pattern: $ALIAS.attr_description
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_description
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2776,6 +3406,12 @@ rules:
     - pattern: $X._plugin_info.attr_disable
     - pattern: plugin_info.attr_disable
     - pattern: plugin.attr_disable
+    - patterns:
+      - pattern: $ALIAS.attr_disable
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_disable
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2799,6 +3435,12 @@ rules:
     - pattern: $X._plugin_info.attr_disabling_discouraged
     - pattern: plugin_info.attr_disabling_discouraged
     - pattern: plugin.attr_disabling_discouraged
+    - patterns:
+      - pattern: $ALIAS.attr_disabling_discouraged
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_disabling_discouraged
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2822,6 +3464,12 @@ rules:
     - pattern: $X._plugin_info.attr_enable
     - pattern: plugin_info.attr_enable
     - pattern: plugin.attr_enable
+    - patterns:
+      - pattern: $ALIAS.attr_enable
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_enable
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2844,6 +3492,12 @@ rules:
     - pattern: $X._plugin_info.attr_helpers
     - pattern: plugin_info.attr_helpers
     - pattern: plugin.attr_helpers
+    - patterns:
+      - pattern: $ALIAS.attr_helpers
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_helpers
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2866,6 +3520,12 @@ rules:
     - pattern: $X._plugin_info.attr_hidden
     - pattern: plugin_info.attr_hidden
     - pattern: plugin.attr_hidden
+    - patterns:
+      - pattern: $ALIAS.attr_hidden
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_hidden
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2888,6 +3548,12 @@ rules:
     - pattern: $X._plugin_info.attr_hooks
     - pattern: plugin_info.attr_hooks
     - pattern: plugin.attr_hooks
+    - patterns:
+      - pattern: $ALIAS.attr_hooks
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_hooks
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2910,6 +3576,12 @@ rules:
     - pattern: $X._plugin_info.attr_implementation
     - pattern: plugin_info.attr_implementation
     - pattern: plugin.attr_implementation
+    - patterns:
+      - pattern: $ALIAS.attr_implementation
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_implementation
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2933,6 +3605,12 @@ rules:
     - pattern: $X._plugin_info.attr_license
     - pattern: plugin_info.attr_license
     - pattern: plugin.attr_license
+    - patterns:
+      - pattern: $ALIAS.attr_license
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_license
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2955,6 +3633,12 @@ rules:
     - pattern: $X._plugin_info.attr_load
     - pattern: plugin_info.attr_load
     - pattern: plugin.attr_load
+    - patterns:
+      - pattern: $ALIAS.attr_load
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_load
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2977,6 +3661,12 @@ rules:
     - pattern: $X._plugin_info.attr_name
     - pattern: plugin_info.attr_name
     - pattern: plugin.attr_name
+    - patterns:
+      - pattern: $ALIAS.attr_name
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_name
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2999,6 +3689,12 @@ rules:
     - pattern: $X._plugin_info.attr_pythoncompat
     - pattern: plugin_info.attr_pythoncompat
     - pattern: plugin.attr_pythoncompat
+    - patterns:
+      - pattern: $ALIAS.attr_pythoncompat
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_pythoncompat
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -3022,6 +3718,12 @@ rules:
     - pattern: $X._plugin_info.attr_unload
     - pattern: plugin_info.attr_unload
     - pattern: plugin.attr_unload
+    - patterns:
+      - pattern: $ALIAS.attr_unload
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_unload
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -3044,6 +3746,12 @@ rules:
     - pattern: $X._plugin_info.attr_url
     - pattern: plugin_info.attr_url
     - pattern: plugin.attr_url
+    - patterns:
+      - pattern: $ALIAS.attr_url
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_url
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -3066,6 +3774,12 @@ rules:
     - pattern: $X._plugin_info.attr_version
     - pattern: plugin_info.attr_version
     - pattern: plugin.attr_version
+    - patterns:
+      - pattern: $ALIAS.attr_version
+      - *variable_set_to_plugin_info
+    - patterns:
+      - pattern: self.$ATTRIBUTE.attr_version
+      - *attribute_set_to_plugin_info
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5685,6 +6399,18 @@ rules:
     - pattern: $X._printer._bedTemp
     - pattern: printer._bedTemp
     - pattern: $X._printer._comm._callback._bedTemp
+    - patterns:
+      - pattern: $ALIAS._bedTemp
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._bedTemp
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._bedTemp
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._bedTemp
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5709,6 +6435,18 @@ rules:
     - pattern: $X._printer._chamberTemp
     - pattern: printer._chamberTemp
     - pattern: $X._printer._comm._callback._chamberTemp
+    - patterns:
+      - pattern: $ALIAS._chamberTemp
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._chamberTemp
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._chamberTemp
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._chamberTemp
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5733,6 +6471,18 @@ rules:
     - pattern: $X._printer._logBacklog
     - pattern: printer._logBacklog
     - pattern: $X._printer._comm._callback._logBacklog
+    - patterns:
+      - pattern: $ALIAS._logBacklog
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._logBacklog
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._logBacklog
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._logBacklog
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5757,6 +6507,18 @@ rules:
     - pattern: $X._printer._messageBacklog
     - pattern: printer._messageBacklog
     - pattern: $X._printer._comm._callback._messageBacklog
+    - patterns:
+      - pattern: $ALIAS._messageBacklog
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._messageBacklog
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._messageBacklog
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._messageBacklog
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5781,6 +6543,18 @@ rules:
     - pattern: $X._printer._targetBedTemp
     - pattern: printer._targetBedTemp
     - pattern: $X._printer._comm._callback._targetBedTemp
+    - patterns:
+      - pattern: $ALIAS._targetBedTemp
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._targetBedTemp
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._targetBedTemp
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._targetBedTemp
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5805,6 +6579,18 @@ rules:
     - pattern: $X._printer._targetChamberTemp
     - pattern: printer._targetChamberTemp
     - pattern: $X._printer._comm._callback._targetChamberTemp
+    - patterns:
+      - pattern: $ALIAS._targetChamberTemp
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._targetChamberTemp
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._targetChamberTemp
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._targetChamberTemp
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5829,6 +6615,18 @@ rules:
     - pattern: $X._printer._targetTemp
     - pattern: printer._targetTemp
     - pattern: $X._printer._comm._callback._targetTemp
+    - patterns:
+      - pattern: $ALIAS._targetTemp
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._targetTemp
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._targetTemp
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._targetTemp
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5853,6 +6651,18 @@ rules:
     - pattern: $X._printer._temp
     - pattern: printer._temp
     - pattern: $X._printer._comm._callback._temp
+    - patterns:
+      - pattern: $ALIAS._temp
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._temp
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._temp
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._temp
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -5877,6 +6687,18 @@ rules:
     - pattern: $X._printer._tempBacklog
     - pattern: printer._tempBacklog
     - pattern: $X._printer._comm._callback._tempBacklog
+    - patterns:
+      - pattern: $ALIAS._tempBacklog
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._tempBacklog
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._tempBacklog
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._tempBacklog
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6224,6 +7046,12 @@ rules:
   - pattern-either:
     - pattern: ConnectivityChecker.log_change_report
     - pattern: $X._connectivity_checker.log_change_report
+    - patterns:
+      - pattern: $ALIAS.log_change_report
+      - *variable_set_to_connectivity_checker
+    - patterns:
+      - pattern: self.$ATTRIBUTE.log_change_report
+      - *attribute_set_to_connectivity_checker
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6263,6 +7091,12 @@ rules:
     - pattern: UserManager.createPasswordHash
     - pattern: $X._user_manager.createPasswordHash
     - pattern: userManager.createPasswordHash
+    - patterns:
+      - pattern: $ALIAS.createPasswordHash
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.createPasswordHash
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6305,6 +7139,18 @@ rules:
     - pattern: $X._printer._sdFilelistAvailable
     - pattern: printer._sdFilelistAvailable
     - pattern: $X._printer._comm._callback._sdFilelistAvailable
+    - patterns:
+      - pattern: $ALIAS._sdFilelistAvailable
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sdFilelistAvailable
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._sdFilelistAvailable
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sdFilelistAvailable
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6329,6 +7175,18 @@ rules:
     - pattern: $X._printer.add_marking
     - pattern: printer.add_marking
     - pattern: $X._printer._comm._callback.add_marking
+    - patterns:
+      - pattern: $ALIAS.add_marking
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_marking
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.add_marking
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.add_marking
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -8431,6 +9289,12 @@ rules:
   - pattern-either:
     - pattern: PluginSettings.get_plugin_data_folder
     - pattern: $X._settings.get_plugin_data_folder
+    - patterns:
+      - pattern: $ALIAS.get_plugin_data_folder
+      - *variable_set_to_settings
+    - patterns:
+      - pattern: self.$ATTRIBUTE.get_plugin_data_folder
+      - *attribute_set_to_settings
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -8455,6 +9319,12 @@ rules:
     - pattern: $X._plugin_manager._is_plugin_blacklisted
     - pattern: pluginManager._is_plugin_blacklisted
     - pattern: plugin_manager()._is_plugin_blacklisted
+    - patterns:
+      - pattern: $ALIAS._is_plugin_blacklisted
+      - *variable_set_to_plugin_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE._is_plugin_blacklisted
+      - *attribute_set_to_plugin_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -8479,6 +9349,12 @@ rules:
     - pattern: $X._plugin_manager._is_plugin_version_blacklisted
     - pattern: pluginManager._is_plugin_version_blacklisted
     - pattern: plugin_manager()._is_plugin_version_blacklisted
+    - patterns:
+      - pattern: $ALIAS._is_plugin_version_blacklisted
+      - *variable_set_to_plugin_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE._is_plugin_version_blacklisted
+      - *attribute_set_to_plugin_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -8502,6 +9378,12 @@ rules:
     - pattern: $X._plugin_manager.plugin_blacklist
     - pattern: pluginManager.plugin_blacklist
     - pattern: plugin_manager().plugin_blacklist
+    - patterns:
+      - pattern: $ALIAS.plugin_blacklist
+      - *variable_set_to_plugin_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.plugin_blacklist
+      - *attribute_set_to_plugin_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10573,6 +11455,12 @@ rules:
     - pattern: UserManager.addRolesToUser
     - pattern: $X._user_manager.addRolesToUser
     - pattern: userManager.addRolesToUser
+    - patterns:
+      - pattern: $ALIAS.addRolesToUser
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.addRolesToUser
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10594,6 +11482,12 @@ rules:
     - pattern: UserManager.addUser
     - pattern: $X._user_manager.addUser
     - pattern: userManager.addUser
+    - patterns:
+      - pattern: $ALIAS.addUser
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.addUser
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10616,6 +11510,12 @@ rules:
     - pattern: UserManager.changeUserActivation
     - pattern: $X._user_manager.changeUserActivation
     - pattern: userManager.changeUserActivation
+    - patterns:
+      - pattern: $ALIAS.changeUserActivation
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.changeUserActivation
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10639,6 +11539,12 @@ rules:
     - pattern: UserManager.changeUserPassword
     - pattern: $X._user_manager.changeUserPassword
     - pattern: userManager.changeUserPassword
+    - patterns:
+      - pattern: $ALIAS.changeUserPassword
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.changeUserPassword
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10662,6 +11568,12 @@ rules:
     - pattern: UserManager.changeUserRoles
     - pattern: $X._user_manager.changeUserRoles
     - pattern: userManager.changeUserRoles
+    - patterns:
+      - pattern: $ALIAS.changeUserRoles
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.changeUserRoles
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10684,6 +11596,12 @@ rules:
     - pattern: UserManager.changeUserSetting
     - pattern: $X._user_manager.changeUserSetting
     - pattern: userManager.changeUserSetting
+    - patterns:
+      - pattern: $ALIAS.changeUserSetting
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.changeUserSetting
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10707,6 +11625,12 @@ rules:
     - pattern: UserManager.changeUserSettings
     - pattern: $X._user_manager.changeUserSettings
     - pattern: userManager.changeUserSettings
+    - patterns:
+      - pattern: $ALIAS.changeUserSettings
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.changeUserSettings
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10730,6 +11654,12 @@ rules:
     - pattern: UserManager.checkPassword
     - pattern: $X._user_manager.checkPassword
     - pattern: userManager.checkPassword
+    - patterns:
+      - pattern: $ALIAS.checkPassword
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.checkPassword
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10751,6 +11681,12 @@ rules:
     - pattern: UserManager.findUser
     - pattern: $X._user_manager.findUser
     - pattern: userManager.findUser
+    - patterns:
+      - pattern: $ALIAS.findUser
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.findUser
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10773,6 +11709,12 @@ rules:
     - pattern: UserManager.getAllUserSettings
     - pattern: $X._user_manager.getAllUserSettings
     - pattern: userManager.getAllUserSettings
+    - patterns:
+      - pattern: $ALIAS.getAllUserSettings
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.getAllUserSettings
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10796,6 +11738,12 @@ rules:
     - pattern: UserManager.getAllUsers
     - pattern: $X._user_manager.getAllUsers
     - pattern: userManager.getAllUsers
+    - patterns:
+      - pattern: $ALIAS.getAllUsers
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.getAllUsers
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10818,6 +11766,12 @@ rules:
     - pattern: UserManager.getUserSetting
     - pattern: $X._user_manager.getUserSetting
     - pattern: userManager.getUserSetting
+    - patterns:
+      - pattern: $ALIAS.getUserSetting
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.getUserSetting
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10840,6 +11794,12 @@ rules:
     - pattern: UserManager.hasBeenCustomized
     - pattern: $X._user_manager.hasBeenCustomized
     - pattern: userManager.hasBeenCustomized
+    - patterns:
+      - pattern: $ALIAS.hasBeenCustomized
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.hasBeenCustomized
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10863,6 +11823,12 @@ rules:
     - pattern: UserManager.removeRolesFromUser
     - pattern: $X._user_manager.removeRolesFromUser
     - pattern: userManager.removeRolesFromUser
+    - patterns:
+      - pattern: $ALIAS.removeRolesFromUser
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.removeRolesFromUser
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10886,6 +11852,12 @@ rules:
     - pattern: UserManager.removeUser
     - pattern: $X._user_manager.removeUser
     - pattern: userManager.removeUser
+    - patterns:
+      - pattern: $ALIAS.removeUser
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.removeUser
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10994,6 +11966,12 @@ rules:
     - pattern: UserManager._migrate_roles_to_groups
     - pattern: $X._user_manager._migrate_roles_to_groups
     - pattern: userManager._migrate_roles_to_groups
+    - patterns:
+      - pattern: $ALIAS._migrate_roles_to_groups
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE._migrate_roles_to_groups
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11015,6 +11993,12 @@ rules:
     - pattern: UserManager.deleteApiKey
     - pattern: $X._user_manager.deleteApiKey
     - pattern: userManager.deleteApiKey
+    - patterns:
+      - pattern: $ALIAS.deleteApiKey
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.deleteApiKey
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11036,6 +12020,12 @@ rules:
     - pattern: UserManager.generateApiKey
     - pattern: $X._user_manager.generateApiKey
     - pattern: userManager.generateApiKey
+    - patterns:
+      - pattern: $ALIAS.generateApiKey
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.generateApiKey
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11060,6 +12050,18 @@ rules:
     - pattern: $X._printer._addLog
     - pattern: printer._addLog
     - pattern: $X._printer._comm._callback._addLog
+    - patterns:
+      - pattern: $ALIAS._addLog
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._addLog
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._addLog
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._addLog
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11084,6 +12086,18 @@ rules:
     - pattern: $X._printer._addMessage
     - pattern: printer._addMessage
     - pattern: $X._printer._comm._callback._addMessage
+    - patterns:
+      - pattern: $ALIAS._addMessage
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._addMessage
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._addMessage
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._addMessage
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11108,6 +12122,18 @@ rules:
     - pattern: $X._printer._addTemperatureData
     - pattern: printer._addTemperatureData
     - pattern: $X._printer._comm._callback._addTemperatureData
+    - patterns:
+      - pattern: $ALIAS._addTemperatureData
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._addTemperatureData
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._addTemperatureData
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._addTemperatureData
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11132,6 +12158,18 @@ rules:
     - pattern: $X._printer._add_sd_file
     - pattern: printer._add_sd_file
     - pattern: $X._printer._comm._callback._add_sd_file
+    - patterns:
+      - pattern: $ALIAS._add_sd_file
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._add_sd_file
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._add_sd_file
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._add_sd_file
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11156,6 +12194,18 @@ rules:
     - pattern: $X._printer._analysisQueue
     - pattern: printer._analysisQueue
     - pattern: $X._printer._comm._callback._analysisQueue
+    - patterns:
+      - pattern: $ALIAS._analysisQueue
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._analysisQueue
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._analysisQueue
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._analysisQueue
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11180,6 +12230,18 @@ rules:
     - pattern: $X._printer._blacklisted_data_hooks
     - pattern: printer._blacklisted_data_hooks
     - pattern: $X._printer._comm._callback._blacklisted_data_hooks
+    - patterns:
+      - pattern: $ALIAS._blacklisted_data_hooks
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._blacklisted_data_hooks
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._blacklisted_data_hooks
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._blacklisted_data_hooks
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11205,6 +12267,18 @@ rules:
     - pattern: $X._printer._currentZ
     - pattern: printer._currentZ
     - pattern: $X._printer._comm._callback._currentZ
+    - patterns:
+      - pattern: $ALIAS._currentZ
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._currentZ
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._currentZ
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._currentZ
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11229,6 +12303,18 @@ rules:
     - pattern: $X._printer._error_info
     - pattern: printer._error_info
     - pattern: $X._printer._comm._callback._error_info
+    - patterns:
+      - pattern: $ALIAS._error_info
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._error_info
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._error_info
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._error_info
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11253,6 +12339,18 @@ rules:
     - pattern: $X._printer._fileManager
     - pattern: printer._fileManager
     - pattern: $X._printer._comm._callback._fileManager
+    - patterns:
+      - pattern: $ALIAS._fileManager
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._fileManager
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._fileManager
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._fileManager
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11277,6 +12375,18 @@ rules:
     - pattern: $X._printer._firmware_info
     - pattern: printer._firmware_info
     - pattern: $X._printer._comm._callback._firmware_info
+    - patterns:
+      - pattern: $ALIAS._firmware_info
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._firmware_info
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._firmware_info
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._firmware_info
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11301,6 +12411,18 @@ rules:
     - pattern: $X._printer._getStateFlags
     - pattern: printer._getStateFlags
     - pattern: $X._printer._comm._callback._getStateFlags
+    - patterns:
+      - pattern: $ALIAS._getStateFlags
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._getStateFlags
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._getStateFlags
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._getStateFlags
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11325,6 +12447,18 @@ rules:
     - pattern: $X._printer._get_free_remote_name
     - pattern: printer._get_free_remote_name
     - pattern: $X._printer._comm._callback._get_free_remote_name
+    - patterns:
+      - pattern: $ALIAS._get_free_remote_name
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._get_free_remote_name
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._get_free_remote_name
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._get_free_remote_name
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11350,6 +12484,18 @@ rules:
     - pattern: $X._printer._posAfterSelect
     - pattern: printer._posAfterSelect
     - pattern: $X._printer._comm._callback._posAfterSelect
+    - patterns:
+      - pattern: $ALIAS._posAfterSelect
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._posAfterSelect
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._posAfterSelect
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._posAfterSelect
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11374,6 +12520,18 @@ rules:
     - pattern: $X._printer._printAfterSelect
     - pattern: printer._printAfterSelect
     - pattern: $X._printer._comm._callback._printAfterSelect
+    - patterns:
+      - pattern: $ALIAS._printAfterSelect
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._printAfterSelect
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._printAfterSelect
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._printAfterSelect
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11398,6 +12556,18 @@ rules:
     - pattern: $X._printer._printerProfileManager
     - pattern: printer._printerProfileManager
     - pattern: $X._printer._comm._callback._printerProfileManager
+    - patterns:
+      - pattern: $ALIAS._printerProfileManager
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._printerProfileManager
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._printerProfileManager
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._printerProfileManager
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11424,6 +12594,18 @@ rules:
     - pattern: $X._printer._reportPrintProgressToPlugins
     - pattern: printer._reportPrintProgressToPlugins
     - pattern: $X._printer._comm._callback._reportPrintProgressToPlugins
+    - patterns:
+      - pattern: $ALIAS._reportPrintProgressToPlugins
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._reportPrintProgressToPlugins
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._reportPrintProgressToPlugins
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._reportPrintProgressToPlugins
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11449,6 +12631,18 @@ rules:
     - pattern: $X._printer._selectedFileMutex
     - pattern: printer._selectedFileMutex
     - pattern: $X._printer._comm._callback._selectedFileMutex
+    - patterns:
+      - pattern: $ALIAS._selectedFileMutex
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._selectedFileMutex
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._selectedFileMutex
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._selectedFileMutex
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11473,6 +12667,18 @@ rules:
     - pattern: $X._printer._sendAddLogCallbacks
     - pattern: printer._sendAddLogCallbacks
     - pattern: $X._printer._comm._callback._sendAddLogCallbacks
+    - patterns:
+      - pattern: $ALIAS._sendAddLogCallbacks
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendAddLogCallbacks
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._sendAddLogCallbacks
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendAddLogCallbacks
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11497,6 +12703,18 @@ rules:
     - pattern: $X._printer._sendAddMessageCallbacks
     - pattern: printer._sendAddMessageCallbacks
     - pattern: $X._printer._comm._callback._sendAddMessageCallbacks
+    - patterns:
+      - pattern: $ALIAS._sendAddMessageCallbacks
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendAddMessageCallbacks
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._sendAddMessageCallbacks
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendAddMessageCallbacks
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11523,6 +12741,18 @@ rules:
     - pattern: $X._printer._sendAddTemperatureCallbacks
     - pattern: printer._sendAddTemperatureCallbacks
     - pattern: $X._printer._comm._callback._sendAddTemperatureCallbacks
+    - patterns:
+      - pattern: $ALIAS._sendAddTemperatureCallbacks
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendAddTemperatureCallbacks
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._sendAddTemperatureCallbacks
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendAddTemperatureCallbacks
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11548,6 +12778,18 @@ rules:
     - pattern: $X._printer._sendCurrentDataCallbacks
     - pattern: printer._sendCurrentDataCallbacks
     - pattern: $X._printer._comm._callback._sendCurrentDataCallbacks
+    - patterns:
+      - pattern: $ALIAS._sendCurrentDataCallbacks
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendCurrentDataCallbacks
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._sendCurrentDataCallbacks
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendCurrentDataCallbacks
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11573,6 +12815,18 @@ rules:
     - pattern: $X._printer._sendInitialStateUpdate
     - pattern: printer._sendInitialStateUpdate
     - pattern: $X._printer._comm._callback._sendInitialStateUpdate
+    - patterns:
+      - pattern: $ALIAS._sendInitialStateUpdate
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendInitialStateUpdate
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._sendInitialStateUpdate
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendInitialStateUpdate
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11598,6 +12852,18 @@ rules:
     - pattern: $X._printer._setCurrentZ
     - pattern: printer._setCurrentZ
     - pattern: $X._printer._comm._callback._setCurrentZ
+    - patterns:
+      - pattern: $ALIAS._setCurrentZ
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setCurrentZ
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._setCurrentZ
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setCurrentZ
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11622,6 +12888,18 @@ rules:
     - pattern: $X._printer._setJobData
     - pattern: printer._setJobData
     - pattern: $X._printer._comm._callback._setJobData
+    - patterns:
+      - pattern: $ALIAS._setJobData
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setJobData
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._setJobData
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setJobData
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11646,6 +12924,18 @@ rules:
     - pattern: $X._printer._setOffsets
     - pattern: printer._setOffsets
     - pattern: $X._printer._comm._callback._setOffsets
+    - patterns:
+      - pattern: $ALIAS._setOffsets
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setOffsets
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._setOffsets
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setOffsets
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11670,6 +12960,18 @@ rules:
     - pattern: $X._printer._setState
     - pattern: printer._setState
     - pattern: $X._printer._comm._callback._setState
+    - patterns:
+      - pattern: $ALIAS._setState
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setState
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._setState
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._setState
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11694,6 +12996,18 @@ rules:
     - pattern: $X._printer._updateJobUser
     - pattern: printer._updateJobUser
     - pattern: $X._printer._comm._callback._updateJobUser
+    - patterns:
+      - pattern: $ALIAS._updateJobUser
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateJobUser
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._updateJobUser
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateJobUser
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11718,6 +13032,18 @@ rules:
     - pattern: $X._printer._updateProgressData
     - pattern: printer._updateProgressData
     - pattern: $X._printer._comm._callback._updateProgressData
+    - patterns:
+      - pattern: $ALIAS._updateProgressData
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateProgressData
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._updateProgressData
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateProgressData
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11742,6 +13068,18 @@ rules:
     - pattern: $X._printer._updateProgressDataCallback
     - pattern: printer._updateProgressDataCallback
     - pattern: $X._printer._comm._callback._updateProgressDataCallback
+    - patterns:
+      - pattern: $ALIAS._updateProgressDataCallback
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateProgressDataCallback
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._updateProgressDataCallback
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateProgressDataCallback
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11767,6 +13105,18 @@ rules:
     - pattern: $X._printer._updateResendDataCallback
     - pattern: printer._updateResendDataCallback
     - pattern: $X._printer._comm._callback._updateResendDataCallback
+    - patterns:
+      - pattern: $ALIAS._updateResendDataCallback
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateResendDataCallback
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._updateResendDataCallback
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._updateResendDataCallback
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11792,6 +13142,18 @@ rules:
     - pattern: $X._printer._validateJob
     - pattern: printer._validateJob
     - pattern: $X._printer._comm._callback._validateJob
+    - patterns:
+      - pattern: $ALIAS._validateJob
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE._validateJob
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS._validateJob
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE._validateJob
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11816,6 +13178,18 @@ rules:
     - pattern: $X._printer.getTransport
     - pattern: printer.getTransport
     - pattern: $X._printer._comm._callback.getTransport
+    - patterns:
+      - pattern: $ALIAS.getTransport
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.getTransport
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.getTransport
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.getTransport
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11840,6 +13214,18 @@ rules:
     - pattern: $X._printer.on_comm_error
     - pattern: printer.on_comm_error
     - pattern: $X._printer._comm._callback.on_comm_error
+    - patterns:
+      - pattern: $ALIAS.on_comm_error
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_error
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_error
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_error
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11864,6 +13250,18 @@ rules:
     - pattern: $X._printer.on_comm_file_selected
     - pattern: printer.on_comm_file_selected
     - pattern: $X._printer._comm._callback.on_comm_file_selected
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_selected
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_selected
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_selected
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_selected
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11889,6 +13287,18 @@ rules:
     - pattern: $X._printer.on_comm_file_transfer_done
     - pattern: printer.on_comm_file_transfer_done
     - pattern: $X._printer._comm._callback.on_comm_file_transfer_done
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_transfer_done
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_done
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_transfer_done
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_done
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11915,6 +13325,18 @@ rules:
     - pattern: $X._printer.on_comm_file_transfer_failed
     - pattern: printer.on_comm_file_transfer_failed
     - pattern: $X._printer._comm._callback.on_comm_file_transfer_failed
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_transfer_failed
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_failed
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_transfer_failed
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_failed
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11941,6 +13363,18 @@ rules:
     - pattern: $X._printer.on_comm_file_transfer_started
     - pattern: printer.on_comm_file_transfer_started
     - pattern: $X._printer._comm._callback.on_comm_file_transfer_started
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_transfer_started
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_started
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_file_transfer_started
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_file_transfer_started
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11966,6 +13400,18 @@ rules:
     - pattern: $X._printer.on_comm_firmware_info
     - pattern: printer.on_comm_firmware_info
     - pattern: $X._printer._comm._callback.on_comm_firmware_info
+    - patterns:
+      - pattern: $ALIAS.on_comm_firmware_info
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_firmware_info
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_firmware_info
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_firmware_info
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -11991,6 +13437,18 @@ rules:
     - pattern: $X._printer.on_comm_force_disconnect
     - pattern: printer.on_comm_force_disconnect
     - pattern: $X._printer._comm._callback.on_comm_force_disconnect
+    - patterns:
+      - pattern: $ALIAS.on_comm_force_disconnect
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_force_disconnect
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_force_disconnect
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_force_disconnect
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12016,6 +13474,18 @@ rules:
     - pattern: $X._printer.on_comm_log
     - pattern: printer.on_comm_log
     - pattern: $X._printer._comm._callback.on_comm_log
+    - patterns:
+      - pattern: $ALIAS.on_comm_log
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_log
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_log
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_log
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12040,6 +13510,18 @@ rules:
     - pattern: $X._printer.on_comm_message
     - pattern: printer.on_comm_message
     - pattern: $X._printer._comm._callback.on_comm_message
+    - patterns:
+      - pattern: $ALIAS.on_comm_message
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_message
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_message
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_message
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12064,6 +13546,18 @@ rules:
     - pattern: $X._printer.on_comm_position_update
     - pattern: printer.on_comm_position_update
     - pattern: $X._printer._comm._callback.on_comm_position_update
+    - patterns:
+      - pattern: $ALIAS.on_comm_position_update
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_position_update
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_position_update
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_position_update
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12089,6 +13583,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_cancelled
     - pattern: printer.on_comm_print_job_cancelled
     - pattern: $X._printer._comm._callback.on_comm_print_job_cancelled
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_cancelled
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelled
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_cancelled
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelled
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12115,6 +13621,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_cancelling
     - pattern: printer.on_comm_print_job_cancelling
     - pattern: $X._printer._comm._callback.on_comm_print_job_cancelling
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_cancelling
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelling
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_cancelling
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_cancelling
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12140,6 +13658,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_done
     - pattern: printer.on_comm_print_job_done
     - pattern: $X._printer._comm._callback.on_comm_print_job_done
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_done
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_done
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_done
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_done
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12165,6 +13695,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_paused
     - pattern: printer.on_comm_print_job_paused
     - pattern: $X._printer._comm._callback.on_comm_print_job_paused
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_paused
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_paused
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_paused
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_paused
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12190,6 +13732,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_resumed
     - pattern: printer.on_comm_print_job_resumed
     - pattern: $X._printer._comm._callback.on_comm_print_job_resumed
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_resumed
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_resumed
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_resumed
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_resumed
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12215,6 +13769,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_started
     - pattern: printer.on_comm_print_job_started
     - pattern: $X._printer._comm._callback.on_comm_print_job_started
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_started
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_started
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_started
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_started
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12240,6 +13806,18 @@ rules:
     - pattern: $X._printer.on_comm_progress
     - pattern: printer.on_comm_progress
     - pattern: $X._printer._comm._callback.on_comm_progress
+    - patterns:
+      - pattern: $ALIAS.on_comm_progress
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_progress
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_progress
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_progress
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12264,6 +13842,18 @@ rules:
     - pattern: $X._printer.on_comm_record_fileposition
     - pattern: printer.on_comm_record_fileposition
     - pattern: $X._printer._comm._callback.on_comm_record_fileposition
+    - patterns:
+      - pattern: $ALIAS.on_comm_record_fileposition
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_record_fileposition
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_record_fileposition
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_record_fileposition
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12289,6 +13879,18 @@ rules:
     - pattern: $X._printer.on_comm_sd_files
     - pattern: printer.on_comm_sd_files
     - pattern: $X._printer._comm._callback.on_comm_sd_files
+    - patterns:
+      - pattern: $ALIAS.on_comm_sd_files
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_sd_files
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_sd_files
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_sd_files
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12313,6 +13915,18 @@ rules:
     - pattern: $X._printer.on_comm_sd_state_change
     - pattern: printer.on_comm_sd_state_change
     - pattern: $X._printer._comm._callback.on_comm_sd_state_change
+    - patterns:
+      - pattern: $ALIAS.on_comm_sd_state_change
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_sd_state_change
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_sd_state_change
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_sd_state_change
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12338,6 +13952,18 @@ rules:
     - pattern: $X._printer.on_comm_state_change
     - pattern: printer.on_comm_state_change
     - pattern: $X._printer._comm._callback.on_comm_state_change
+    - patterns:
+      - pattern: $ALIAS.on_comm_state_change
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_state_change
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_state_change
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_state_change
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12362,6 +13988,18 @@ rules:
     - pattern: $X._printer.on_comm_temperature_update
     - pattern: printer.on_comm_temperature_update
     - pattern: $X._printer._comm._callback.on_comm_temperature_update
+    - patterns:
+      - pattern: $ALIAS.on_comm_temperature_update
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_temperature_update
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_temperature_update
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_temperature_update
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12387,6 +14025,18 @@ rules:
     - pattern: $X._printer.on_comm_z_change
     - pattern: printer.on_comm_z_change
     - pattern: $X._printer._comm._callback.on_comm_z_change
+    - patterns:
+      - pattern: $ALIAS.on_comm_z_change
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_z_change
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_z_change
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_z_change
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12481,6 +14131,18 @@ rules:
     - pattern: $X._printer.on_comm_print_job_failed
     - pattern: printer.on_comm_print_job_failed
     - pattern: $X._printer._comm._callback.on_comm_print_job_failed
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_failed
+      - *variable_set_to_printer
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_failed
+      - *attribute_set_to_printer
+    - patterns:
+      - pattern: $ALIAS.on_comm_print_job_failed
+      - *variable_set_to_printer_comm_callback
+    - patterns:
+      - pattern: self.$ATTRIBUTE.on_comm_print_job_failed
+      - *attribute_set_to_printer_comm_callback
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -12784,6 +14446,12 @@ rules:
     - pattern: UserManager.api_user_factory
     - pattern: $X._user_manager.api_user_factory
     - pattern: userManager.api_user_factory
+    - patterns:
+      - pattern: $ALIAS.api_user_factory
+      - *variable_set_to_user_manager
+    - patterns:
+      - pattern: self.$ATTRIBUTE.api_user_factory
+      - *attribute_set_to_user_manager
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
