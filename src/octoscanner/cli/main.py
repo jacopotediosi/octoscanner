@@ -67,13 +67,13 @@ def main(argv: list[str] | None = None) -> None:
     download_plugins.add_argument(
         "identifiers",
         nargs="+",
-        help="Plugin identifier(s) to download, or 'all' to download every plugin",
+        help='Plugin identifier(s) to download, or "all" to download every plugin',
     )
     download_plugins.add_argument(
         "--author",
         default=None,
         metavar="NAME",
-        help="Download only the plugins by this author (e.g. all --author 'jneilliii')",
+        help='Download only the plugins by this author (e.g. all --author "jneilliii")',
     )
     download_plugins.add_argument(
         "--subfolder",
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> None:
         metavar="NAME",
         help=(
             f"Optional subfolder name under {PLUGINS_SRC_DIR} to store the downloads "
-            f"(e.g. '{datetime.now().astimezone().date().isoformat()}')"
+            f'(e.g. "{datetime.now().astimezone().date().isoformat()}")'
         ),
     )
     download_plugins.add_argument(
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> None:
     generate_parser.add_argument(
         "versions",
         nargs="+",
-        help="OctoPrint versions to analyze (e.g. 1.11.7 2.0.0), or 'all' for every downloaded version",
+        help='OctoPrint versions to analyze (e.g. 1.11.7 2.0.0), or "all" for every downloaded version',
     )
     generate_parser.add_argument(
         "--save",
@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
         action="append",
         default=[],
         metavar="PATTERN",
-        help="Skip files matching this pattern (e.g. --exclude '*.pyc' --exclude 'tests/')",
+        help='Skip files matching this pattern (e.g. --exclude "*.pyc" --exclude "tests/")',
     )
     scan_parser.add_argument(
         "--no-git-ignore",
