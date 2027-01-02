@@ -49,10 +49,9 @@ def _member_patterns(
     """
     call = "" if arguments is None else f"({arguments})"
 
-    # Match a constructor through every receiver of its class, each a possible target of an instantiation
-    if (constructor_class := breakage.constructor_class) is not None:
-        receivers = receivers_map.get(constructor_class, [constructor_class])
-        return [{"pattern": f"{receiver}{call}"} for receiver in receivers]
+    # Match a constructor through the name of its class
+    if breakage.constructor_class is not None:
+        return [{"pattern": f"{breakage.constructor_class}{call}"}]
 
     # Match a class member through every receiver of its class
     if breakage.class_name:

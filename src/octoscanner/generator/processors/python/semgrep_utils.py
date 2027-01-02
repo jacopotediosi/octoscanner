@@ -428,11 +428,21 @@ def _member_check_patterns(checked: str, tried_and_fallback: list[tuple[str, str
     return [
         # Where the object has the member
         {"pattern-inside": f'if <... hasattr({checked}, "$NAME") ...>:\n    ...\n'},
+        {"pattern-inside": f'if <... getattr({checked}, "$NAME", $DEFAULT) ...>:\n    ...\n'},
         # Where the object doesn't have something else, e.g. a newer member
         {
             "pattern-inside": {
                 "patterns": [
-                    {"pattern": f"if hasattr({checked}, ...):\n    ...\nelse:\n    $...BODY\n"},
+                    pattern_either(
+                        [
+                            {"pattern": f"if {check}:\n    ...\nelse:\n    $...BODY\n"}
+                            for check in (
+                                f"hasattr({checked}, ...)",
+                                f"getattr({checked}, $OTHER_NAME, $DEFAULT)",
+                                f"getattr({checked}, $OTHER_NAME, $DEFAULT) is not None",
+                            )
+                        ],
+                    ),
                     {"focus-metavariable": "$...BODY"},
                 ],
             },

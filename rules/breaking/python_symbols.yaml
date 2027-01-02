@@ -70,13 +70,27 @@ _exclude_checked_members: &exclude_checked_members
       - pattern-inside: |
           if <... hasattr($OBJECT, "$NAME") ...>:
               ...
+      - pattern-inside: |
+          if <... getattr($OBJECT, "$NAME", $DEFAULT) ...>:
+              ...
       - pattern-inside:
           patterns:
-          - pattern: |
-              if hasattr($OBJECT, ...):
-                  ...
-              else:
-                  $...BODY
+          - pattern-either:
+            - pattern: |
+                if hasattr($OBJECT, ...):
+                    ...
+                else:
+                    $...BODY
+            - pattern: |
+                if getattr($OBJECT, $OTHER_NAME, $DEFAULT):
+                    ...
+                else:
+                    $...BODY
+            - pattern: |
+                if getattr($OBJECT, $OTHER_NAME, $DEFAULT) is not None:
+                    ...
+                else:
+                    $...BODY
           - focus-metavariable: $...BODY
       - patterns:
         - pattern-inside:
@@ -133,13 +147,27 @@ _exclude_checked_members: &exclude_checked_members
           - pattern-inside: |
               if <... hasattr($SAME_OBJECT, "$NAME") ...>:
                   ...
+          - pattern-inside: |
+              if <... getattr($SAME_OBJECT, "$NAME", $DEFAULT) ...>:
+                  ...
           - pattern-inside:
               patterns:
-              - pattern: |
-                  if hasattr($SAME_OBJECT, ...):
-                      ...
-                  else:
-                      $...BODY
+              - pattern-either:
+                - pattern: |
+                    if hasattr($SAME_OBJECT, ...):
+                        ...
+                    else:
+                        $...BODY
+                - pattern: |
+                    if getattr($SAME_OBJECT, $OTHER_NAME, $DEFAULT):
+                        ...
+                    else:
+                        $...BODY
+                - pattern: |
+                    if getattr($SAME_OBJECT, $OTHER_NAME, $DEFAULT) is not None:
+                        ...
+                    else:
+                        $...BODY
               - focus-metavariable: $...BODY
           - patterns:
             - pattern-inside:
@@ -297,6 +325,75 @@ _exclude_import_fallbacks: &exclude_import_fallbacks
             regex: octoprint\b
         - metavariable-comparison:
             comparison: str($NEW_NAME) == str($OLD_NAME)
+
+_variable_set_to_comm: &variable_set_to_comm
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._comm
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._comm)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._comm
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._comm)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                             # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                    # not `None`
+            (?! [\w.()]+ \. _comm $ )                         # nor `_comm` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _comm \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_comm: &attribute_set_to_comm
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._comm
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._comm)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                             # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                    # not `None`
+            (?! [\w.()]+ \. _comm $ )                         # nor `_comm` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _comm \) $ )  # nor the same in a `cast()`
 
 _variable_set_to_user_manager: &variable_set_to_user_manager
   patterns:
@@ -2072,7 +2169,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom.STATE_DETECT_BAUDRATE
+  - pattern-either:
+    - pattern: comm.STATE_DETECT_BAUDRATE
+    - pattern: comm_instance.STATE_DETECT_BAUDRATE
+    - pattern: $X._comm.STATE_DETECT_BAUDRATE
+    - patterns:
+      - pattern: $ALIAS.STATE_DETECT_BAUDRATE
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE.STATE_DETECT_BAUDRATE
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2089,7 +2195,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._baudrateDetectList
+  - pattern-either:
+    - pattern: comm._baudrateDetectList
+    - pattern: comm_instance._baudrateDetectList
+    - pattern: $X._comm._baudrateDetectList
+    - patterns:
+      - pattern: $ALIAS._baudrateDetectList
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._baudrateDetectList
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2106,7 +2221,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._baudrateDetectRetry
+  - pattern-either:
+    - pattern: comm._baudrateDetectRetry
+    - pattern: comm_instance._baudrateDetectRetry
+    - pattern: $X._comm._baudrateDetectRetry
+    - patterns:
+      - pattern: $ALIAS._baudrateDetectRetry
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._baudrateDetectRetry
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2123,7 +2247,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._detect_port
+  - pattern-either:
+    - pattern: comm._detect_port
+    - pattern: comm_instance._detect_port
+    - pattern: $X._comm._detect_port
+    - patterns:
+      - pattern: $ALIAS._detect_port
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._detect_port
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2140,7 +2273,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._openSerial
+  - pattern-either:
+    - pattern: comm._openSerial
+    - pattern: comm_instance._openSerial
+    - pattern: $X._comm._openSerial
+    - patterns:
+      - pattern: $ALIAS._openSerial
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._openSerial
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -2157,7 +2299,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._perform_baudrate_detection_step
+  - pattern-either:
+    - pattern: comm._perform_baudrate_detection_step
+    - pattern: comm_instance._perform_baudrate_detection_step
+    - pattern: $X._comm._perform_baudrate_detection_step
+    - patterns:
+      - pattern: $ALIAS._perform_baudrate_detection_step
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._perform_baudrate_detection_step
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -6968,7 +7119,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._sdFilesMap
+  - pattern-either:
+    - pattern: comm._sdFilesMap
+    - pattern: comm_instance._sdFilesMap
+    - pattern: $X._comm._sdFilesMap
+    - patterns:
+      - pattern: $ALIAS._sdFilesMap
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sdFilesMap
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -8119,7 +8279,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._knownInvalidTools
+  - pattern-either:
+    - pattern: comm._knownInvalidTools
+    - pattern: comm_instance._knownInvalidTools
+    - pattern: $X._comm._knownInvalidTools
+    - patterns:
+      - pattern: $ALIAS._knownInvalidTools
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._knownInvalidTools
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10677,7 +10846,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._alwaysSendChecksum
+  - pattern-either:
+    - pattern: comm._alwaysSendChecksum
+    - pattern: comm_instance._alwaysSendChecksum
+    - pattern: $X._comm._alwaysSendChecksum
+    - patterns:
+      - pattern: $ALIAS._alwaysSendChecksum
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._alwaysSendChecksum
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10694,7 +10872,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._disconnect_on_errors
+  - pattern-either:
+    - pattern: comm._disconnect_on_errors
+    - pattern: comm_instance._disconnect_on_errors
+    - pattern: $X._comm._disconnect_on_errors
+    - patterns:
+      - pattern: $ALIAS._disconnect_on_errors
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._disconnect_on_errors
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10711,7 +10898,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._error_faqs
+  - pattern-either:
+    - pattern: comm._error_faqs
+    - pattern: comm_instance._error_faqs
+    - pattern: $X._comm._error_faqs
+    - patterns:
+      - pattern: $ALIAS._error_faqs
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._error_faqs
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10727,7 +10923,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._get_free_remote_name
+  - pattern-either:
+    - pattern: comm._get_free_remote_name
+    - pattern: comm_instance._get_free_remote_name
+    - pattern: $X._comm._get_free_remote_name
+    - patterns:
+      - pattern: $ALIAS._get_free_remote_name
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._get_free_remote_name
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10744,7 +10949,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._ignore_errors
+  - pattern-either:
+    - pattern: comm._ignore_errors
+    - pattern: comm_instance._ignore_errors
+    - pattern: $X._comm._ignore_errors
+    - patterns:
+      - pattern: $ALIAS._ignore_errors
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._ignore_errors
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10761,7 +10975,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._neverSendChecksum
+  - pattern-either:
+    - pattern: comm._neverSendChecksum
+    - pattern: comm_instance._neverSendChecksum
+    - pattern: $X._comm._neverSendChecksum
+    - patterns:
+      - pattern: $ALIAS._neverSendChecksum
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._neverSendChecksum
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10778,7 +11001,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._pluginManager
+  - pattern-either:
+    - pattern: comm._pluginManager
+    - pattern: comm_instance._pluginManager
+    - pattern: $X._comm._pluginManager
+    - patterns:
+      - pattern: $ALIAS._pluginManager
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._pluginManager
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10795,7 +11027,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._printerProfileManager
+  - pattern-either:
+    - pattern: comm._printerProfileManager
+    - pattern: comm_instance._printerProfileManager
+    - pattern: $X._comm._printerProfileManager
+    - patterns:
+      - pattern: $ALIAS._printerProfileManager
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._printerProfileManager
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10813,7 +11054,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._sendChecksumWithUnknownCommands
+  - pattern-either:
+    - pattern: comm._sendChecksumWithUnknownCommands
+    - pattern: comm_instance._sendChecksumWithUnknownCommands
+    - pattern: $X._comm._sendChecksumWithUnknownCommands
+    - patterns:
+      - pattern: $ALIAS._sendChecksumWithUnknownCommands
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._sendChecksumWithUnknownCommands
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10830,7 +11080,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._serialLogger
+  - pattern-either:
+    - pattern: comm._serialLogger
+    - pattern: comm_instance._serialLogger
+    - pattern: $X._comm._serialLogger
+    - patterns:
+      - pattern: $ALIAS._serialLogger
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._serialLogger
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:
@@ -10847,7 +11106,16 @@ rules:
   - python
   severity: CRITICAL
   patterns:
-  - pattern: MachineCom._unknownCommandsNeedAck
+  - pattern-either:
+    - pattern: comm._unknownCommandsNeedAck
+    - pattern: comm_instance._unknownCommandsNeedAck
+    - pattern: $X._comm._unknownCommandsNeedAck
+    - patterns:
+      - pattern: $ALIAS._unknownCommandsNeedAck
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE._unknownCommandsNeedAck
+      - *attribute_set_to_comm
   - *exclude_code_for_older_versions
   - *exclude_checked_members
   metadata:

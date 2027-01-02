@@ -61,6 +61,7 @@ _EXTRA_RECEIVERS = {
     "PluginManager": ["pluginManager", "plugin_manager()"],
     "PrinterProfileManager": ["printerProfileManager"],
     "PrinterInterface": ["printer"],
+    "MachineCom": ["comm", "comm_instance", "_comm"],
     "MachineComPrintCallback": ["_callback"],
     "PluginInfo": ["plugin_info", "plugin"],
     "Settings": ["settings()"],

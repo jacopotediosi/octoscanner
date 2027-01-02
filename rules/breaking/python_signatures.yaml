@@ -338,6 +338,75 @@ _attribute_set_to_printer: &attribute_set_to_printer
             (?! [\w.()]+ \. _printer $ )                         # nor `_printer` of an object
             (?! [\w.]* \b cast \( [^,]+ , .* \. _printer \) $ )  # nor the same in a `cast()`
 
+_variable_set_to_comm: &variable_set_to_comm
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          $ALIAS = $X._comm
+          ...
+      - pattern: |
+          $ALIAS = typing.cast($TYPE, $X._comm)
+          ...
+  - pattern-not-inside:
+      patterns:
+      - pattern-either:
+        - pattern: |
+            $ALIAS = $X._comm
+            ...
+            $ALIAS = $OTHER
+            ...
+        - pattern: |
+            $ALIAS = typing.cast($TYPE, $X._comm)
+            ...
+            $ALIAS = $OTHER
+            ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                             # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                    # not `None`
+            (?! [\w.()]+ \. _comm $ )                         # nor `_comm` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _comm \) $ )  # nor the same in a `cast()`
+
+_attribute_set_to_comm: &attribute_set_to_comm
+  patterns:
+  - pattern-inside:
+      pattern-either:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $X._comm
+                  ...
+              ...
+      - pattern: |
+          class $CLASS:
+              ...
+              def $FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = typing.cast($TYPE, $X._comm)
+                  ...
+              ...
+  - pattern-not-inside:
+      patterns:
+      - pattern: |
+          class $CLASS:
+              ...
+              def $OTHER_FUNCTION(...):
+                  ...
+                  self.$ATTRIBUTE = $OTHER
+                  ...
+              ...
+      - metavariable-regex:
+          metavariable: $OTHER
+          regex: |-
+            (?sx)                                             # s: `.` also matches newlines, x: ignore spaces and `#` comments
+            ^ (?! None $ )                                    # not `None`
+            (?! [\w.()]+ \. _comm $ )                         # nor `_comm` of an object
+            (?! [\w.]* \b cast \( [^,]+ , .* \. _comm \) $ )  # nor the same in a `cast()`
+
 rules:
 - id: BRK-PY-SIG-0001
   message: Since OctoPrint 1.5.0, `octoprint.server.util.flask.collect_core_assets`
@@ -1885,11 +1954,7 @@ rules:
   - python
   severity: HIGH
   patterns:
-  - pattern-either:
-    - pattern: PluginManager(..., plugin_blacklist=$V, ...)
-    - pattern: _plugin_manager(..., plugin_blacklist=$V, ...)
-    - pattern: pluginManager(..., plugin_blacklist=$V, ...)
-    - pattern: plugin_manager()(..., plugin_blacklist=$V, ...)
+  - pattern: PluginManager(..., plugin_blacklist=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2190,12 +2255,7 @@ rules:
   - python
   severity: HIGH
   patterns:
-  - pattern-either:
-    - pattern: Printer(..., analysisQueue=$V, ...)
-    - pattern: PrinterInterface(..., analysisQueue=$V, ...)
-    - pattern: PrinterMixin(..., analysisQueue=$V, ...)
-    - pattern: _printer(..., analysisQueue=$V, ...)
-    - pattern: printer(..., analysisQueue=$V, ...)
+  - pattern: Printer(..., analysisQueue=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2213,12 +2273,7 @@ rules:
   - python
   severity: HIGH
   patterns:
-  - pattern-either:
-    - pattern: Printer(..., fileManager=$V, ...)
-    - pattern: PrinterInterface(..., fileManager=$V, ...)
-    - pattern: PrinterMixin(..., fileManager=$V, ...)
-    - pattern: _printer(..., fileManager=$V, ...)
-    - pattern: printer(..., fileManager=$V, ...)
+  - pattern: Printer(..., fileManager=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2236,12 +2291,7 @@ rules:
   - python
   severity: HIGH
   patterns:
-  - pattern-either:
-    - pattern: Printer(..., printerProfileManager=$V, ...)
-    - pattern: PrinterInterface(..., printerProfileManager=$V, ...)
-    - pattern: PrinterMixin(..., printerProfileManager=$V, ...)
-    - pattern: _printer(..., printerProfileManager=$V, ...)
-    - pattern: printer(..., printerProfileManager=$V, ...)
+  - pattern: Printer(..., printerProfileManager=$V, ...)
   - *exclude_code_for_older_versions
   metadata:
     type: breaking
@@ -2786,3 +2836,84 @@ rules:
     _parameter: request
     _position: 0
     _ref: octoprint.server.util.get_user_for_authorization_header
+- id: BRK-PY-SIG-0119
+  message: Since OctoPrint 1.9.0, `octoprint.util.comm.MachineCom.startFileTransfer`
+    no longer accepts the keyword argument `localFilename`.
+  languages:
+  - python
+  severity: HIGH
+  patterns:
+  - pattern-either:
+    - pattern: comm.startFileTransfer(..., localFilename=$V, ...)
+    - pattern: comm_instance.startFileTransfer(..., localFilename=$V, ...)
+    - pattern: $X._comm.startFileTransfer(..., localFilename=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.startFileTransfer(..., localFilename=$V, ...)
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE.startFileTransfer(..., localFilename=$V, ...)
+      - *attribute_set_to_comm
+  - *exclude_code_for_older_versions
+  metadata:
+    type: breaking
+    since: 1.9.0
+    suggestion: Update the call to `octoprint.util.comm.MachineCom.startFileTransfer`
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
+    _kind: keyword_rejected
+    _parameter: localFilename
+    _ref: octoprint.util.comm.MachineCom.startFileTransfer
+- id: BRK-PY-SIG-0120
+  message: Since OctoPrint 1.9.0, `octoprint.util.comm.MachineCom.startFileTransfer`
+    no longer accepts the keyword argument `remoteFilename`.
+  languages:
+  - python
+  severity: HIGH
+  patterns:
+  - pattern-either:
+    - pattern: comm.startFileTransfer(..., remoteFilename=$V, ...)
+    - pattern: comm_instance.startFileTransfer(..., remoteFilename=$V, ...)
+    - pattern: $X._comm.startFileTransfer(..., remoteFilename=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.startFileTransfer(..., remoteFilename=$V, ...)
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE.startFileTransfer(..., remoteFilename=$V, ...)
+      - *attribute_set_to_comm
+  - *exclude_code_for_older_versions
+  metadata:
+    type: breaking
+    since: 1.9.0
+    suggestion: Update the call to `octoprint.util.comm.MachineCom.startFileTransfer`
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<1.9.0"):`.
+    _kind: keyword_rejected
+    _parameter: remoteFilename
+    _ref: octoprint.util.comm.MachineCom.startFileTransfer
+- id: BRK-PY-SIG-0121
+  message: Since OctoPrint 2.0.0, `octoprint.util.comm.MachineCom.startFileTransfer`
+    no longer accepts the keyword argument `path`.
+  languages:
+  - python
+  severity: HIGH
+  patterns:
+  - pattern-either:
+    - pattern: comm.startFileTransfer(..., path=$V, ...)
+    - pattern: comm_instance.startFileTransfer(..., path=$V, ...)
+    - pattern: $X._comm.startFileTransfer(..., path=$V, ...)
+    - patterns:
+      - pattern: $ALIAS.startFileTransfer(..., path=$V, ...)
+      - *variable_set_to_comm
+    - patterns:
+      - pattern: self.$ATTRIBUTE.startFileTransfer(..., path=$V, ...)
+      - *attribute_set_to_comm
+  - *exclude_code_for_older_versions
+  metadata:
+    type: breaking
+    since: 2.0.0
+    suggestion: Update the call to `octoprint.util.comm.MachineCom.startFileTransfer`
+      to match its new signature. If there is no other way to support older OctoPrint
+      versions, keep the old form only inside `if octoprint.util.version.is_octoprint_compatible("<2.0.0"):`.
+    _kind: keyword_rejected
+    _parameter: path
+    _ref: octoprint.util.comm.MachineCom.startFileTransfer
